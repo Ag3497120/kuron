@@ -11,3 +11,5 @@ site/demo.mp4
 site/demo.gif
 site/demo-*.gif
 site/demo-*.mp4
+
+/dist/

@@ -1,0 +1,298 @@
+{
+ "name": "まちあい受付",
+ "idea": "",
+ "brief": "患者さんが安心して来院できる、受付スタッフ用の来客受付と患者スマホ通知システム。役割は受付スタッフと患者。受付は患者名または診察券番号、来訪理由、患者の登録済み通知先を確認し、来客を登録する。intent「来客を受付登録」では内容を確認し、受付時刻・患者・理由・通知先を記録して受付済みにし、患者へ「受付しました。待合室でお待ちください」と通知する。intent「通知を再送」では同一来客への通知を再送し記録する。intent「受付を取り消す」では誤登録を取り消し、可能なら患者へ訂正通知する。intent「患者を検索」では入力に合う患者を絞り込み、曖昧なら受付に本人確認を促す。intent「患者通知設定」では通知可否と連絡先を確認し、未登録なら受付時に通知済みと表示しない。判断が必要な部分は、同姓同名や通知先不一致を受付に確認し、緊急症状の申告は通常受付に流さずスタッフへ即時引き継ぐ。画面は登録フォームと今日の受付状況を同じ画面に置き、登録後は通知状態と待ち時間が見える。患者向けスマホ通知は簡潔で個人情報を最小限にし、診療内容を通知に含めない。",
+ "lang": "ja",
+ "values": {
+  "受付ページ": "<style>\n*{box-sizing:border-box}body{margin:0;background:#eef4f2;color:#173b36;font-family:system-ui,-apple-system,sans-serif}.shell{max-width:1100px;margin:auto;padding:24px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.brand{font-size:25px;font-weight:800}.pill{background:#d9eee8;border-radius:99px;padding:8px 14px;color:#17634f}.grid{display:grid;grid-template-columns:1.05fr .95fr;gap:18px}.card{background:#fff;border:1px solid #dce8e3;border-radius:20px;padding:22px;box-shadow:0 8px 22px #173b360c}.card h2{margin:0 0 6px;font-size:19px}.muted{color:#658078;font-size:13px;margin:0 0 18px}.field{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}.input{width:100%;border:1px solid #cbdcd5;background:#fbfdfc;padding:12px;border-radius:10px;font:inherit;color:#173b36}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.btn{border:0;border-radius:11px;padding:12px 16px;background:#126b54;color:white;font-weight:700;font-size:14px;cursor:pointer;margin-top:16px}.btn.secondary{margin:0;padding:8px 11px;background:#e5f2ee;color:#17634f}.notice{background:#f0faf6;border:1px solid #cce7dc;border-radius:13px;padding:14px;margin-top:16px}.stat{display:flex;gap:10px;align-items:center;margin:10px 0 16px}.num{font-weight:800;font-size:25px}.item{border-top:1px solid #e5eeea;padding:13px 0;display:flex;justify-content:space-between;gap:12px}.item b{display:block}.small{font-size:12px;color:#658078;margin-top:3px}.badge{white-space:nowrap;height:max-content;border-radius:99px;padding:5px 9px;background:#def3e8;color:#17634f;font-size:11px;font-weight:700}.badge.warn{background:#fff1d3;color:#8b5e00}@media(max-width:750px){.grid{grid-template-columns:1fr}.shell{padding:16px}}\n</style><div class=\"shell\"><div class=\"top\"><div class=\"brand\">まちあい受付 <span style=\"font-size:13px;color:#658078;font-weight:500\">｜クリニック受付</span></div><span class=\"pill\">本日の受付</span></div><div class=\"grid\"><section class=\"card\"><h2>来客を受付</h2><p class=\"muted\">診察券番号で患者さんを確認してから登録します。</p><label class=\"field\">診察券番号</label><input class=\"input\" name=\"診察券番号\" placeholder=\"例：A1042\"><label class=\"field\">患者さんのお名前（確認用）</label><input class=\"input\" name=\"患者名\" placeholder=\"お名前を入力\"><label class=\"field\">来訪理由</label><select class=\"input\" name=\"来訪理由\"><option>定期診察</option><option>検査・処置</option><option>予防接種</option><option>お薬の相談</option><option>その他</option></select><label class=\"field\">緊急の症状や伝達事項</label><input class=\"input\" name=\"伝達事項\" placeholder=\"該当がなければ空欄\"><button class=\"btn\" data-intent=\"来客を受付登録\">受付して患者さんへ通知</button><div class=\"notice\"><b>通知の内容</b><div class=\"small\">「受付しました。待合室でお待ちください。」診療内容は通知に含めません。</div></div></section><section class=\"card\"><h2>今日の受付状況</h2><p class=\"muted\">受付後に患者さんへの通知状態が表示されます。</p><div class=\"stat\"><span class=\"num\">{count:本日の受付}</span><span>名 受付済み</span></div><template data-each=\"本日の受付\" data-sort=\"受付時刻\" data-empty=\"受付はまだありません\"><div class=\"item\"><div><b>{患者}</b><div class=\"small\">{受付時刻}　·　{来訪理由}</div><div class=\"small\">診察券 {診察券番号}　·　{通知状態}</div></div><span class=\"badge\">{状態}</span></div></template></section></div></div>"
+ },
+ "collections": {
+  "患者": [
+   {
+    "id": "p101",
+    "氏名": "佐藤 花子",
+    "診察券番号": "A1042",
+    "通知先": "090-1234-5678",
+    "通知可": "はい"
+   },
+   {
+    "id": "p102",
+    "氏名": "鈴木 健",
+    "診察券番号": "B2088",
+    "通知先": "アプリ通知",
+    "通知可": "はい"
+   },
+   {
+    "id": "p103",
+    "氏名": "高橋 美咲",
+    "診察券番号": "C3310",
+    "通知先": "未登録",
+    "通知可": "いいえ"
+   }
+  ],
+  "本日の受付": [
+   {
+    "id": "v001",
+    "受付時刻": "09:12",
+    "患者": "佐藤 花子",
+    "診察券番号": "A1042",
+    "来訪理由": "定期診察",
+    "状態": "受付済み",
+    "通知状態": "通知済み"
+   },
+   {
+    "id": "v002",
+    "受付時刻": "09:18",
+    "患者": "鈴木 健",
+    "診察券番号": "B2088",
+    "来訪理由": "検査結果の相談",
+    "状態": "受付済み",
+    "通知状態": "通知済み"
+   },
+   {
+    "id": "v003",
+    "受付時刻": "09:24",
+    "患者": "高橋 美咲",
+    "診察券番号": "C3310",
+    "来訪理由": "予防接種",
+    "状態": "受付済み",
+    "通知状態": "通知先未登録"
+   }
+  ]
+ },
+ "screens": [
+  {
+   "name": "受付カウンター",
+   "device": "受付カウンターのタブレット・PC",
+   "frame": "website",
+   "parts": [
+    {
+     "kind": "page",
+     "value": "受付ページ"
+    },
+    {
+     "kind": "heading",
+     "text": "患者情報の確認・通知の再送"
+    },
+    {
+     "kind": "input",
+     "name": "検索語",
+     "label": "患者名または診察券番号",
+     "inputType": "text"
+    },
+    {
+     "kind": "button",
+     "label": "患者を検索",
+     "text": "患者を検索",
+     "intent": "患者を検索"
+    },
+    {
+     "kind": "button",
+     "label": "選択中の患者へ通知を再送",
+     "text": "選択中の患者へ通知を再送",
+     "intent": "通知を再送"
+    },
+    {
+     "kind": "button",
+     "label": "誤った受付を取り消す",
+     "text": "誤った受付を取り消す",
+     "intent": "受付を取り消す"
+    },
+    {
+     "kind": "table",
+     "collection": "患者",
+     "columns": [
+      "氏名",
+      "診察券番号",
+      "通知可",
+      "通知先"
+     ],
+     "empty": "患者情報はありません"
+    },
+    {
+     "kind": "text",
+     "text": "通知先未登録の患者さんには送信しません。緊急症状はスタッフへ直接引き継いでください。"
+    }
+   ]
+  },
+  {
+   "name": "患者スマホ通知",
+   "device": "患者さんのスマートフォン",
+   "frame": "phone",
+   "parts": [
+    {
+     "kind": "heading",
+     "text": "まちあい受付"
+    },
+    {
+     "kind": "badge",
+     "label": "受付完了",
+     "text": "受付完了"
+    },
+    {
+     "kind": "text",
+     "text": "受付しました。待合室でお待ちください。"
+    },
+    {
+     "kind": "text",
+     "text": "診察内容や詳しい個人情報は表示しません。"
+    }
+   ]
+  }
+ ],
+ "timers": [],
+ "checks": [
+  {
+   "name": "登録済み患者の受付通知",
+   "steps": [
+    {
+     "intent": "来客を受付登録",
+     "item": "患者 佐藤 花子",
+     "inputs": {
+      "診察券番号": "A1042",
+      "患者名": "佐藤 花子",
+      "来訪理由": "定期診察"
+     }
+    }
+   ],
+   "expect": [
+    "本日の受付に佐藤 花子の受付記録が1件追加される",
+    "状態が受付済みになる",
+    "通知状態が通知済みになる"
+   ]
+  },
+  {
+   "name": "通知先未登録の患者",
+   "steps": [
+    {
+     "intent": "来客を受付登録",
+     "item": "患者 高橋 美咲",
+     "inputs": {
+      "診察券番号": "C3310",
+      "患者名": "高橋 美咲",
+      "来訪理由": "予防接種"
+     }
+    }
+   ],
+   "expect": [
+    "受付記録は追加される",
+    "通知状態は通知先未登録となり送信済みと表示しない",
+    "受付担当者に通知先確認が促される"
+   ]
+  },
+  {
+   "name": "緊急症状の申告",
+   "steps": [
+    {
+     "intent": "来客を受付登録",
+     "item": "患者 鈴木 健",
+     "inputs": {
+      "診察券番号": "B2088",
+      "患者名": "鈴木 健",
+      "来訪理由": "その他",
+      "伝達事項": "強い胸の痛み"
+     }
+    }
+   ],
+   "expect": [
+    "通常待ち受付として処理せずスタッフへの即時引き継ぎが表示される",
+    "通知で診療内容を患者のスマホへ送らない"
+   ]
+  }
+ ],
+ "reality": {
+  "summary": "受付は院内データベースに記録し、患者アプリまたは同意済みSMSへ通知します。本人確認と緊急度判断はスタッフが行います。",
+  "cpuNote": "処理は操作時に実行します。",
+  "decisionDelayMs": 0,
+  "audioLatencyMs": 0,
+  "leak": 0,
+  "minIntervalSec": 0,
+  "errorRate": 0.02,
+  "intents": [
+   {
+    "intent": "来客を受付登録",
+    "delayMs": 1500,
+    "errorRate": 0.02,
+    "mistakes": "入力誤りや患者取り違え、回線切断による重複登録。",
+    "parts": [
+     {
+      "what": "受付記録",
+      "builtWith": "code",
+      "detail": "院内データベースに検証して保存。"
+     },
+     {
+      "what": "患者照合",
+      "builtWith": "code",
+      "detail": "診察券番号と氏名の一致を確認。"
+     },
+     {
+      "what": "スマホ通知",
+      "builtWith": "service",
+      "detail": "患者アプリ通知または同意済みSMS。"
+     }
+    ]
+   },
+   {
+    "intent": "患者を検索",
+    "delayMs": 400,
+    "errorRate": 0.01,
+    "mistakes": "同姓同名や入力違い。複数候補は対面で本人確認。",
+    "parts": [
+     {
+      "what": "患者候補検索",
+      "builtWith": "code",
+      "detail": "院内データベース検索。"
+     }
+    ]
+   },
+   {
+    "intent": "通知を再送",
+    "delayMs": 1500,
+    "errorRate": 0.03,
+    "mistakes": "電波や端末設定で届かない場合がある。",
+    "parts": [
+     {
+      "what": "同意と宛先確認",
+      "builtWith": "code",
+      "detail": "通知先と再送権限を検証。"
+     },
+     {
+      "what": "通知送信",
+      "builtWith": "service",
+      "detail": "アプリ通知サービスまたはSMS事業者。"
+     }
+    ]
+   },
+   {
+    "intent": "受付を取り消す",
+    "delayMs": 400,
+    "errorRate": 0.01,
+    "mistakes": "端末に届いた通知を消去できない場合がある。",
+    "parts": [
+     {
+      "what": "取消履歴",
+      "builtWith": "code",
+      "detail": "受付を取消状態にして記録。"
+     },
+     {
+      "what": "訂正通知",
+      "builtWith": "service",
+      "detail": "通知サービスで訂正文を送信。"
+     }
+    ]
+   }
+  ],
+  "items": [
+   {
+    "part": "スマホ通知",
+    "existing": "認証済みアプリのプッシュ通知または同意済みSMSを利用します。",
+    "effect": "通信状況により数秒から数分遅れたり、端末設定で表示されない場合があります。"
+   }
+  ]
+ },
+ "output": {
+  "sounds": [],
+  "bands": []
+ },
+ "nextId": 1
+}

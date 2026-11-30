@@ -6,6 +6,7 @@
   "bin": {
     "kuron": "bin/kuron.js"
   },
+  "scripts": {"test":"node --test test/*.test.js"},
   "engines": {
     "node": ">=20"
   },
@@ -28,10 +29,23 @@
     "bin/",
     "lib/",
     "ui/",
+    "web/face.js",
+    "web/face.css",
+    "docs/BUILD.ja.md",
+    "docs/PARTS.ja.md",
+    "docs/DELEGATE.ja.md",
+    "docs/DESKTOP.ja.md",
+    "app/",
+    "desktop/",
     "examples/*.kuron",
+    "examples/*.modules.json",
     "docs/DESIGN.md",
     "docs/IDEAS.md",
     "LICENSE",
     "README.md"
-  ]
+  ],
+  "dependencies": {
+    "jsdom": "26.1.0",
+    "quickjs-emscripten": "0.32.0"
+  }
 }

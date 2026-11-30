@@ -1,0 +1,547 @@
+{
+  "hash": "ca179794c2efdc51f6f888b4b940ee2ed553cfe58606a9e79de1fbdd53534528",
+  "plan": "読書メーターアプリ。pagesは0以上goal(12)以下の整数で、goalは常に12のまま変化しない。Main画面には見出し「読書の進み具合」、読んだページ数と目標のメトリック、progressコレクションのチャート、区切り線、そして「読み進める」(advance)と「戻る」(back)のボタンを置く。advanceはpagesに3を加え、12を超えたら12で止める。backはpagesから3を引き、0未満なら0で止める。どちらもgoalは変更せず、コレクションの追加変更も行わない。",
+  "world": {
+    "name": "読書メーター",
+    "idea": "",
+    "brief": "pagesは0以上goal以下の整数。goalは常に12で変化しない。進める/戻るは3刻みで、範囲を超える場合は端で止まる。\nadvance: pagesに3を加える。結果がgoal(12)を超える場合はgoalに固定する。goalは変更しない。\nback: pagesから3を引く。結果が0未満になる場合は0に固定する。goalは変更しない。\nFor either button read pages from the top-level values. Call the apply hand once, e.g. {\"values\":{\"pages\":3}}. Compute new pages from the current numeric value. Do not create or change any collection. Do not add extra keys. Empty changes array is fine. Record changes in the existing numeric value pages.",
+    "lang": "ja",
+    "values": {
+      "pages": 0,
+      "goal": 12
+    },
+    "collections": {
+      "values": []
+    },
+    "screens": [
+      {
+        "name": "Main",
+        "device": "Mac",
+        "frame": "desktop",
+        "parts": [
+          {
+            "kind": "heading",
+            "text": "読書の進み具合"
+          },
+          {
+            "kind": "metric",
+            "label": "読んだページ数",
+            "text": "{pages}"
+          },
+          {
+            "kind": "metric",
+            "label": "目標",
+            "text": "{goal}"
+          },
+          {
+            "kind": "chart",
+            "collection": "progress"
+          },
+          {
+            "kind": "divider"
+          },
+          {
+            "kind": "button",
+            "text": "読み進める",
+            "intent": "advance"
+          },
+          {
+            "kind": "button",
+            "text": "戻る",
+            "intent": "back"
+          }
+        ]
+      }
+    ],
+    "timers": [],
+    "checks": [],
+    "reality": null,
+    "output": {
+      "sounds": [],
+      "bands": []
+    },
+    "nextId": 11
+  },
+  "records": [
+    {
+      "designKey": "7eec4a78adc1511b90584ecee7a700c1d04c1a3938eb579fc534064319e6483e",
+      "action": "advance",
+      "screen": "Main",
+      "inputs": {},
+      "target": null,
+      "before": {
+        "pages": 0,
+        "goal": 12,
+        "values": [],
+        "__sounds": [],
+        "__bands": []
+      },
+      "after": {
+        "pages": 3,
+        "goal": 12,
+        "values": [],
+        "__sounds": [],
+        "__bands": []
+      }
+    },
+    {
+      "designKey": "7eec4a78adc1511b90584ecee7a700c1d04c1a3938eb579fc534064319e6483e",
+      "action": "advance",
+      "screen": "Main",
+      "inputs": {},
+      "target": null,
+      "before": {
+        "pages": 3,
+        "goal": 12,
+        "values": [],
+        "__sounds": [],
+        "__bands": []
+      },
+      "after": {
+        "pages": 6,
+        "goal": 12,
+        "values": [],
+        "__sounds": [],
+        "__bands": []
+      }
+    },
+    {
+      "designKey": "7eec4a78adc1511b90584ecee7a700c1d04c1a3938eb579fc534064319e6483e",
+      "action": "back",
+      "screen": "Main",
+      "inputs": {},
+      "target": null,
+      "before": {
+        "pages": 6,
+        "goal": 12,
+        "values": [],
+        "__sounds": [],
+        "__bands": []
+      },
+      "after": {
+        "pages": 3,
+        "goal": 12,
+        "values": [],
+        "__sounds": [],
+        "__bands": []
+      }
+    },
+    {
+      "designKey": "7eec4a78adc1511b90584ecee7a700c1d04c1a3938eb579fc534064319e6483e",
+      "action": "back",
+      "screen": "Main",
+      "inputs": {},
+      "target": null,
+      "before": {
+        "pages": 3,
+        "goal": 12,
+        "values": [],
+        "__sounds": [],
+        "__bands": []
+      },
+      "after": {
+        "pages": 0,
+        "goal": 12,
+        "values": [],
+        "__sounds": [],
+        "__bands": []
+      }
+    },
+    {
+      "designKey": "7eec4a78adc1511b90584ecee7a700c1d04c1a3938eb579fc534064319e6483e",
+      "action": "back",
+      "screen": "Main",
+      "inputs": {},
+      "target": null,
+      "before": {
+        "pages": 0,
+        "goal": 12,
+        "values": [],
+        "__sounds": [],
+        "__bands": []
+      },
+      "after": {
+        "pages": 0,
+        "goal": 12,
+        "values": [],
+        "__sounds": [],
+        "__bands": []
+      }
+    }
+  ],
+  "modules": {
+    "prompt": "読書メーターアプリ。pagesは0以上goal(12)以下の整数で、goalは常に12のまま変化しない。Main画面には見出し「読書の進み具合」、読んだページ数と目標のメトリック、progressコレクションのチャート、区切り線、そして「読み進める」(advance)と「戻る」(back)のボタンを置く。advanceはpagesに3を加え、12を超えたら12で止める。backはpagesから3を引き、0未満なら0で止める。どちらもgoalは変更せず、コレクションの追加変更も行わない。",
+    "memory": {
+      "intent": "pagesを3刻みで0〜goal(12)の範囲内で増減する読書メーター",
+      "decisions": [
+        "pagesの更新はnumber.bounded-step(pages, ±3, 0, goal)で端で止める",
+        "goalは12固定でアクションでは変更しない",
+        "valuesコレクションは一切変更しない"
+      ],
+      "open": [
+        "chartが参照するprogressコレクションが状態に存在しない（データ源が未定義）"
+      ]
+    },
+    "compiled": {
+      "schema": 1,
+      "plan": {
+        "actions": {
+          "advance": {
+            "set": {
+              "pages": [
+                "number.bounded-step@1",
+                {
+                  "state": "pages"
+                },
+                3,
+                0,
+                {
+                  "state": "goal"
+                }
+              ]
+            },
+            "probes": [
+              {
+                "before": {
+                  "pages": 11,
+                  "goal": 12,
+                  "values": []
+                },
+                "inputs": {}
+              }
+            ]
+          },
+          "back": {
+            "set": {
+              "pages": [
+                "number.bounded-step@1",
+                {
+                  "state": "pages"
+                },
+                -3,
+                0,
+                {
+                  "state": "goal"
+                }
+              ]
+            },
+            "probes": [
+              {
+                "before": {
+                  "pages": 1,
+                  "goal": 12,
+                  "values": []
+                },
+                "inputs": {}
+              }
+            ]
+          }
+        },
+        "screens": {
+          "Main": [
+            [
+              "ui.heading@1",
+              "読書の進み具合"
+            ],
+            [
+              "ui.metric@1",
+              "読んだページ数",
+              "{pages}"
+            ],
+            [
+              "ui.metric@1",
+              "目標",
+              "{goal}"
+            ],
+            [
+              "ui.chart@1",
+              "progress"
+            ],
+            [
+              "ui.divider@1"
+            ],
+            [
+              "ui.button@1",
+              "読み進める",
+              "advance"
+            ],
+            [
+              "ui.button@1",
+              "戻る",
+              "back"
+            ]
+          ]
+        }
+      },
+      "pins": {
+        "number.clamp@1": "4357c5e174484df4f30d3d7b82043d74894c15b2d497f61194f26db4e5fd09f0",
+        "number.add@1": "b67dfa07c1dd280940db49c18b09bde8a7bb1d133e85ba5a8a46d909e17af5b7",
+        "number.bounded-step@1": "fd099ce8bd02ddd396d699f6804e69ad35270057b0945a91a85c7b7ce63d6c16",
+        "ui.heading@1": "cab776a1c8bd6a08448c63687827fc1208b708452092fc5b10858afc4ddf67ef",
+        "ui.metric@1": "b67daba66fcc2427f66ae059a7117aef861f50dd69528b520e4f3c35cf2a8fa2",
+        "ui.chart@1": "7e6cb0fb16603314d3c69d5d9403e510a2ec296f692c6f0f4819ce34703a7a3f",
+        "ui.divider@1": "c84037c4f1b79ef2028fda53cf9417410efee8708b9e6a80b981a84a2ee62b8f",
+        "ui.button@1": "3a365cf6c3b1a2607778425025f123ac9a621fabebe6365624c7b426654948a0"
+      },
+      "dependencies": {
+        "actions": {
+          "advance": [
+            "number.clamp@1",
+            "number.add@1",
+            "number.bounded-step@1"
+          ],
+          "back": [
+            "number.clamp@1",
+            "number.add@1",
+            "number.bounded-step@1"
+          ]
+        },
+        "screens": {
+          "Main": [
+            "ui.heading@1",
+            "ui.metric@1",
+            "ui.chart@1",
+            "ui.divider@1",
+            "ui.button@1"
+          ]
+        }
+      },
+      "definitions": {
+        "number.clamp@1": {
+          "params": [
+            "n",
+            "lo",
+            "hi"
+          ],
+          "operation": "Math.min(hi,Math.max(lo,n))",
+          "example": {
+            "args": [
+              12,
+              0,
+              10
+            ],
+            "expected": 10
+          }
+        },
+        "number.add@1": {
+          "params": [
+            "a",
+            "b"
+          ],
+          "operation": "a+b",
+          "example": {
+            "args": [
+              2,
+              3
+            ],
+            "expected": 5
+          }
+        },
+        "number.bounded-step@1": {
+          "params": [
+            "value",
+            "delta",
+            "lo",
+            "hi"
+          ],
+          "expr": [
+            "number.clamp@1",
+            [
+              "number.add@1",
+              {
+                "param": "value"
+              },
+              {
+                "param": "delta"
+              }
+            ],
+            {
+              "param": "lo"
+            },
+            {
+              "param": "hi"
+            }
+          ],
+          "example": {
+            "args": [
+              2,
+              3,
+              0,
+              9
+            ],
+            "expected": 5
+          }
+        },
+        "ui.heading@1": {
+          "params": [
+            "text"
+          ],
+          "operation": "({kind:\"heading\",text})",
+          "example": {
+            "args": [
+              "text"
+            ],
+            "expected": {
+              "kind": "heading",
+              "text": "text"
+            }
+          }
+        },
+        "ui.metric@1": {
+          "params": [
+            "label",
+            "text"
+          ],
+          "operation": "({kind:\"metric\",label,text})",
+          "example": {
+            "args": [
+              "label",
+              "text"
+            ],
+            "expected": {
+              "kind": "metric",
+              "label": "label",
+              "text": "text"
+            }
+          }
+        },
+        "ui.chart@1": {
+          "params": [
+            "collection"
+          ],
+          "operation": "({kind:\"chart\",collection})",
+          "example": {
+            "args": [
+              "collection"
+            ],
+            "expected": {
+              "kind": "chart",
+              "collection": "collection"
+            }
+          }
+        },
+        "ui.divider@1": {
+          "params": [],
+          "operation": "({kind:\"divider\"})",
+          "example": {
+            "args": [],
+            "expected": {
+              "kind": "divider"
+            }
+          }
+        },
+        "ui.button@1": {
+          "params": [
+            "text",
+            "intent"
+          ],
+          "operation": "({kind:\"button\",text,intent})",
+          "example": {
+            "args": [
+              "text",
+              "intent"
+            ],
+            "expected": {
+              "kind": "button",
+              "text": "text",
+              "intent": "intent"
+            }
+          }
+        }
+      },
+      "sources": {
+        "advance": "const m0=(n,lo,hi)=>(Math.min(hi,Math.max(lo,n)));\nconst m1=(a,b)=>(a+b);\nconst m2=(p0,p1,p2,p3)=>(m0(m1(p0,p1),p2,p3));\nreturn {...state,[\"pages\"]:(m2(state?.[\"pages\"],3,0,state?.[\"goal\"]))};",
+        "back": "const m0=(n,lo,hi)=>(Math.min(hi,Math.max(lo,n)));\nconst m1=(a,b)=>(a+b);\nconst m2=(p0,p1,p2,p3)=>(m0(m1(p0,p1),p2,p3));\nreturn {...state,[\"pages\"]:(m2(state?.[\"pages\"],-3,0,state?.[\"goal\"]))};"
+      },
+      "screens": {
+        "Main": {
+          "name": "Main",
+          "device": "Mac",
+          "frame": "desktop",
+          "parts": [
+            {
+              "kind": "heading",
+              "text": "読書の進み具合"
+            },
+            {
+              "kind": "metric",
+              "label": "読んだページ数",
+              "text": "{pages}"
+            },
+            {
+              "kind": "metric",
+              "label": "目標",
+              "text": "{goal}"
+            },
+            {
+              "kind": "chart",
+              "collection": "progress"
+            },
+            {
+              "kind": "divider"
+            },
+            {
+              "kind": "button",
+              "text": "読み進める",
+              "intent": "advance"
+            },
+            {
+              "kind": "button",
+              "text": "戻る",
+              "intent": "back"
+            }
+          ]
+        }
+      },
+      "probes": {
+        "advance": [
+          {
+            "before": {
+              "pages": 11,
+              "goal": 12,
+              "values": []
+            },
+            "inputs": {},
+            "after": {
+              "pages": 12,
+              "goal": 12,
+              "values": []
+            },
+            "action": "advance",
+            "scene": "module probe: advance"
+          }
+        ],
+        "back": [
+          {
+            "before": {
+              "pages": 1,
+              "goal": 12,
+              "values": []
+            },
+            "inputs": {},
+            "after": {
+              "pages": 0,
+              "goal": 12,
+              "values": []
+            },
+            "action": "back",
+            "scene": "module probe: back"
+          }
+        ]
+      },
+      "reference": "7eec4a78adc1511b90584ecee7a700c1d04c1a3938eb579fc534064319e6483e"
+    },
+    "id": "30de97818c32f0f0d934d2fa9bc0cf62859baeddcc9521d4b4a642a2aa15318a",
+    "parts": [
+      "number.clamp@1",
+      "number.add@1",
+      "number.bounded-step@1",
+      "ui.heading@1",
+      "ui.metric@1",
+      "ui.chart@1",
+      "ui.divider@1",
+      "ui.button@1"
+    ]
+  },
+  "promptOnly": true
+}

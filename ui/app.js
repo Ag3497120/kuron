@@ -1,3 +1,6 @@
+import {moduleShelf} from "/ui/modules.js";
+import {catalogShelf} from "/ui/catalog.js";
+import {mountBuild} from "/ui/build.js";
 // kuron dev UI: renders the compiled screens, sends actions to the LLM-CPU, and shows state,
 // executions, checks, requests (to upstream Claude Code) and the reverse-engineering plan.
 import { createLive } from "/ui/live.js";
@@ -287,9 +290,19 @@ function renderPane() {
   if (tab === "rev") {
     upstreamLine(p);
     const b = el("button", "b", T("revMake")); b.type = "button"; b.disabled = ST.upstream.busy || !ST.ir; b.onclick = () => api("/api/reverse", {}).catch(e => alertLine(p, e)); p.append(b);
+    const small=el("button","b",lang==="ja"?"実装プロンプトだけ逆算":"Reverse to implementation prompt");
+    small.disabled=b.disabled;small.onclick=()=>api("/api/reverse",{mode:"prompt"}).catch(e=>alertLine(p,e));p.append(small);
+    const modules=el("button","b",lang==="ja"?"部品を組み合わせて逆算":"Plan with modules");
+    const focus=el("input","");focus.placeholder=lang==="ja"?"優先する部品名（任意）":"Preferred module names (optional)";focus.setAttribute("aria-label",focus.placeholder);p.append(focus);
+    modules.disabled=b.disabled;modules.onclick=()=>api("/api/reverse",{mode:"modules",focus:focus.value}).catch(e=>alertLine(p,e));p.append(modules);
+    const program=ST.program;
+    if(!ST.upstream.busy)moduleShelf(p,{program,api,lang}).catch(e=>alertLine(p,e));
+    catalogShelf(p,{api,lang}).catch(e=>alertLine(p,e));
     api("/api/reverse").then(r => {
-      if (!r.plan && !r.spec) { p.append(el("p", "note", T("revNone"))); return }
+      if(ST.program!==program || tab!=="rev" || !b.isConnected) return;
+      if (!r.plan && !r.prompt && !r.spec) { p.append(el("p", "note", T("revNone"))); return }
       p.append(el("p", "t", r.dir));
+      if((r.plan || r.prompt) && !ST.upstream.busy) mountBuild(p,{program,plan:r.plan,prompt:r.prompt,api,lang}).catch(e=>alertLine(p,e));
       if (r.plan) { p.append(el("h3", "", T("revPlan"))); const m = el("div", "md"); m.innerHTML = md(r.plan); p.append(m) }
       if (r.spec) { p.append(el("h3", "", T("revSpec"))); p.append(el("pre", "code", r.spec)) }
     }).catch(() => { });
@@ -426,9 +439,11 @@ async function boot() {
   if (sid) state = (await api("/api/state?sid=" + sid).catch(() => ({ state: null }))).state;
   traces = (await api("/api/traces")).traces;
   renderAll();
+  if(location.hash==="#reverse")document.querySelector('.tabs button[data-tab="rev"]')?.click();
   const es = new EventSource("/api/events");
   es.onmessage = async m => {
     const ev = JSON.parse(m.data);
+    if(ev.type==="build-unit" && ev.program===ST.program)document.querySelector("[data-build-live]")?.dispatchEvent(new CustomEvent("kuron-build-unit",{detail:ev}));
     if (ev.type === "compile") { if (ev.status) { ST = ev.status; if (ST.sid && ST.sid !== sid) sid = ST.sid; if (sid) state = (await api("/api/state?sid=" + sid).catch(() => ({ state }))).state; renderAll() } else { ST.compiling = true; ST.stage = ev.stage; renderTop() } }
     if (ev.type === "trace") { traces.push(ev.trace); if (traces.length > 100) traces.shift(); if (tab === "trace") renderPane() }
     if (ev.type === "world" && ev.status) { const keep = ST.upstream; ST = ev.status; ST.upstream = keep; state = ST.state; if (!Object.keys(busy).length) renderStage(); renderTop(); if (tab === "state" || tab === "src") renderPane(); return }

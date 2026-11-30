@@ -88,7 +88,7 @@
           lab.append(i); return lab;
         }
         case "button": {
-          const b = el("button", "c-btn", tpl(c.text, row)); b.type = "button"; b.disabled = readOnly || !!busy[ctx.dev];
+          const b = el("button", "c-btn", tpl(c.text, row)); b.type = "button"; if (c.action) b.dataset.intent = c.action; b.disabled = readOnly || !!busy[ctx.dev];
           if (highlight && highlight.dev === ctx.dev && highlight.intent === c.action && (!highlight.id || (row && row.id === highlight.id))) b.classList.add("hit");
           b.onclick = () => press(c, ctx); return b;
         }

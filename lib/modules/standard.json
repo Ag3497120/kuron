@@ -1,0 +1,972 @@
+[
+  {
+    "id": "number.bounded-step",
+    "version": 1,
+    "params": [
+      "value",
+      "delta",
+      "lo",
+      "hi"
+    ],
+    "expr": [
+      "number.clamp@1",
+      [
+        "number.add@1",
+        {
+          "param": "value"
+        },
+        {
+          "param": "delta"
+        }
+      ],
+      {
+        "param": "lo"
+      },
+      {
+        "param": "hi"
+      }
+    ],
+    "tests": [
+      {
+        "args": [
+          2,
+          3,
+          0,
+          9
+        ],
+        "expected": 5
+      },
+      {
+        "args": [
+          8,
+          4,
+          0,
+          9
+        ],
+        "expected": 9
+      },
+      {
+        "args": [
+          1,
+          -3,
+          0,
+          9
+        ],
+        "expected": 0
+      }
+    ]
+  },
+  {
+    "id": "number.between",
+    "version": 1,
+    "params": [
+      "value",
+      "lo",
+      "hi"
+    ],
+    "expr": [
+      "compare.equal@1",
+      {
+        "param": "value"
+      },
+      [
+        "number.clamp@1",
+        {
+          "param": "value"
+        },
+        {
+          "param": "lo"
+        },
+        {
+          "param": "hi"
+        }
+      ]
+    ],
+    "tests": [
+      {
+        "args": [
+          4,
+          0,
+          4
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          6,
+          0,
+          4
+        ],
+        "expected": false
+      }
+    ]
+  },
+  {
+    "id": "number.distance",
+    "version": 1,
+    "params": [
+      "a",
+      "b"
+    ],
+    "expr": [
+      "number.abs@1",
+      [
+        "number.subtract@1",
+        {
+          "param": "a"
+        },
+        {
+          "param": "b"
+        }
+      ]
+    ],
+    "tests": [
+      {
+        "args": [
+          2,
+          7
+        ],
+        "expected": 5
+      }
+    ]
+  },
+  {
+    "id": "number.midpoint",
+    "version": 1,
+    "params": [
+      "a",
+      "b"
+    ],
+    "expr": [
+      "number.divide@1",
+      [
+        "number.add@1",
+        {
+          "param": "a"
+        },
+        {
+          "param": "b"
+        }
+      ],
+      2
+    ],
+    "tests": [
+      {
+        "args": [
+          4,
+          8
+        ],
+        "expected": 6
+      }
+    ]
+  },
+  {
+    "id": "number.percent",
+    "version": 1,
+    "params": [
+      "value",
+      "total"
+    ],
+    "expr": [
+      "logic.choose@1",
+      [
+        "compare.equal@1",
+        {
+          "param": "total"
+        },
+        0
+      ],
+      0,
+      [
+        "number.multiply@1",
+        100,
+        [
+          "number.divide@1",
+          {
+            "param": "value"
+          },
+          {
+            "param": "total"
+          }
+        ]
+      ]
+    ],
+    "tests": [
+      {
+        "args": [
+          2,
+          8
+        ],
+        "expected": 25
+      },
+      {
+        "args": [
+          1,
+          0
+        ],
+        "expected": 0
+      }
+    ]
+  },
+  {
+    "id": "number.interpolate",
+    "version": 1,
+    "params": [
+      "start",
+      "end",
+      "ratio"
+    ],
+    "expr": [
+      "number.add@1",
+      {
+        "param": "start"
+      },
+      [
+        "number.multiply@1",
+        [
+          "number.subtract@1",
+          {
+            "param": "end"
+          },
+          {
+            "param": "start"
+          }
+        ],
+        {
+          "param": "ratio"
+        }
+      ]
+    ],
+    "tests": [
+      {
+        "args": [
+          10,
+          30,
+          0.25
+        ],
+        "expected": 15
+      }
+    ]
+  },
+  {
+    "id": "number.wrap",
+    "version": 1,
+    "params": [
+      "value",
+      "size"
+    ],
+    "expr": [
+      "number.mod@1",
+      [
+        "number.add@1",
+        [
+          "number.mod@1",
+          {
+            "param": "value"
+          },
+          {
+            "param": "size"
+          }
+        ],
+        {
+          "param": "size"
+        }
+      ],
+      {
+        "param": "size"
+      }
+    ],
+    "tests": [
+      {
+        "args": [
+          -1,
+          5
+        ],
+        "expected": 4
+      }
+    ]
+  },
+  {
+    "id": "text.normalized",
+    "version": 1,
+    "params": [
+      "value"
+    ],
+    "expr": [
+      "text.lower@1",
+      [
+        "text.trim@1",
+        {
+          "param": "value"
+        }
+      ]
+    ],
+    "tests": [
+      {
+        "args": [
+          " ABC "
+        ],
+        "expected": "abc"
+      }
+    ]
+  },
+  {
+    "id": "text.matches-folded",
+    "version": 1,
+    "params": [
+      "value",
+      "term"
+    ],
+    "expr": [
+      "text.contains@1",
+      [
+        "text.normalized@1",
+        {
+          "param": "value"
+        }
+      ],
+      [
+        "text.normalized@1",
+        {
+          "param": "term"
+        }
+      ]
+    ],
+    "tests": [
+      {
+        "args": [
+          "  ABC ",
+          "B"
+        ],
+        "expected": true
+      }
+    ]
+  },
+  {
+    "id": "list.count-by",
+    "version": 1,
+    "params": [
+      "list",
+      "key",
+      "value"
+    ],
+    "expr": [
+      "list.length@1",
+      [
+        "list.filter-by@1",
+        {
+          "param": "list"
+        },
+        {
+          "param": "key"
+        },
+        {
+          "param": "value"
+        }
+      ]
+    ],
+    "tests": [
+      {
+        "args": [
+          [
+            {
+              "flag": true
+            },
+            {
+              "flag": false
+            }
+          ],
+          "flag",
+          true
+        ],
+        "expected": 1
+      }
+    ]
+  },
+  {
+    "id": "list.take",
+    "version": 1,
+    "params": [
+      "list",
+      "count"
+    ],
+    "expr": [
+      "list.slice@1",
+      {
+        "param": "list"
+      },
+      0,
+      {
+        "param": "count"
+      }
+    ],
+    "tests": [
+      {
+        "args": [
+          [
+            2,
+            3,
+            4
+          ],
+          2
+        ],
+        "expected": [
+          2,
+          3
+        ]
+      }
+    ]
+  },
+  {
+    "id": "list.append-unique",
+    "version": 1,
+    "params": [
+      "list",
+      "value"
+    ],
+    "expr": [
+      "list.unique@1",
+      [
+        "list.append@1",
+        {
+          "param": "list"
+        },
+        {
+          "param": "value"
+        }
+      ]
+    ],
+    "tests": [
+      {
+        "args": [
+          [
+            1,
+            2
+          ],
+          2
+        ],
+        "expected": [
+          1,
+          2
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ui.bound-metric",
+    "version": 1,
+    "params": [
+      "label",
+      "field"
+    ],
+    "expr": [
+      "ui.metric@1",
+      {
+        "param": "label"
+      },
+      [
+        "text.join@1",
+        "{",
+        [
+          "text.join@1",
+          {
+            "param": "field"
+          },
+          "}"
+        ]
+      ]
+    ],
+    "tests": [
+      {
+        "args": [
+          "Total",
+          "n"
+        ],
+        "expected": {
+          "kind": "metric",
+          "label": "Total",
+          "text": "{n}"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ui.labeled-number",
+    "version": 1,
+    "params": [
+      "name",
+      "label"
+    ],
+    "expr": [
+      "record.set@1",
+      [
+        "ui.input@1",
+        {
+          "param": "name"
+        },
+        {
+          "param": "label"
+        }
+      ],
+      "inputType",
+      "number"
+    ],
+    "tests": [
+      {
+        "args": [
+          "a",
+          "A"
+        ],
+        "expected": {
+          "kind": "input",
+          "name": "a",
+          "label": "A",
+          "inputType": "number"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ui.input-submit",
+    "version": 1,
+    "params": [
+      "field",
+      "label",
+      "caption",
+      "intent"
+    ],
+    "expr": [
+      "list.append@1",
+      [
+        "list.append@1",
+        {
+          "literal": []
+        },
+        [
+          "ui.input@1",
+          {
+            "param": "field"
+          },
+          {
+            "param": "label"
+          }
+        ]
+      ],
+      [
+        "ui.button@1",
+        {
+          "param": "caption"
+        },
+        {
+          "param": "intent"
+        }
+      ]
+    ],
+    "tests": [
+      {
+        "args": [
+          "q",
+          "Query",
+          "Find",
+          "search"
+        ],
+        "expected": [
+          {
+            "kind": "input",
+            "name": "q",
+            "label": "Query"
+          },
+          {
+            "kind": "button",
+            "text": "Find",
+            "intent": "search"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ui.title-description",
+    "version": 1,
+    "params": [
+      "title",
+      "description"
+    ],
+    "expr": [
+      "list.append@1",
+      [
+        "list.append@1",
+        {
+          "literal": []
+        },
+        [
+          "ui.heading@1",
+          {
+            "param": "title"
+          }
+        ]
+      ],
+      [
+        "ui.text@1",
+        {
+          "param": "description"
+        }
+      ]
+    ],
+    "tests": [
+      {
+        "args": [
+          "Overview",
+          "Summary"
+        ],
+        "expected": [
+          {
+            "kind": "heading",
+            "text": "Overview"
+          },
+          {
+            "kind": "text",
+            "text": "Summary"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ui.action-pair",
+    "version": 1,
+    "params": [
+      "first",
+      "firstIntent",
+      "second",
+      "secondIntent"
+    ],
+    "expr": [
+      "list.append@1",
+      [
+        "list.append@1",
+        {
+          "literal": []
+        },
+        [
+          "ui.button@1",
+          {
+            "param": "first"
+          },
+          {
+            "param": "firstIntent"
+          }
+        ]
+      ],
+      [
+        "ui.button@1",
+        {
+          "param": "second"
+        },
+        {
+          "param": "secondIntent"
+        }
+      ]
+    ],
+    "tests": [
+      {
+        "args": [
+          "Raise",
+          "up",
+          "Lower",
+          "down"
+        ],
+        "expected": [
+          {
+            "kind": "button",
+            "text": "Raise",
+            "intent": "up"
+          },
+          {
+            "kind": "button",
+            "text": "Lower",
+            "intent": "down"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ui.select-action",
+    "version": 1,
+    "params": [
+      "field",
+      "options",
+      "caption",
+      "intent"
+    ],
+    "expr": [
+      "list.append@1",
+      [
+        "list.append@1",
+        {
+          "literal": []
+        },
+        [
+          "ui.select@1",
+          {
+            "param": "field"
+          },
+          {
+            "param": "options"
+          }
+        ]
+      ],
+      [
+        "ui.button@1",
+        {
+          "param": "caption"
+        },
+        {
+          "param": "intent"
+        }
+      ]
+    ],
+    "tests": [
+      {
+        "args": [
+          "type",
+          [
+            "a",
+            "b"
+          ],
+          "Choose",
+          "pick"
+        ],
+        "expected": [
+          {
+            "kind": "select",
+            "name": "type",
+            "options": [
+              "a",
+              "b"
+            ]
+          },
+          {
+            "kind": "button",
+            "text": "Choose",
+            "intent": "pick"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ui.empty-message",
+    "version": 1,
+    "params": [
+      "part",
+      "message"
+    ],
+    "expr": [
+      "record.set@1",
+      {
+        "param": "part"
+      },
+      "empty",
+      {
+        "param": "message"
+      }
+    ],
+    "tests": [
+      {
+        "args": [
+          {
+            "kind": "table",
+            "collection": "rows",
+            "columns": [
+              "x"
+            ]
+          },
+          "No entries"
+        ],
+        "expected": {
+          "kind": "table",
+          "collection": "rows",
+          "columns": [
+            "x"
+          ],
+          "empty": "No entries"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ui.sorted",
+    "version": 1,
+    "params": [
+      "part",
+      "field",
+      "direction"
+    ],
+    "expr": [
+      "record.set@1",
+      {
+        "param": "part"
+      },
+      "order",
+      [
+        "record.set@1",
+        [
+          "record.set@1",
+          {
+            "literal": {}
+          },
+          "property",
+          {
+            "param": "field"
+          }
+        ],
+        "direction",
+        {
+          "param": "direction"
+        }
+      ]
+    ],
+    "tests": [
+      {
+        "args": [
+          {
+            "kind": "list",
+            "collection": "rows"
+          },
+          "priority",
+          "ascending"
+        ],
+        "expected": {
+          "kind": "list",
+          "collection": "rows",
+          "order": {
+            "property": "priority",
+            "direction": "ascending"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ui.filtered",
+    "version": 1,
+    "params": [
+      "part",
+      "field",
+      "value"
+    ],
+    "expr": [
+      "record.set@1",
+      {
+        "param": "part"
+      },
+      "where",
+      [
+        "record.set@1",
+        {
+          "literal": {}
+        },
+        {
+          "param": "field"
+        },
+        {
+          "param": "value"
+        }
+      ]
+    ],
+    "tests": [
+      {
+        "args": [
+          {
+            "kind": "list",
+            "collection": "rows"
+          },
+          "done",
+          true
+        ],
+        "expected": {
+          "kind": "list",
+          "collection": "rows",
+          "where": {
+            "done": true
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ui.row-action",
+    "version": 1,
+    "params": [
+      "collection",
+      "field",
+      "caption",
+      "intent"
+    ],
+    "expr": [
+      "ui.list@1",
+      {
+        "param": "collection"
+      },
+      [
+        "list.append@1",
+        [
+          "list.append@1",
+          {
+            "literal": []
+          },
+          [
+            "ui.text@1",
+            [
+              "text.join@1",
+              "{",
+              [
+                "text.join@1",
+                {
+                  "param": "field"
+                },
+                "}"
+              ]
+            ]
+          ]
+        ],
+        [
+          "ui.button@1",
+          {
+            "param": "caption"
+          },
+          {
+            "param": "intent"
+          }
+        ]
+      ]
+    ],
+    "tests": [
+      {
+        "args": [
+          "rows",
+          "name",
+          "Select",
+          "select"
+        ],
+        "expected": {
+          "kind": "list",
+          "collection": "rows",
+          "row": [
+            {
+              "kind": "text",
+              "text": "{name}"
+            },
+            {
+              "kind": "button",
+              "text": "Select",
+              "intent": "select"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

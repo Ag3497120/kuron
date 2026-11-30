@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kuron</title>
+<link rel="stylesheet" href="/web/face.css">
+<link rel="stylesheet" href="/app/app.css">
+<script src="/web/face.js"></script>
+<script type="module" src="/app/app.js"></script>
+</head>
+<body>
+<header id="top">
+  <div class="brand"><span class="logo" aria-hidden="true">空</span><span class="brand-name">kuron</span></div>
+  <button type="button" id="folder-btn" class="folder"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span id="folder-name">フォルダを開く</span></button>
+  <div class="conv-pick">
+    <label for="convs" class="sr">会話</label>
+    <select id="convs"></select>
+    <button type="button" id="new-conv" class="icon" aria-label="新しい会話" title="新しい会話 (⌘N)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <nav id="phase" aria-label="進み具合"><span data-p="試作">試作</span><i>→</i><span data-p="実装中">実装中</span><i>→</i><span data-p="完成">完成</span></nav>
+  <div class="spacer"></div>
+  <div class="usage"><span id="cloud-usage"></span><span id="local-usage"></span></div>
+  <button type="button" id="settings-btn" class="icon" aria-label="設定" title="設定 (⌘,)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+
+<div id="welcome" hidden>
+  <div class="welcome-card">
+    <div class="logo big" aria-hidden="true">空</div>
+    <h1>kuron</h1>
+    <p>フォルダを開くと、そのフォルダについて会話できます。AI はまず舞台で演じて見せ、「これで実装して」と言うと、この Mac のローカルモデルが実装し、kuron が確かめます。</p>
+    <button type="button" id="open-folder" class="btn primary">フォルダを開く…</button>
+    <div class="recent-title">最近のフォルダ</div>
+    <div id="recent"></div>
+  </div>
+</div>
+
+<main id="panes" hidden>
+  <section id="chat" aria-label="会話">
+    <div id="messages"></div>
+    <div id="attach-line" class="attach-line" hidden></div>
+    <form id="composer" onsubmit="return false">
+      <label for="ask" class="sr">要望</label>
+      <textarea id="ask" rows="3" placeholder="要望・直してほしいところ（Enter で送る、Shift+Enter で改行）"></textarea>
+      <div class="composer-row">
+        <span id="busy" class="busy" hidden><span class="spin" aria-hidden="true"></span>返答中<button type="button" id="stop" class="link">止める</button></span>
+        <div class="spacer"></div>
+        <button type="button" id="send" class="btn">送る</button>
+        <button type="button" id="implement" class="btn primary">これで実装して</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="stage" aria-label="演じる舞台">
+    <div class="stage-head">
+      <div class="stage-titles"><div id="scene-title">舞台</div><div id="scene-sub" class="muted"></div></div>
+      <div id="view-tabs" role="tablist" aria-label="表現の型"></div>
+    </div>
+    <div id="flow-strip" class="flow-strip" hidden></div>
+    <div id="view-area" class="view-area"></div>
+    <div id="parts-box" class="parts-box" hidden>
+      <div class="parts-title">使っている部品（押すと判断を替えられる。替えてもクラウドは呼ばない）</div>
+      <div id="parts-strip" class="parts-strip"></div>
+    </div>
+  </section>
+
+  <section id="monitor" aria-label="照合と録画">
+    <div id="mon-tabs" class="mon-tabs" role="tablist">
+      <button type="button" class="tab on" data-tab="jobs" role="tab">照合</button>
+      <button type="button" class="tab" data-tab="vision" role="tab">録画</button>
+    </div>
+    <div id="jobs-pane">
+      <div id="jobs-summary" class="muted pad"></div>
+      <div id="jobs" class="jobs"></div>
+      <div id="job-detail" class="job-detail"></div>
+    </div>
+    <div id="vision-pane" hidden>
+      <div class="pad vis">
+        <p class="muted">ゲームなどの画面を録画して、どこまでを Opus に見せるかを選びます。変化のないコマはこの Mac から出ません。</p>
+        <div class="vis-row">
+          <label>録画するもの <select id="vis-source"><option value="screen">画面全体</option></select></label>
+          <label>1 秒あたり <select id="vis-fps"><option value="0.5">0.5 コマ</option><option value="1" selected>1 コマ</option><option value="2">2 コマ</option><option value="5">5 コマ</option></select></label>
+        </div>
+        <fieldset id="vis-modes" class="vis-modes"><legend>Opus に渡すもの（見続けた場合の見積もり）</legend></fieldset>
+        <div class="vis-row">
+          <button type="button" id="vis-start" class="btn primary">録画を始める</button>
+          <button type="button" id="vis-stop" class="btn" hidden>止める</button>
+        </div>
+        <div id="vis-error" class="v-error" hidden></div>
+        <div id="vis-stats" class="muted small"></div>
+        <img id="vis-img" class="vis-img" alt="最後に変化したコマ" hidden>
+        <div id="vis-caption" class="vis-caption"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="settings">
+  <form id="settings-form" method="dialog">
+    <h2>設定</h2>
+    <label>クラウドのモデル（Claude Code・サブスク） <input name="cloudModel" list="cloud-models"></label>
+    <datalist id="cloud-models"><option value="opus"></option><option value="sonnet"></option><option value="haiku"></option><option value="claude-opus-5-5"></option></datalist>
+    <label>考える深さ <select name="cloudEffort"><option value="low">low</option><option value="medium">medium</option><option value="high">high</option></select></label>
+    <label>画面のボタンを演じるモデル <input name="eventModel"></label>
+    <label>実装するローカルモデル <select name="localModel"></select></label>
+    <label>画面を説明するローカルモデル <select name="visionModel"></select></label>
+    <label class="check"><input type="checkbox" name="autoEscalate"> ローカルが直せないとき、自動で Opus に差し戻す</label>
+    <div class="row-end"><button type="button" class="btn" data-close>閉じる</button><button type="submit" class="btn primary">保存</button></div>
+  </form>
+  <h3>確かめ方（このフォルダ）</h3>
+  <div id="checks"></div>
+  <form id="check-form" class="check-form">
+    <input name="cname" placeholder="名前（例: unit）" required pattern="[a-z][a-z0-9-]{0,40}" aria-label="確かめ方の名前">
+    <input name="crun" placeholder="コマンド（例: npm test）" required aria-label="コマンド">
+    <input name="ctimeout" type="number" value="300" min="5" max="3600" aria-label="制限時間（秒）">
+    <button type="submit" class="btn">許可する</button>
+  </form>
+</dialog>
+<dialog id="diff"><div class="dlg-head"><h2>差分</h2><button type="button" class="btn" data-close>閉じる</button></div><pre id="diff-body" class="diff-body"></pre></dialog>
+<dialog id="axes"><div class="dlg-head"><h2>部品の判断</h2><button type="button" class="btn" data-close>閉じる</button></div><div id="axes-body"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

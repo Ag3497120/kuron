@@ -1,0 +1,266 @@
+{
+ "name": "その場謎解き",
+ "idea": "",
+ "brief": "テーマをもとに短い一問謎を作り、考えて解くための遊び場。役割は遊ぶ人と案内役（私）。遊ぶ人が「謎を作る」または「お試しの謎」を選んだら、テーマと難易度に合う一意に答えられる謎、正解、三段階の解き筋、答えを先回りしすぎない手がかりの絵を用意し、状態を挑戦中にする。回答には正解/おしい/ちがうを判定し、履歴に追加する。表記ゆれは許容し、正解なら解説を開く。おしい時は方向性を励まし、違う時は視点を一つ示す。ヒントは段階順に最大3つ。3つ目では絵も手がかりを少し増やす。あきらめると優しく正解と解説を明かす。正解済み/あきらめ後は正解と解き筋を表示する。画面は紙とインクのような落ち着いた日本語の謎解きサイト。出題のたび履歴とヒントをリセットする。",
+ "lang": "ja",
+ "values": {
+  "テーマ": "お試し",
+  "難易度": "ふつう",
+  "謎の文章": "古い図書館の返却口に本を入れると、返却口から「ありがとう」と返ってきました。声も機械もないのに、どうしてでしょう？",
+  "正解": "返却口に「ありがとう」と書かれた札が貼ってあった",
+  "解き方の道筋": [
+   "「返ってくる」は声とは限らず、目に入るものかもしれない。",
+   "返却口そのものに、何か書かれていないか考える。",
+   "返却口に貼られた「ありがとう」の札が見えた。"
+  ],
+  "出したヒント数": 1,
+  "状況": "挑戦中",
+  "最後の講評": "まずは「返ってくる」の意味を、声以外にも広げて考えてみましょう。",
+  "解説を表示": false,
+  "手がかりの絵": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 480 220\"><rect width=\"480\" height=\"220\" rx=\"18\" fill=\"#eee6d7\"/><path d=\"M40 180h400M75 176V72h330v104\" fill=\"#735f4c\" stroke=\"#44372b\" stroke-width=\"6\"/><path d=\"M100 94h280v72H100z\" fill=\"#c8b28b\"/><path d=\"M132 94v72m68-72v72m70-72v72m56-72v72\" stroke=\"#806a50\" stroke-width=\"5\"/><rect x=\"150\" y=\"56\" width=\"180\" height=\"18\" rx=\"4\" fill=\"#52656a\"/><circle cx=\"380\" cy=\"48\" r=\"18\" fill=\"#d6b45a\"/><text x=\"380\" y=\"54\" text-anchor=\"middle\" font-size=\"17\" fill=\"#44372b\">?</text><text x=\"240\" y=\"205\" text-anchor=\"middle\" font-size=\"15\" fill=\"#44372b\">古い図書館の返却口を探してみよう</text></svg>",
+  "正解表示": "",
+  "解説表示": "",
+  "遊び場ページ": "<div class=\"shell\"><style>\n*{box-sizing:border-box} .shell{background:#f4efe4;color:#29271f;min-height:100vh;padding:28px;font-family:Georgia,\"Yu Mincho\",serif}.card{max-width:860px;margin:auto;background:#fffdf7;border:1px solid #d7cbb5;border-radius:20px;padding:28px;box-shadow:0 12px 34px #42371b18}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ddd2bd;padding-bottom:18px}.eyebrow{color:#887451;font:12px sans-serif;letter-spacing:.18em}.title{font-size:30px;margin:5px 0}.badge{background:#e8dfcc;border-radius:99px;padding:8px 14px}.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}.controls input,.controls select,.answer{background:#fff;border:1px solid #cfc3ad;border-radius:10px;padding:12px;font-size:16px;width:100%}button{border:0;border-radius:10px;padding:12px 16px;background:#455b56;color:white;font-size:15px;cursor:pointer}.secondary{background:#e9e2d5;color:#353129}.prompt{font-size:22px;line-height:1.8;background:#f7f2e8;padding:22px;border-radius:14px;margin:20px 0}.art{width:100%;max-width:480px;display:block;margin:auto}.row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.feedback{color:#785c2b;min-height:26px}.hints,.history{padding-left:22px}.muted{color:#786f60;font:14px sans-serif}.reveal{background:#edf0e7;padding:14px;border-radius:12px}.label{font:12px sans-serif;color:#887451;letter-spacing:.12em}.history li,.hints li{margin:8px 0}.answerrow{display:flex;gap:8px}.answerrow input{flex:1}.small{font-size:13px}\n</style>\n<div class=\"card\">\n<div class=\"top\"><div><div class=\"eyebrow\">ONE RIDDLE · 書架の奥の一問</div><div class=\"title\">その場謎解き</div></div><span class=\"badge\">状態：{状況}</span></div>\n<div class=\"controls\"><input name=\"テーマ\" value=\"{テーマ}\" placeholder=\"謎のテーマ\"><select name=\"難易度\"><option>やさしい</option><option selected>ふつう</option><option>むずかしい</option></select><button data-intent=\"テーマと難易度で新しい謎を作る\">謎を作る</button><button class=\"secondary\" data-intent=\"お試しの謎を出す\">お試しの謎</button></div>\n<div class=\"label\">今日の謎</div><div class=\"prompt\">{謎の文章}</div>\n<svg class=\"art\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 480 220\"><rect width=\"480\" height=\"220\" rx=\"18\" fill=\"#eee6d7\"/><path d=\"M40 180h400M75 176V72h330v104\" fill=\"#735f4c\" stroke=\"#44372b\" stroke-width=\"6\"/><path d=\"M100 94h280v72H100z\" fill=\"#c8b28b\"/><path d=\"M132 94v72m68-72v72m70-72v72m56-72v72\" stroke=\"#806a50\" stroke-width=\"5\"/><rect x=\"150\" y=\"56\" width=\"180\" height=\"18\" rx=\"4\" fill=\"#52656a\"/><circle cx=\"380\" cy=\"48\" r=\"18\" fill=\"#d6b45a\"/><text x=\"380\" y=\"54\" text-anchor=\"middle\" font-size=\"17\" fill=\"#44372b\">?</text><text x=\"240\" y=\"205\" text-anchor=\"middle\" font-size=\"15\" fill=\"#44372b\">古い図書館の返却口</text></svg>\n<div class=\"label\">あなたの答え</div><div class=\"answerrow\"><input class=\"answer\" name=\"回答\" placeholder=\"ひらめいた答えを書いてください\"><button data-intent=\"入力した回答を判定して記録する\">答える</button></div>\n<p class=\"feedback\">{最後の講評}</p>\n<div class=\"row\"><button data-intent=\"次の段階のヒントをください\">ヒントをください</button><span class=\"badge\">ヒント {出したヒント数}/3</span><button class=\"secondary\" data-intent=\"謎をあきらめて正解を見る\">あきらめる</button></div>\n<ol class=\"hints\"><template data-each=\"出したヒント\" data-sort=\"段階\" data-empty=\"ヒントはまだありません。ひとまず考えてみましょう。\"><li>{ヒント文}</li></template></ol>\n<div class=\"reveal\"><div class=\"label\">答えと解き方</div><strong>{正解表示}</strong><p>{解説表示}</p></div>\n<div class=\"label\">回答の記録</div><ol class=\"history\"><template data-each=\"回答履歴\" data-sort=\"時刻\" data-empty=\"まだ回答はありません。\"><li><b>{回答}</b> — {判定}：{ひとこと}</li></template></ol>\n<div class=\"muted small\">ヒントは一段ずつ開きます。答えは正解したとき、または「あきらめる」を選んだときに表示されます。</div>\n</div></div>"
+ },
+ "collections": {
+  "出したヒント": [
+   {
+    "段階": 1,
+    "ヒント文": "返却口から返ってきたのは、耳で聞くものではなく目で読むものかもしれません。",
+    "id": "i3"
+   }
+  ],
+  "回答履歴": []
+ },
+ "screens": [
+  {
+   "name": "遊び場",
+   "device": "ブラウザで遊ぶ人",
+   "frame": "website",
+   "parts": [
+    {
+     "kind": "page",
+     "value": "遊び場ページ"
+    },
+    {
+     "kind": "drawing",
+     "value": "手がかりの絵"
+    }
+   ]
+  }
+ ],
+ "timers": [],
+ "checks": [
+  {
+   "name": "お試しから三段ヒント",
+   "steps": [
+    {
+     "intent": "お試しの謎を出す"
+    },
+    {
+     "intent": "次の段階のヒントをください"
+    },
+    {
+     "intent": "次の段階のヒントをください"
+    },
+    {
+     "intent": "次の段階のヒントをください"
+    },
+    {
+     "intent": "次の段階のヒントをください"
+    }
+   ],
+   "expect": [
+    "状態が挑戦中で、テーマは古い図書館、難易度はふつう",
+    "謎文、正解、解き筋三段階、手がかり絵が用意され、ヒント数は0から始まる",
+    "ヒントは段階順に3つだけ表示され、各文に正解の語がそのまま含まれない",
+    "4回目はヒント数も一覧も増えない"
+   ]
+  },
+  {
+   "name": "誤答から正解",
+   "steps": [
+    {
+     "intent": "お試しの謎を出す"
+    },
+    {
+     "intent": "入力した回答を判定して記録する",
+     "inputs": {
+      "回答": "宇宙船"
+     }
+    },
+    {
+     "intent": "入力した回答を判定して記録する",
+     "inputs": {
+      "回答": "本にありがとうと書いてあった"
+     }
+    }
+   ],
+   "expect": [
+    "宇宙船は「ちがう」と記録され、状態は挑戦中のまま",
+    "正解の表記ゆれを認めて正解済みになり、正解と解説を表示する",
+    "履歴は新しい回答から表示する"
+   ]
+  },
+  {
+   "name": "テーマを変えて作り直す",
+   "steps": [
+    {
+     "intent": "テーマと難易度で新しい謎を作る",
+     "inputs": {
+      "テーマ": "夜の水族館",
+      "難易度": "むずかしい"
+     }
+    }
+   ],
+   "expect": [
+    "テーマと難易度に合う新しい謎を表示する",
+    "状態は挑戦中、ヒント数0、ヒント一覧と回答履歴は空",
+    "最後の講評は「謎ができました。考えてみてください」"
+   ]
+  }
+ ],
+ "reality": {
+  "audioLatencyMs": 0,
+  "leak": 0,
+  "cpuNote": "音声機能なし。生成と判定の処理時間が主な待ち時間。",
+  "decisionDelayMs": 1200,
+  "errorRate": 0.1,
+  "minIntervalSec": 0,
+  "summary": "通常のWeb画面と生成モデルで実現できる。謎の一意性と日本語の意味判定が品質上の主な揺れで、出題後に曖昧なら作り直せる設計が必要。音声は使わない。",
+  "items": [
+   {
+    "part": "謎の生成と解き筋",
+    "existing": "日本語生成モデルで実現できるが、一意性は自動で完全保証できない。",
+    "effect": "まれに曖昧な謎が出る"
+   },
+   {
+    "part": "ヒントと回答判定",
+    "existing": "モデルで文脈を見て生成・照合できる。",
+    "effect": "言い換え判定や答えを伏せる品質に揺れがある"
+   },
+   {
+    "part": "SVGの手がかり絵",
+    "existing": "許可要素を検査するSVG生成で実現できる。",
+    "effect": "意図と異なる図や過剰な手がかりが生じる場合がある"
+   },
+   {
+    "part": "画面状態・履歴・上限",
+    "existing": "一般的なWebコードで実現できる。",
+    "effect": "低頻度の実装不具合を除き安定"
+   }
+  ],
+  "intents": [
+   {
+    "intent": "テーマと難易度で新しい謎を作る",
+    "delayMs": 2200,
+    "errorRate": 0.12,
+    "mistakes": "テーマの細部を取り違える、答えが複数に読める、ヒントが答えに近すぎることがある。",
+    "parts": [
+     {
+      "what": "入力値の確認と状態の初期化",
+      "builtWith": "code",
+      "detail": "ブラウザ側の通常コードで入力を検査し、履歴とヒントを初期化する。"
+     },
+     {
+      "what": "一意な短い謎・正解・三段階の解き筋を作る",
+      "builtWith": "model",
+      "detail": "日本語生成モデルに候補の一意性と答えの整合を確認させる。完全な一意性保証は難しい。"
+     },
+     {
+      "what": "手がかり絵を作る",
+      "builtWith": "model",
+      "detail": "SVGを生成し、許可要素に制限して表示する。"
+     }
+    ]
+   },
+   {
+    "intent": "お試しの謎を出す",
+    "delayMs": 2200,
+    "errorRate": 0.12,
+    "mistakes": "生成モデルが例題をテーマに沿わせ損ねたり、解答との整合を崩すことがある。",
+    "parts": [
+     {
+      "what": "テーマと難易度を既定値にする",
+      "builtWith": "code",
+      "detail": "通常コードで古い図書館・ふつうを設定する。"
+     },
+     {
+      "what": "謎一式を生成",
+      "builtWith": "model",
+      "detail": "新しい謎、答え、解き筋、絵を生成する。"
+     }
+    ]
+   },
+   {
+    "intent": "入力した回答を判定して記録する",
+    "delayMs": 900,
+    "errorRate": 0.08,
+    "mistakes": "正しい言い換えを不正解にしたり、曖昧な回答を正解扱いすることがある。",
+    "parts": [
+     {
+      "what": "空欄と状態を確認",
+      "builtWith": "code",
+      "detail": "通常コードで挑戦中のみ処理する。"
+     },
+     {
+      "what": "回答を正解と照合し判定・講評を作る",
+      "builtWith": "model",
+      "detail": "表記ゆれや意味の近さを日本語モデルで判定し、短いコメントを生成する。"
+     },
+     {
+      "what": "履歴追加と正解時の表示切り替え",
+      "builtWith": "code",
+      "detail": "通常コードで追加し、正解時のみ解説を開く。"
+     }
+    ]
+   },
+   {
+    "intent": "次の段階のヒントをください",
+    "delayMs": 1000,
+    "errorRate": 0.1,
+    "mistakes": "既出の方向とかぶる、うっかり答えを明示する、絵の変更で手がかりを出しすぎることがある。",
+    "parts": [
+     {
+      "what": "状態と上限を確認し段階を進める",
+      "builtWith": "code",
+      "detail": "通常コードで最大3回に制限する。"
+     },
+     {
+      "what": "既出回答とヒントに配慮して文を作る",
+      "builtWith": "model",
+      "detail": "モデルが段階に合わせた示唆を書き、正解語を含まないか検査する。"
+     },
+     {
+      "what": "三段目の絵を更新",
+      "builtWith": "model",
+      "detail": "既存SVGを答えに近づける形へ更新する。"
+     }
+    ]
+   },
+   {
+    "intent": "謎をあきらめて正解を見る",
+    "delayMs": 80,
+    "errorRate": 0.01,
+    "mistakes": "状態が挑戦中でないのに切り替える表示上の不整合が起こりうる。",
+    "parts": [
+     {
+      "what": "状態をあきらめにして正解と解説を開く",
+      "builtWith": "code",
+      "detail": "通常コードで状態を確認して値を切り替える。"
+     },
+     {
+      "what": "短い優しい解説を作る",
+      "builtWith": "model",
+      "detail": "生成時の解き筋をもとに簡潔に説明する。"
+     }
+    ]
+   }
+  ]
+ },
+ "output": {
+  "sounds": [],
+  "bands": []
+ },
+ "nextId": 4
+}

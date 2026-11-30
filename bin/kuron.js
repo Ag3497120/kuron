@@ -21,6 +21,25 @@ if (cmd === "hands") {
 } else main().catch(e => { console.error(e.message); process.exit(1) });
 
 async function main() {
+  if(cmd==="modules")return (await import("../lib/modules/cli.js")).moduleCLI(args);
+  if (cmd === "delegate") return (await import("../lib/delegate.js")).delegateCLI(args);
+  // `kuron app`: the desktop app's host. The Mac app starts it and opens the address it prints.
+  if (cmd === "app") {
+    // Started by the Mac app: when that app goes away (even by a crash), its end of stdin closes and the host leaves too.
+    if (args.includes("--exit-with-stdin")) {
+      args.splice(args.indexOf("--exit-with-stdin"), 1);
+      process.stdin.on("end", () => process.exit(0));
+      process.stdin.resume();
+    }
+    const { serveApp } = await import("../lib/app/server.js");
+    const r = await serveApp({ port: +flag("port", 0), folder: flag("folder", null), log: (m) => console.error(m) });
+    console.log("KURON_APP_URL " + r.url);
+    return;
+  }
+  if (cmd === "build") {
+    const { buildCLI } = await import("../lib/build/cli.js");
+    return buildCLI(args);
+  }
   const cfgFile = resolve("kuron.json"), cfg = existsSync(cfgFile) ? JSON.parse(readFileSync(cfgFile, "utf8")) : {};
   const port = +flag("port", cfg.port || 4870), out = flag("o", null);
   const hasClaude = (() => { try { execFileSync(process.env.KURON_CLAUDE || "claude", ["--version"], { stdio: "ignore" }); return true } catch { return false } })();
@@ -35,6 +54,9 @@ async function main() {
   kuron dev [idea.kuron | folder] [--port 4870]   open the dev UI (switch between every idea in the folder)
   kuron new "one line" [-o name.kuron]            write the idea and let the setup agent build the system
   kuron check [idea.kuron]                        run the system's checks
+  kuron modules --help                            list, register and evolve reusable modules
+  kuron build --help                              rehearse, implement locally, replay and export
+  kuron delegate --help                           hand an implementation in a real repository to the local model
   kuron hands --url <host> [--role event]         the hands as an MCP server (for Codex or any MCP client)
 
   --preset claude|anthropic|local

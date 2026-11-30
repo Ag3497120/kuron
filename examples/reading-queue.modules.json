@@ -1,0 +1,103 @@
+{
+  "prompt": "読書メーターアプリ。pagesは0以上goal(12)以下の整数で、goalは常に12のまま変化しない。Main画面には見出し「読書の進み具合」、読んだページ数と目標のメトリック、progressコレクションのチャート、区切り線、そして「読み進める」(advance)と「戻る」(back)のボタンを置く。advanceはpagesに3を加え、12を超えたら12で止める。backはpagesから3を引き、0未満なら0で止める。どちらもgoalは変更せず、コレクションの追加変更も行わない。",
+  "memory": {
+    "intent": "pagesを3刻みで0〜goal(12)の範囲内で増減する読書メーター",
+    "decisions": [
+      "pagesの更新はnumber.bounded-step(pages, ±3, 0, goal)で端で止める",
+      "goalは12固定でアクションでは変更しない",
+      "valuesコレクションは一切変更しない"
+    ],
+    "open": [
+      "chartが参照するprogressコレクションが状態に存在しない（データ源が未定義）"
+    ]
+  },
+  "assembly": {
+    "actions": {
+      "advance": {
+        "set": {
+          "pages": [
+            "number.bounded-step@1",
+            {
+              "state": "pages"
+            },
+            3,
+            0,
+            {
+              "state": "goal"
+            }
+          ]
+        },
+        "probes": [
+          {
+            "before": {
+              "pages": 11,
+              "goal": 12,
+              "values": []
+            },
+            "inputs": {}
+          }
+        ]
+      },
+      "back": {
+        "set": {
+          "pages": [
+            "number.bounded-step@1",
+            {
+              "state": "pages"
+            },
+            -3,
+            0,
+            {
+              "state": "goal"
+            }
+          ]
+        },
+        "probes": [
+          {
+            "before": {
+              "pages": 1,
+              "goal": 12,
+              "values": []
+            },
+            "inputs": {}
+          }
+        ]
+      }
+    },
+    "screens": {
+      "Main": [
+        [
+          "ui.heading@1",
+          "読書の進み具合"
+        ],
+        [
+          "ui.metric@1",
+          "読んだページ数",
+          "{pages}"
+        ],
+        [
+          "ui.metric@1",
+          "目標",
+          "{goal}"
+        ],
+        [
+          "ui.chart@1",
+          "progress"
+        ],
+        [
+          "ui.divider@1"
+        ],
+        [
+          "ui.button@1",
+          "読み進める",
+          "advance"
+        ],
+        [
+          "ui.button@1",
+          "戻る",
+          "back"
+        ]
+      ]
+    }
+  }
+}

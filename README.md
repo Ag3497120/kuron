@@ -83,6 +83,16 @@ button / timer / picture / sound ─▶ the LLM acts as the system ─▶ reads 
 **Not a good fit:** production use (an action takes several seconds and a few cents, and results vary slightly), pixel-level
 UI design, anything real-time like games, bulk exact data processing.
 
+## Build from the rehearsal on your Mac
+
+In the Reverse tab, save the implementation prompt and choose a local Ollama model. Kuron builds the screens and actions, compares the rendered DOM and recorded state transitions, and sends corrections through the saved Kuron revision. The exported HTML runs offline. [Local implementation guide (Japanese)](docs/BUILD.ja.md)
+
+The Reverse tab also supports planning with versioned modules. Run the assembly offline, compare each local submission against the recorded DOM and state transitions, and register tested module revisions in your local library.
+
+Modules extend into a **catalog** indexed by 1,305 fields of programming. A *family* is a general part with named decision points; choosing an option for each gives a concrete part with its own source and expected answers, addressed as `family{axis=option,...}@version`. Only parts that were actually run and told apart by behaviour are counted, in a ledger. The catalog is also served as agent tools over MCP (`kuron modules mcp`), and a local model can practise building parts from their description (`kuron modules practice`). When a needed part is missing but the nearest family lacks only one choice, the design model gives the meaning and a few worked examples, the local model writes just that option, and Kuron runs every concrete part and registers the next version (`kuron modules extend`, tool `parts_extend`). In a 20-task test, two 30B-class local models got 18 and 19 such additions right, against 6 and 4 when writing the same part from scratch. Details (Japanese): [docs/PARTS.ja.md](docs/PARTS.ja.md).
+
+A cloud model can also hand an implementation in a real repository to the local model through Kuron (`delegate_*` tools on the same MCP server). Kuron runs only the checks a person allowed for that repository, keeps a change only when its check passes, feeds failures back to the local model, and returns a short status instead of code. A revised specification stops the local model mid-way and restarts the work. On six real fixes in a game-compatibility runtime (C, about 78k lines), it fixed all six, as Opus 5.5 alone did, using 55% of the cloud usage (in about 3.8 times the time). Read blind, side by side, the two behaved differently on three of the six: Opus alone did better on two and Kuron on one; the rest differed only in comments. Details (Japanese): [docs/DELEGATE.ja.md](docs/DELEGATE.ja.md).
+
 ## Run it on your machine
 
 ```bash

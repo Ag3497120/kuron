@@ -1,0 +1,2739 @@
+{
+ "schema": 1,
+ "aspects": [
+  {
+   "id": "num.round",
+   "title": "端数の丸め方",
+   "sig": "(x:number)->number",
+   "options": {
+    "none": {
+     "js": "(x=>x)",
+     "is": "丸めない"
+    },
+    "floor": {
+     "js": "Math.floor",
+     "is": "負の無限大の方向へ"
+    },
+    "ceil": {
+     "js": "Math.ceil",
+     "is": "正の無限大の方向へ"
+    },
+    "trunc": {
+     "js": "Math.trunc",
+     "is": "0 の方向へ（切り捨て）"
+    },
+    "half-up": {
+     "js": "(x=>Math.floor(x+0.5))",
+     "is": "四捨五入（ちょうど半分は正の方向へ）"
+    },
+    "half-down": {
+     "js": "(x=>Math.ceil(x-0.5))",
+     "is": "五捨六入（ちょうど半分は負の方向へ）"
+    },
+    "half-even": {
+     "js": "(x=>{const f=Math.floor(x),d=x-f;return d<0.5?f:d>0.5?f+1:(f%2===0?f:f+1)})",
+     "is": "銀行丸め（ちょうど半分は偶数へ）"
+    },
+    "half-away": {
+     "js": "(x=>x<0?-Math.floor(-x+0.5):Math.floor(x+0.5))",
+     "is": "ちょうど半分は 0 から遠い方へ"
+    }
+   },
+   "tests": [
+    {
+     "option": "none",
+     "args": [
+      2.5
+     ],
+     "expected": 2.5
+    },
+    {
+     "option": "floor",
+     "args": [
+      -1.5
+     ],
+     "expected": -2
+    },
+    {
+     "option": "ceil",
+     "args": [
+      1.2
+     ],
+     "expected": 2
+    },
+    {
+     "option": "trunc",
+     "args": [
+      -1.7
+     ],
+     "expected": -1
+    },
+    {
+     "option": "half-up",
+     "args": [
+      2.5
+     ],
+     "expected": 3
+    },
+    {
+     "option": "half-up",
+     "args": [
+      -2.5
+     ],
+     "expected": -2
+    },
+    {
+     "option": "half-down",
+     "args": [
+      2.5
+     ],
+     "expected": 2
+    },
+    {
+     "option": "half-down",
+     "args": [
+      -2.5
+     ],
+     "expected": -3
+    },
+    {
+     "option": "half-even",
+     "args": [
+      2.5
+     ],
+     "expected": 2
+    },
+    {
+     "option": "half-even",
+     "args": [
+      3.5
+     ],
+     "expected": 4
+    },
+    {
+     "option": "half-even",
+     "args": [
+      -2.5
+     ],
+     "expected": -2
+    },
+    {
+     "option": "half-even",
+     "args": [
+      2.4
+     ],
+     "expected": 2
+    },
+    {
+     "option": "half-away",
+     "args": [
+      2.5
+     ],
+     "expected": 3
+    },
+    {
+     "option": "half-away",
+     "args": [
+      -2.5
+     ],
+     "expected": -3
+    }
+   ]
+  },
+  {
+   "id": "num.places",
+   "title": "小数点以下の桁数",
+   "sig": "(x:number, round:(number)->number)->number",
+   "options": {
+    "p0": {
+     "js": "((x,r)=>r(x))",
+     "is": "整数まで"
+    },
+    "p1": {
+     "js": "((x,r)=>r(x*10)/10)",
+     "is": "小数第 1 位まで"
+    },
+    "p2": {
+     "js": "((x,r)=>r(x*100)/100)",
+     "is": "小数第 2 位まで"
+    },
+    "p3": {
+     "js": "((x,r)=>r(x*1000)/1000)",
+     "is": "小数第 3 位まで"
+    },
+    "p4": {
+     "js": "((x,r)=>r(x*10000)/10000)",
+     "is": "小数第 4 位まで"
+    }
+   },
+   "tests": [
+    {
+     "option": "p0",
+     "js": "F(1.6, Math.floor)",
+     "expected": 1
+    },
+    {
+     "option": "p1",
+     "js": "F(1.26, Math.floor)",
+     "expected": 1.2
+    },
+    {
+     "option": "p2",
+     "js": "F(3.14159, Math.round)",
+     "expected": 3.14
+    },
+    {
+     "option": "p3",
+     "js": "F(3.14159, Math.round)",
+     "expected": 3.142
+    },
+    {
+     "option": "p4",
+     "js": "F(3.14159, Math.floor)",
+     "expected": 3.1415
+    }
+   ]
+  },
+  {
+   "id": "range.policy",
+   "title": "範囲の外に出た値の扱い",
+   "sig": "(x:number, lo:number, hi:number)->number|null",
+   "options": {
+    "keep": {
+     "js": "((x,lo,hi)=>x)",
+     "is": "そのまま通す"
+    },
+    "clamp": {
+     "js": "((x,lo,hi)=>Math.min(hi,Math.max(lo,x)))",
+     "is": "端で止める"
+    },
+    "wrap": {
+     "js": "((x,lo,hi)=>hi>lo?lo+(((x-lo)%(hi-lo))+(hi-lo))%(hi-lo):lo)",
+     "is": "反対側へ回り込む（hi は含まない）"
+    },
+    "reflect": {
+     "js": "((x,lo,hi)=>{const w=hi-lo;if(w<=0)return lo;const t=(((x-lo)%(2*w))+2*w)%(2*w);return lo+(t<=w?t:2*w-t)})",
+     "is": "端で跳ね返る"
+    },
+    "reject": {
+     "js": "((x,lo,hi)=>x<lo||x>hi?null:x)",
+     "is": "範囲外は null"
+    }
+   },
+   "tests": [
+    {
+     "option": "keep",
+     "args": [
+      12,
+      0,
+      10
+     ],
+     "expected": 12
+    },
+    {
+     "option": "clamp",
+     "args": [
+      12,
+      0,
+      10
+     ],
+     "expected": 10
+    },
+    {
+     "option": "clamp",
+     "args": [
+      -3,
+      0,
+      10
+     ],
+     "expected": 0
+    },
+    {
+     "option": "wrap",
+     "args": [
+      12,
+      0,
+      10
+     ],
+     "expected": 2
+    },
+    {
+     "option": "wrap",
+     "args": [
+      -1,
+      0,
+      10
+     ],
+     "expected": 9
+    },
+    {
+     "option": "wrap",
+     "args": [
+      10,
+      0,
+      10
+     ],
+     "expected": 0
+    },
+    {
+     "option": "reflect",
+     "args": [
+      12,
+      0,
+      10
+     ],
+     "expected": 8
+    },
+    {
+     "option": "reflect",
+     "args": [
+      -3,
+      0,
+      10
+     ],
+     "expected": 3
+    },
+    {
+     "option": "reflect",
+     "args": [
+      25,
+      0,
+      10
+     ],
+     "expected": 5
+    },
+    {
+     "option": "reject",
+     "args": [
+      12,
+      0,
+      10
+     ],
+     "expected": null
+    },
+    {
+     "option": "reject",
+     "args": [
+      5,
+      0,
+      10
+     ],
+     "expected": 5
+    }
+   ]
+  },
+  {
+   "id": "div.zero",
+   "title": "0 で割るときの答え",
+   "sig": "(a:number, b:number)->number|null",
+   "options": {
+    "null": {
+     "js": "((a,b)=>b===0?null:a/b)",
+     "is": "null"
+    },
+    "zero": {
+     "js": "((a,b)=>b===0?0:a/b)",
+     "is": "0"
+    },
+    "numerator": {
+     "js": "((a,b)=>b===0?a:a/b)",
+     "is": "割られる数をそのまま返す"
+    }
+   },
+   "tests": [
+    {
+     "option": "null",
+     "args": [
+      1,
+      0
+     ],
+     "expected": null
+    },
+    {
+     "option": "null",
+     "args": [
+      6,
+      3
+     ],
+     "expected": 2
+    },
+    {
+     "option": "zero",
+     "args": [
+      1,
+      0
+     ],
+     "expected": 0
+    },
+    {
+     "option": "numerator",
+     "args": [
+      7,
+      0
+     ],
+     "expected": 7
+    },
+    {
+     "option": "numerator",
+     "args": [
+      7,
+      2
+     ],
+     "expected": 3.5
+    }
+   ]
+  },
+  {
+   "id": "list.nulls",
+   "title": "リストの中の null の扱い",
+   "sig": "(l:list)->list",
+   "options": {
+    "keep": {
+     "js": "(l=>l)",
+     "is": "残す"
+    },
+    "skip": {
+     "js": "(l=>l.filter(v=>v!=null))",
+     "is": "取り除く"
+    },
+    "zero": {
+     "js": "(l=>l.map(v=>v==null?0:v))",
+     "is": "0 とみなす"
+    },
+    "fill-forward": {
+     "js": "(l=>{let p=null;return l.map(v=>v==null?p:(p=v))})",
+     "is": "直前の値で埋める（先頭の null は残る）"
+    }
+   },
+   "tests": [
+    {
+     "option": "keep",
+     "args": [
+      [
+       1,
+       null,
+       2
+      ]
+     ],
+     "expected": [
+      1,
+      null,
+      2
+     ]
+    },
+    {
+     "option": "skip",
+     "args": [
+      [
+       1,
+       null,
+       2
+      ]
+     ],
+     "expected": [
+      1,
+      2
+     ]
+    },
+    {
+     "option": "zero",
+     "args": [
+      [
+       1,
+       null,
+       2
+      ]
+     ],
+     "expected": [
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "option": "fill-forward",
+     "args": [
+      [
+       null,
+       1,
+       null,
+       null,
+       2
+      ]
+     ],
+     "expected": [
+      null,
+      1,
+      1,
+      1,
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "id": "list.empty",
+   "title": "リストが空のときの答え",
+   "sig": "(l:list, compute:(list)->any)->any",
+   "options": {
+    "null": {
+     "js": "((l,f)=>l.length?f(l):null)",
+     "is": "null"
+    },
+    "zero": {
+     "js": "((l,f)=>l.length?f(l):0)",
+     "is": "0"
+    },
+    "empty-list": {
+     "js": "((l,f)=>l.length?f(l):[])",
+     "is": "空のリスト"
+    },
+    "error": {
+     "js": "((l,f)=>l.length?f(l):{error:'empty'})",
+     "is": "{error:'empty'}"
+    },
+    "pass": {
+     "js": "((l,f)=>f(l))",
+     "is": "空でも同じ計算をする"
+    }
+   },
+   "tests": [
+    {
+     "option": "null",
+     "js": "F([], l=>l.length)",
+     "expected": null
+    },
+    {
+     "option": "null",
+     "js": "F([1,2], l=>l.length)",
+     "expected": 2
+    },
+    {
+     "option": "zero",
+     "js": "F([], l=>9)",
+     "expected": 0
+    },
+    {
+     "option": "empty-list",
+     "js": "F([], l=>9)",
+     "expected": []
+    },
+    {
+     "option": "error",
+     "js": "F([], l=>9)",
+     "expected": {
+      "error": "empty"
+     }
+    },
+    {
+     "option": "pass",
+     "js": "F([], l=>l.length+9)",
+     "expected": 9
+    }
+   ]
+  },
+  {
+   "id": "text.trim",
+   "title": "前後の空白の扱い",
+   "sig": "(s:text)->text",
+   "options": {
+    "none": {
+     "js": "(s=>s)",
+     "is": "触らない"
+    },
+    "both": {
+     "js": "(s=>s.trim())",
+     "is": "前後を除く"
+    },
+    "start": {
+     "js": "(s=>s.trimStart())",
+     "is": "前だけ除く"
+    },
+    "end": {
+     "js": "(s=>s.trimEnd())",
+     "is": "後ろだけ除く"
+    },
+    "collapse": {
+     "js": "(s=>s.trim().replace(/\\s+/g,' '))",
+     "is": "前後を除き、連続する空白を 1 つにする"
+    }
+   },
+   "tests": [
+    {
+     "option": "none",
+     "args": [
+      " a  b "
+     ],
+     "expected": " a  b "
+    },
+    {
+     "option": "both",
+     "args": [
+      " a  b "
+     ],
+     "expected": "a  b"
+    },
+    {
+     "option": "start",
+     "args": [
+      " a  b "
+     ],
+     "expected": "a  b "
+    },
+    {
+     "option": "end",
+     "args": [
+      " a  b "
+     ],
+     "expected": " a  b"
+    },
+    {
+     "option": "collapse",
+     "args": [
+      " a \n b "
+     ],
+     "expected": "a b"
+    }
+   ]
+  },
+  {
+   "id": "text.case",
+   "title": "大文字と小文字の扱い",
+   "sig": "(s:text)->text",
+   "options": {
+    "keep": {
+     "js": "(s=>s)",
+     "is": "そのまま"
+    },
+    "lower": {
+     "js": "(s=>s.toLowerCase())",
+     "is": "小文字にする"
+    },
+    "upper": {
+     "js": "(s=>s.toUpperCase())",
+     "is": "大文字にする"
+    },
+    "title": {
+     "js": "(s=>s.toLowerCase().replace(/(^|[^a-z0-9])([a-z])/g,(m,a,b)=>a+b.toUpperCase()))",
+     "is": "英単語の先頭だけ大文字にする"
+    }
+   },
+   "tests": [
+    {
+     "option": "keep",
+     "args": [
+      "aB c"
+     ],
+     "expected": "aB c"
+    },
+    {
+     "option": "lower",
+     "args": [
+      "aB c"
+     ],
+     "expected": "ab c"
+    },
+    {
+     "option": "upper",
+     "args": [
+      "aB c"
+     ],
+     "expected": "AB C"
+    },
+    {
+     "option": "title",
+     "args": [
+      "hELLO big-world 2x"
+     ],
+     "expected": "Hello Big-World 2x"
+    }
+   ]
+  },
+  {
+   "id": "text.norm",
+   "title": "Unicode の正規化",
+   "sig": "(s:text)->text",
+   "options": {
+    "none": {
+     "js": "(s=>s)",
+     "is": "しない"
+    },
+    "nfc": {
+     "js": "(s=>s.normalize('NFC'))",
+     "is": "NFC（合成）"
+    },
+    "nfkc": {
+     "js": "(s=>s.normalize('NFKC'))",
+     "is": "NFKC（互換文字もそろえる。全角英数・半角カナなど）"
+    },
+    "nfd": {
+     "js": "(s=>s.normalize('NFD'))",
+     "is": "NFD（分解）"
+    }
+   },
+   "tests": [
+    {
+     "option": "none",
+     "args": [
+      "Ａ１ｶﾞ"
+     ],
+     "expected": "Ａ１ｶﾞ"
+    },
+    {
+     "option": "nfc",
+     "args": [
+      "é"
+     ],
+     "expected": "é"
+    },
+    {
+     "option": "nfkc",
+     "args": [
+      "Ａ１ｶﾞ"
+     ],
+     "expected": "A1ガ"
+    },
+    {
+     "option": "nfd",
+     "args": [
+      "é"
+     ],
+     "expected": "é"
+    }
+   ]
+  },
+  {
+   "id": "text.blank",
+   "title": "何を「空欄」とみなすか",
+   "sig": "(s:text)->boolean",
+   "options": {
+    "empty": {
+     "js": "(s=>s==='')",
+     "is": "長さ 0 のときだけ"
+    },
+    "whitespace": {
+     "js": "(s=>s.trim()==='')",
+     "is": "空白だけのときも"
+    }
+   },
+   "tests": [
+    {
+     "option": "empty",
+     "args": [
+      "  "
+     ],
+     "expected": false
+    },
+    {
+     "option": "empty",
+     "args": [
+      ""
+     ],
+     "expected": true
+    },
+    {
+     "option": "whitespace",
+     "args": [
+      "  "
+     ],
+     "expected": true
+    },
+    {
+     "option": "whitespace",
+     "args": [
+      " a "
+     ],
+     "expected": false
+    }
+   ]
+  },
+  {
+   "id": "empty.text",
+   "title": "空欄だったときに使う値",
+   "sig": "(s:text, alt:text)->text",
+   "options": {
+    "keep": {
+     "js": "((s,alt)=>s)",
+     "is": "そのまま"
+    },
+    "default": {
+     "js": "((s,alt)=>s===''?alt:s)",
+     "is": "長さ 0 なら代わりの値"
+    },
+    "default-if-blank": {
+     "js": "((s,alt)=>s.trim()===''?alt:s)",
+     "is": "空白だけでも代わりの値"
+    }
+   },
+   "tests": [
+    {
+     "option": "keep",
+     "args": [
+      "",
+      "x"
+     ],
+     "expected": ""
+    },
+    {
+     "option": "default",
+     "args": [
+      "",
+      "x"
+     ],
+     "expected": "x"
+    },
+    {
+     "option": "default",
+     "args": [
+      " ",
+      "x"
+     ],
+     "expected": " "
+    },
+    {
+     "option": "default-if-blank",
+     "args": [
+      " ",
+      "x"
+     ],
+     "expected": "x"
+    }
+   ]
+  },
+  {
+   "id": "cmp.dir",
+   "title": "並べる向き",
+   "sig": "(a:number|text, b:number|text)->integer",
+   "options": {
+    "asc": {
+     "js": "((a,b)=>a<b?-1:a>b?1:0)",
+     "is": "小さい順"
+    },
+    "desc": {
+     "js": "((a,b)=>a<b?1:a>b?-1:0)",
+     "is": "大きい順"
+    }
+   },
+   "tests": [
+    {
+     "option": "asc",
+     "args": [
+      1,
+      2
+     ],
+     "expected": -1
+    },
+    {
+     "option": "asc",
+     "args": [
+      "b",
+      "a"
+     ],
+     "expected": 1
+    },
+    {
+     "option": "desc",
+     "args": [
+      1,
+      2
+     ],
+     "expected": 1
+    },
+    {
+     "option": "desc",
+     "args": [
+      2,
+      2
+     ],
+     "expected": 0
+    }
+   ]
+  },
+  {
+   "id": "cmp.nulls",
+   "title": "並べるときの null の位置",
+   "sig": "(a:any, b:any, compare:(any,any)->integer)->integer",
+   "options": {
+    "first": {
+     "js": "((a,b,c)=>a==null?(b==null?0:-1):b==null?1:c(a,b))",
+     "is": "先頭に集める"
+    },
+    "last": {
+     "js": "((a,b,c)=>a==null?(b==null?0:1):b==null?-1:c(a,b))",
+     "is": "末尾に集める"
+    }
+   },
+   "tests": [
+    {
+     "option": "first",
+     "js": "[3,null,1].sort((a,b)=>F(a,b,(x,y)=>x-y))",
+     "expected": [
+      null,
+      1,
+      3
+     ]
+    },
+    {
+     "option": "last",
+     "js": "[3,null,1].sort((a,b)=>F(a,b,(x,y)=>x-y))",
+     "expected": [
+      1,
+      3,
+      null
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cmp.text",
+   "title": "文字の比べ方",
+   "sig": "(a:text, b:text)->integer",
+   "options": {
+    "code": {
+     "js": "((a,b)=>a<b?-1:a>b?1:0)",
+     "is": "文字コードの順"
+    },
+    "fold": {
+     "js": "((a,b)=>{const x=a.toLowerCase(),y=b.toLowerCase();return x<y?-1:x>y?1:a<b?-1:a>b?1:0})",
+     "is": "大文字小文字を区別しない（同じなら文字コードの順）"
+    },
+    "natural": {
+     "js": "((a,b)=>{const t=s=>s.match(/\\d+|\\D+/g)||[];const x=t(a),y=t(b);for(let i=0;i<Math.min(x.length,y.length);i++){const p=x[i],q=y[i],n=/^\\d/.test(p)&&/^\\d/.test(q);const d=n?Number(p)-Number(q):p<q?-1:p>q?1:0;if(d)return d<0?-1:1}return x.length<y.length?-1:x.length>y.length?1:0})",
+     "is": "数字の並びを数として比べる（file2 < file10）"
+    }
+   },
+   "tests": [
+    {
+     "option": "code",
+     "args": [
+      "a10",
+      "a9"
+     ],
+     "expected": -1
+    },
+    {
+     "option": "code",
+     "args": [
+      "B",
+      "a"
+     ],
+     "expected": -1
+    },
+    {
+     "option": "fold",
+     "args": [
+      "B",
+      "a"
+     ],
+     "expected": 1
+    },
+    {
+     "option": "fold",
+     "args": [
+      "a",
+      "A"
+     ],
+     "expected": 1
+    },
+    {
+     "option": "natural",
+     "args": [
+      "a10",
+      "a9"
+     ],
+     "expected": 1
+    },
+    {
+     "option": "natural",
+     "args": [
+      "a2",
+      "a2b"
+     ],
+     "expected": -1
+    }
+   ]
+  },
+  {
+   "id": "bound.kind",
+   "title": "区間の端を含むか",
+   "sig": "(x:number, lo:number, hi:number)->boolean",
+   "options": {
+    "closed": {
+     "js": "((x,lo,hi)=>x>=lo&&x<=hi)",
+     "is": "両端を含む [lo,hi]"
+    },
+    "half-open": {
+     "js": "((x,lo,hi)=>x>=lo&&x<hi)",
+     "is": "始まりだけ含む [lo,hi)"
+    },
+    "left-open": {
+     "js": "((x,lo,hi)=>x>lo&&x<=hi)",
+     "is": "終わりだけ含む (lo,hi]"
+    },
+    "open": {
+     "js": "((x,lo,hi)=>x>lo&&x<hi)",
+     "is": "両端を含まない (lo,hi)"
+    }
+   },
+   "tests": [
+    {
+     "option": "closed",
+     "args": [
+      10,
+      0,
+      10
+     ],
+     "expected": true
+    },
+    {
+     "option": "half-open",
+     "args": [
+      10,
+      0,
+      10
+     ],
+     "expected": false
+    },
+    {
+     "option": "half-open",
+     "args": [
+      0,
+      0,
+      10
+     ],
+     "expected": true
+    },
+    {
+     "option": "left-open",
+     "args": [
+      0,
+      0,
+      10
+     ],
+     "expected": false
+    },
+    {
+     "option": "left-open",
+     "args": [
+      10,
+      0,
+      10
+     ],
+     "expected": true
+    },
+    {
+     "option": "open",
+     "args": [
+      0,
+      0,
+      10
+     ],
+     "expected": false
+    },
+    {
+     "option": "open",
+     "args": [
+      5,
+      0,
+      10
+     ],
+     "expected": true
+    }
+   ]
+  },
+  {
+   "id": "index.base",
+   "title": "番号の数え始め",
+   "sig": "(i:integer)->integer",
+   "options": {
+    "zero": {
+     "js": "(i=>i)",
+     "is": "0 から"
+    },
+    "one": {
+     "js": "(i=>i-1)",
+     "is": "1 から"
+    }
+   },
+   "tests": [
+    {
+     "option": "zero",
+     "args": [
+      3
+     ],
+     "expected": 3
+    },
+    {
+     "option": "one",
+     "args": [
+      3
+     ],
+     "expected": 2
+    }
+   ]
+  },
+  {
+   "id": "index.range",
+   "title": "範囲外の番号の扱い",
+   "sig": "(i:integer, n:integer)->integer|null",
+   "options": {
+    "reject": {
+     "js": "((i,n)=>i<0||i>=n?null:i)",
+     "is": "範囲外は null"
+    },
+    "clamp": {
+     "js": "((i,n)=>n<=0?null:Math.min(n-1,Math.max(0,i)))",
+     "is": "端の番号に寄せる"
+    },
+    "wrap": {
+     "js": "((i,n)=>n<=0?null:((i%n)+n)%n)",
+     "is": "回り込む"
+    },
+    "from-end": {
+     "js": "((i,n)=>{const j=i<0?n+i:i;return j<0||j>=n?null:j})",
+     "is": "負の番号は末尾から数える"
+    }
+   },
+   "tests": [
+    {
+     "option": "reject",
+     "args": [
+      -1,
+      3
+     ],
+     "expected": null
+    },
+    {
+     "option": "reject",
+     "args": [
+      2,
+      3
+     ],
+     "expected": 2
+    },
+    {
+     "option": "clamp",
+     "args": [
+      -1,
+      3
+     ],
+     "expected": 0
+    },
+    {
+     "option": "clamp",
+     "args": [
+      9,
+      3
+     ],
+     "expected": 2
+    },
+    {
+     "option": "clamp",
+     "args": [
+      0,
+      0
+     ],
+     "expected": null
+    },
+    {
+     "option": "wrap",
+     "args": [
+      -1,
+      3
+     ],
+     "expected": 2
+    },
+    {
+     "option": "wrap",
+     "args": [
+      4,
+      3
+     ],
+     "expected": 1
+    },
+    {
+     "option": "from-end",
+     "args": [
+      -1,
+      3
+     ],
+     "expected": 2
+    },
+    {
+     "option": "from-end",
+     "args": [
+      -4,
+      3
+     ],
+     "expected": null
+    }
+   ]
+  },
+  {
+   "id": "range.end",
+   "title": "範囲の終わりを含むか",
+   "sig": "(end:integer)->integer",
+   "options": {
+    "exclusive": {
+     "js": "(e=>e)",
+     "is": "終わりの値は含まない"
+    },
+    "inclusive": {
+     "js": "(e=>e+1)",
+     "is": "終わりの値も含む"
+    }
+   },
+   "tests": [
+    {
+     "option": "exclusive",
+     "args": [
+      5
+     ],
+     "expected": 5
+    },
+    {
+     "option": "inclusive",
+     "args": [
+      5
+     ],
+     "expected": 6
+    }
+   ]
+  },
+  {
+   "id": "dup.keep",
+   "title": "同じキーが重なったときに残す方",
+   "sig": "(old:any, next:any)->any",
+   "options": {
+    "first": {
+     "js": "((a,b)=>a)",
+     "is": "先にあった方"
+    },
+    "last": {
+     "js": "((a,b)=>b)",
+     "is": "後から来た方"
+    }
+   },
+   "tests": [
+    {
+     "option": "first",
+     "args": [
+      1,
+      2
+     ],
+     "expected": 1
+    },
+    {
+     "option": "last",
+     "args": [
+      1,
+      2
+     ],
+     "expected": 2
+    }
+   ]
+  },
+  {
+   "id": "num.merge",
+   "title": "2 つの数のまとめ方",
+   "sig": "(a:number, b:number)->number",
+   "options": {
+    "sum": {
+     "js": "((a,b)=>a+b)",
+     "is": "足す"
+    },
+    "min": {
+     "js": "((a,b)=>a<b?a:b)",
+     "is": "小さい方"
+    },
+    "max": {
+     "js": "((a,b)=>a>b?a:b)",
+     "is": "大きい方"
+    },
+    "first": {
+     "js": "((a,b)=>a)",
+     "is": "先の値"
+    },
+    "last": {
+     "js": "((a,b)=>b)",
+     "is": "後の値"
+    }
+   },
+   "tests": [
+    {
+     "option": "sum",
+     "args": [
+      2,
+      5
+     ],
+     "expected": 7
+    },
+    {
+     "option": "min",
+     "args": [
+      2,
+      5
+     ],
+     "expected": 2
+    },
+    {
+     "option": "max",
+     "args": [
+      2,
+      5
+     ],
+     "expected": 5
+    },
+    {
+     "option": "first",
+     "args": [
+      2,
+      5
+     ],
+     "expected": 2
+    },
+    {
+     "option": "last",
+     "args": [
+      2,
+      5
+     ],
+     "expected": 5
+    }
+   ]
+  },
+  {
+   "id": "key.missing",
+   "title": "キーが無いときの答え",
+   "sig": "(key:text, alt:any)->any",
+   "options": {
+    "null": {
+     "js": "((k,alt)=>null)",
+     "is": "null"
+    },
+    "default": {
+     "js": "((k,alt)=>alt)",
+     "is": "代わりの値"
+    },
+    "key": {
+     "js": "((k,alt)=>k)",
+     "is": "キーそのもの"
+    },
+    "error": {
+     "js": "((k,alt)=>({error:'missing',key:k}))",
+     "is": "{error:'missing',key}"
+    }
+   },
+   "tests": [
+    {
+     "option": "null",
+     "args": [
+      "a",
+      9
+     ],
+     "expected": null
+    },
+    {
+     "option": "default",
+     "args": [
+      "a",
+      9
+     ],
+     "expected": 9
+    },
+    {
+     "option": "key",
+     "args": [
+      "a",
+      9
+     ],
+     "expected": "a"
+    },
+    {
+     "option": "error",
+     "args": [
+      "a",
+      9
+     ],
+     "expected": {
+      "error": "missing",
+      "key": "a"
+     }
+    }
+   ]
+  },
+  {
+   "id": "agg.kind",
+   "title": "数の集め方",
+   "sig": "(l:list<number>)->number|null",
+   "options": {
+    "sum": {
+     "js": "(l=>l.reduce((a,b)=>a+b,0))",
+     "is": "合計（空は 0）"
+    },
+    "count": {
+     "js": "(l=>l.length)",
+     "is": "個数"
+    },
+    "mean": {
+     "js": "(l=>l.length?l.reduce((a,b)=>a+b,0)/l.length:null)",
+     "is": "平均（空は null）"
+    },
+    "min": {
+     "js": "(l=>l.length?l.reduce((a,b)=>a<b?a:b):null)",
+     "is": "最小（空は null）"
+    },
+    "max": {
+     "js": "(l=>l.length?l.reduce((a,b)=>a>b?a:b):null)",
+     "is": "最大（空は null）"
+    },
+    "median": {
+     "js": "(l=>{if(!l.length)return null;const s=[...l].sort((a,b)=>a-b),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2})",
+     "is": "中央値（偶数個は中 2 つの平均、空は null）"
+    },
+    "first": {
+     "js": "(l=>l.length?l[0]:null)",
+     "is": "最初の値"
+    },
+    "last": {
+     "js": "(l=>l.length?l[l.length-1]:null)",
+     "is": "最後の値"
+    },
+    "range": {
+     "js": "(l=>l.length?l.reduce((a,b)=>a>b?a:b)-l.reduce((a,b)=>a<b?a:b):null)",
+     "is": "最大と最小の差"
+    },
+    "product": {
+     "js": "(l=>l.reduce((a,b)=>a*b,1))",
+     "is": "積（空は 1）"
+    }
+   },
+   "tests": [
+    {
+     "option": "sum",
+     "args": [
+      [
+       3,
+       1,
+       2
+      ]
+     ],
+     "expected": 6
+    },
+    {
+     "option": "sum",
+     "args": [
+      []
+     ],
+     "expected": 0
+    },
+    {
+     "option": "count",
+     "args": [
+      [
+       3,
+       1,
+       2
+      ]
+     ],
+     "expected": 3
+    },
+    {
+     "option": "mean",
+     "args": [
+      [
+       3,
+       1,
+       2
+      ]
+     ],
+     "expected": 2
+    },
+    {
+     "option": "mean",
+     "args": [
+      []
+     ],
+     "expected": null
+    },
+    {
+     "option": "min",
+     "args": [
+      [
+       3,
+       1,
+       2
+      ]
+     ],
+     "expected": 1
+    },
+    {
+     "option": "max",
+     "args": [
+      [
+       3,
+       1,
+       2
+      ]
+     ],
+     "expected": 3
+    },
+    {
+     "option": "median",
+     "args": [
+      [
+       3,
+       1,
+       2,
+       10
+      ]
+     ],
+     "expected": 2.5
+    },
+    {
+     "option": "median",
+     "args": [
+      [
+       3,
+       1,
+       2
+      ]
+     ],
+     "expected": 2
+    },
+    {
+     "option": "first",
+     "args": [
+      [
+       3,
+       1,
+       2
+      ]
+     ],
+     "expected": 3
+    },
+    {
+     "option": "last",
+     "args": [
+      [
+       3,
+       1,
+       2
+      ]
+     ],
+     "expected": 2
+    },
+    {
+     "option": "range",
+     "args": [
+      [
+       3,
+       1,
+       2
+      ]
+     ],
+     "expected": 2
+    },
+    {
+     "option": "product",
+     "args": [
+      [
+       3,
+       1,
+       2
+      ]
+     ],
+     "expected": 6
+    }
+   ]
+  },
+  {
+   "id": "result.shape",
+   "title": "成功と失敗の返し方",
+   "sig": "{ok:(value:any)->any, fail:(code:text)->any}",
+   "options": {
+    "plain": {
+     "js": {
+      "ok": "(v=>v)",
+      "fail": "(c=>null)"
+     },
+     "is": "成功は値そのもの、失敗は null"
+    },
+    "record": {
+     "js": {
+      "ok": "(v=>({ok:true,value:v}))",
+      "fail": "(c=>({ok:false,error:c}))"
+     },
+     "is": "{ok,value} / {ok:false,error}"
+    },
+    "pair": {
+     "js": {
+      "ok": "(v=>[null,v])",
+      "fail": "(c=>[c,null])"
+     },
+     "is": "[エラー, 値] の組"
+    },
+    "tagged": {
+     "js": {
+      "ok": "(v=>({type:'ok',value:v}))",
+      "fail": "(c=>({type:'error',code:c}))"
+     },
+     "is": "type で見分ける"
+    }
+   },
+   "tests": [
+    {
+     "option": "plain",
+     "js": "[F.ok(1),F.fail('x')]",
+     "expected": [
+      1,
+      null
+     ]
+    },
+    {
+     "option": "record",
+     "js": "[F.ok(1),F.fail('x')]",
+     "expected": [
+      {
+       "ok": true,
+       "value": 1
+      },
+      {
+       "ok": false,
+       "error": "x"
+      }
+     ]
+    },
+    {
+     "option": "pair",
+     "js": "[F.ok(1),F.fail('x')]",
+     "expected": [
+      [
+       null,
+       1
+      ],
+      [
+       "x",
+       null
+      ]
+     ]
+    },
+    {
+     "option": "tagged",
+     "js": "[F.ok(1),F.fail('x')]",
+     "expected": [
+      {
+       "type": "ok",
+       "value": 1
+      },
+      {
+       "type": "error",
+       "code": "x"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bool.read",
+   "title": "真偽の読み取り方",
+   "sig": "(v:any)->boolean",
+   "options": {
+    "strict": {
+     "js": "(v=>v===true)",
+     "is": "true だけを真とする"
+    },
+    "truthy": {
+     "js": "(v=>Boolean(v))",
+     "is": "JavaScript の真偽に従う"
+    },
+    "words": {
+     "js": "(v=>v===true||v===1||(typeof v==='string'&&['true','1','yes','on'].includes(v.trim().toLowerCase())))",
+     "is": "true・1・yes・on という言葉も真とする"
+    }
+   },
+   "tests": [
+    {
+     "option": "strict",
+     "args": [
+      "true"
+     ],
+     "expected": false
+    },
+    {
+     "option": "strict",
+     "args": [
+      true
+     ],
+     "expected": true
+    },
+    {
+     "option": "truthy",
+     "args": [
+      "no"
+     ],
+     "expected": true
+    },
+    {
+     "option": "truthy",
+     "args": [
+      0
+     ],
+     "expected": false
+    },
+    {
+     "option": "words",
+     "args": [
+      " Yes "
+     ],
+     "expected": true
+    },
+    {
+     "option": "words",
+     "args": [
+      "no"
+     ],
+     "expected": false
+    }
+   ]
+  },
+  {
+   "id": "pad.side",
+   "title": "幅に足りない文字の埋め方",
+   "sig": "(s:text, width:integer, fill:text)->text",
+   "options": {
+    "none": {
+     "js": "((s,w,c)=>s)",
+     "is": "埋めない"
+    },
+    "start": {
+     "js": "((s,w,c)=>s.padStart(w,c))",
+     "is": "前を埋める（右寄せ）"
+    },
+    "end": {
+     "js": "((s,w,c)=>s.padEnd(w,c))",
+     "is": "後ろを埋める（左寄せ）"
+    },
+    "both": {
+     "js": "((s,w,c)=>{const n=Math.max(0,w-s.length),l=n>>1;return ''.padStart(l,c)+s+''.padStart(n-l,c)})",
+     "is": "両側を埋める（余りは後ろ）"
+    }
+   },
+   "tests": [
+    {
+     "option": "none",
+     "args": [
+      "7",
+      3,
+      "0"
+     ],
+     "expected": "7"
+    },
+    {
+     "option": "start",
+     "args": [
+      "7",
+      3,
+      "0"
+     ],
+     "expected": "007"
+    },
+    {
+     "option": "end",
+     "args": [
+      "7",
+      3,
+      "0"
+     ],
+     "expected": "700"
+    },
+    {
+     "option": "both",
+     "args": [
+      "ab",
+      5,
+      "*"
+     ],
+     "expected": "*ab**"
+    }
+   ]
+  },
+  {
+   "id": "cut.mode",
+   "title": "長すぎる文字の切り方",
+   "sig": "(s:text, max:integer)->text",
+   "options": {
+    "none": {
+     "js": "((s,m)=>s)",
+     "is": "切らない"
+    },
+    "cut": {
+     "js": "((s,m)=>s.slice(0,Math.max(0,m)))",
+     "is": "max 文字で切る"
+    },
+    "ellipsis": {
+     "js": "((s,m)=>s.length<=m?s:m<=1?s.slice(0,Math.max(0,m)):s.slice(0,m-1)+'…')",
+     "is": "切って … を付ける（… を含めて max 文字）"
+    },
+    "word": {
+     "js": "((s,m)=>{if(s.length<=m)return s;const t=s.slice(0,Math.max(0,m)),i=t.lastIndexOf(' ');return i>0?t.slice(0,i):t})",
+     "is": "max 文字以内の最後の空白で切る"
+    }
+   },
+   "tests": [
+    {
+     "option": "none",
+     "args": [
+      "hello world",
+      7
+     ],
+     "expected": "hello world"
+    },
+    {
+     "option": "cut",
+     "args": [
+      "hello world",
+      7
+     ],
+     "expected": "hello w"
+    },
+    {
+     "option": "ellipsis",
+     "args": [
+      "hello world",
+      7
+     ],
+     "expected": "hello …"
+    },
+    {
+     "option": "ellipsis",
+     "args": [
+      "hi",
+      7
+     ],
+     "expected": "hi"
+    },
+    {
+     "option": "word",
+     "args": [
+      "hello world",
+      7
+     ],
+     "expected": "hello"
+    },
+    {
+     "option": "word",
+     "args": [
+      "helloworld",
+      7
+     ],
+     "expected": "hellowo"
+    }
+   ]
+  },
+  {
+   "id": "int.fit",
+   "title": "符号なし整数の幅に収める",
+   "sig": "(x:integer, bits:integer)->integer|null",
+   "options": {
+    "wrap": {
+     "js": "((x,b)=>{const m=2**b;return ((x%m)+m)%m})",
+     "is": "あふれた分は回り込む"
+    },
+    "saturate": {
+     "js": "((x,b)=>Math.min(2**b-1,Math.max(0,x)))",
+     "is": "端で止める"
+    },
+    "reject": {
+     "js": "((x,b)=>x<0||x>=2**b?null:x)",
+     "is": "収まらなければ null"
+    }
+   },
+   "tests": [
+    {
+     "option": "wrap",
+     "args": [
+      257,
+      8
+     ],
+     "expected": 1
+    },
+    {
+     "option": "wrap",
+     "args": [
+      -1,
+      8
+     ],
+     "expected": 255
+    },
+    {
+     "option": "saturate",
+     "args": [
+      300,
+      8
+     ],
+     "expected": 255
+    },
+    {
+     "option": "saturate",
+     "args": [
+      -5,
+      8
+     ],
+     "expected": 0
+    },
+    {
+     "option": "reject",
+     "args": [
+      256,
+      8
+     ],
+     "expected": null
+    },
+    {
+     "option": "reject",
+     "args": [
+      255,
+      8
+     ],
+     "expected": 255
+    }
+   ]
+  },
+  {
+   "id": "int.fit-signed",
+   "title": "符号つき整数の幅に収める",
+   "sig": "(x:integer, bits:integer)->integer|null",
+   "options": {
+    "wrap": {
+     "js": "((x,b)=>{const m=2**b,h=m/2;return ((((x+h)%m)+m)%m)-h})",
+     "is": "2 の補数で回り込む"
+    },
+    "saturate": {
+     "js": "((x,b)=>{const h=2**(b-1);return Math.min(h-1,Math.max(-h,x))})",
+     "is": "端で止める"
+    },
+    "reject": {
+     "js": "((x,b)=>{const h=2**(b-1);return x<-h||x>=h?null:x})",
+     "is": "収まらなければ null"
+    }
+   },
+   "tests": [
+    {
+     "option": "wrap",
+     "args": [
+      128,
+      8
+     ],
+     "expected": -128
+    },
+    {
+     "option": "wrap",
+     "args": [
+      -129,
+      8
+     ],
+     "expected": 127
+    },
+    {
+     "option": "saturate",
+     "args": [
+      200,
+      8
+     ],
+     "expected": 127
+    },
+    {
+     "option": "saturate",
+     "args": [
+      -200,
+      8
+     ],
+     "expected": -128
+    },
+    {
+     "option": "reject",
+     "args": [
+      128,
+      8
+     ],
+     "expected": null
+    },
+    {
+     "option": "reject",
+     "args": [
+      -128,
+      8
+     ],
+     "expected": -128
+    }
+   ]
+  },
+  {
+   "id": "byte.order",
+   "title": "バイトの並び順",
+   "sig": "(bytes:list<integer>)->list<integer>",
+   "options": {
+    "big": {
+     "js": "(b=>b)",
+     "is": "上位バイトが先（ビッグエンディアン）"
+    },
+    "little": {
+     "js": "(b=>[...b].reverse())",
+     "is": "下位バイトが先（リトルエンディアン）"
+    }
+   },
+   "tests": [
+    {
+     "option": "big",
+     "args": [
+      [
+       1,
+       2,
+       3
+      ]
+     ],
+     "expected": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "option": "little",
+     "args": [
+      [
+       1,
+       2,
+       3
+      ]
+     ],
+     "expected": [
+      3,
+      2,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "id": "time.unit",
+   "title": "時間の単位",
+   "sig": "(ms:number)->number",
+   "options": {
+    "ms": {
+     "js": "(t=>t)",
+     "is": "ミリ秒"
+    },
+    "s": {
+     "js": "(t=>t/1000)",
+     "is": "秒"
+    },
+    "min": {
+     "js": "(t=>t/60000)",
+     "is": "分"
+    },
+    "h": {
+     "js": "(t=>t/3600000)",
+     "is": "時間"
+    },
+    "d": {
+     "js": "(t=>t/86400000)",
+     "is": "日"
+    }
+   },
+   "tests": [
+    {
+     "option": "ms",
+     "args": [
+      90000
+     ],
+     "expected": 90000
+    },
+    {
+     "option": "s",
+     "args": [
+      90000
+     ],
+     "expected": 90
+    },
+    {
+     "option": "min",
+     "args": [
+      90000
+     ],
+     "expected": 1.5
+    },
+    {
+     "option": "h",
+     "args": [
+      5400000
+     ],
+     "expected": 1.5
+    },
+    {
+     "option": "d",
+     "args": [
+      43200000
+     ],
+     "expected": 0.5
+    }
+   ]
+  },
+  {
+   "id": "touch.counts",
+   "title": "ちょうど接する 2 つを重なりとみなすか",
+   "sig": "(end:number, start:number)->boolean",
+   "options": {
+    "no": {
+     "js": "((e,s)=>e>s)",
+     "is": "接するだけなら重ならない"
+    },
+    "yes": {
+     "js": "((e,s)=>e>=s)",
+     "is": "接していれば重なる"
+    }
+   },
+   "tests": [
+    {
+     "option": "no",
+     "args": [
+      5,
+      5
+     ],
+     "expected": false
+    },
+    {
+     "option": "no",
+     "args": [
+      6,
+      5
+     ],
+     "expected": true
+    },
+    {
+     "option": "yes",
+     "args": [
+      5,
+      5
+     ],
+     "expected": true
+    },
+    {
+     "option": "yes",
+     "args": [
+      4,
+      5
+     ],
+     "expected": false
+    }
+   ]
+  },
+  {
+   "id": "tie.pick",
+   "title": "同点のときに選ぶもの",
+   "sig": "(l:list)->any",
+   "options": {
+    "first": {
+     "js": "(l=>l.length?l[0]:null)",
+     "is": "最初のもの"
+    },
+    "last": {
+     "js": "(l=>l.length?l[l.length-1]:null)",
+     "is": "最後のもの"
+    }
+   },
+   "tests": [
+    {
+     "option": "first",
+     "args": [
+      [
+       "a",
+       "b"
+      ]
+     ],
+     "expected": "a"
+    },
+    {
+     "option": "last",
+     "args": [
+      [
+       "a",
+       "b"
+      ]
+     ],
+     "expected": "b"
+    }
+   ]
+  },
+  {
+   "id": "ratio.unit",
+   "title": "割合の表し方",
+   "sig": "(r:number)->number",
+   "options": {
+    "ratio": {
+     "js": "(r=>r)",
+     "is": "0〜1"
+    },
+    "percent": {
+     "js": "(r=>r*100)",
+     "is": "百分率"
+    },
+    "permille": {
+     "js": "(r=>r*1000)",
+     "is": "千分率"
+    },
+    "bps": {
+     "js": "(r=>r*10000)",
+     "is": "ベーシスポイント"
+    }
+   },
+   "tests": [
+    {
+     "option": "ratio",
+     "args": [
+      0.25
+     ],
+     "expected": 0.25
+    },
+    {
+     "option": "percent",
+     "args": [
+      0.25
+     ],
+     "expected": 25
+    },
+    {
+     "option": "permille",
+     "args": [
+      0.25
+     ],
+     "expected": 250
+    },
+    {
+     "option": "bps",
+     "args": [
+      0.25
+     ],
+     "expected": 2500
+    }
+   ]
+  },
+  {
+   "id": "sign.policy",
+   "title": "負の数の扱い",
+   "sig": "(x:number)->number|null",
+   "options": {
+    "keep": {
+     "js": "(x=>x)",
+     "is": "そのまま"
+    },
+    "abs": {
+     "js": "(x=>Math.abs(x))",
+     "is": "絶対値にする"
+    },
+    "floor-zero": {
+     "js": "(x=>Math.max(0,x))",
+     "is": "0 で止める"
+    },
+    "reject": {
+     "js": "(x=>x<0?null:x)",
+     "is": "負なら null"
+    }
+   },
+   "tests": [
+    {
+     "option": "keep",
+     "args": [
+      -3
+     ],
+     "expected": -3
+    },
+    {
+     "option": "abs",
+     "args": [
+      -3
+     ],
+     "expected": 3
+    },
+    {
+     "option": "floor-zero",
+     "args": [
+      -3
+     ],
+     "expected": 0
+    },
+    {
+     "option": "reject",
+     "args": [
+      -3
+     ],
+     "expected": null
+    },
+    {
+     "option": "reject",
+     "args": [
+      3
+     ],
+     "expected": 3
+    }
+   ]
+  },
+  {
+   "id": "split.kind",
+   "title": "文字の区切り方",
+   "sig": "(s:text)->list<text>",
+   "options": {
+    "chars": {
+     "js": "(s=>[...s])",
+     "is": "1 文字ずつ"
+    },
+    "words": {
+     "js": "(s=>s.trim().split(/\\s+/).filter(Boolean))",
+     "is": "空白で区切る"
+    },
+    "lines": {
+     "js": "(s=>s.split(/\\r?\\n/))",
+     "is": "行で区切る"
+    },
+    "commas": {
+     "js": "(s=>s.split(',').map(x=>x.trim()))",
+     "is": "カンマで区切り、前後の空白を除く"
+    }
+   },
+   "tests": [
+    {
+     "option": "chars",
+     "args": [
+      "ab"
+     ],
+     "expected": [
+      "a",
+      "b"
+     ]
+    },
+    {
+     "option": "words",
+     "args": [
+      "  a  b "
+     ],
+     "expected": [
+      "a",
+      "b"
+     ]
+    },
+    {
+     "option": "words",
+     "args": [
+      "  "
+     ],
+     "expected": []
+    },
+    {
+     "option": "lines",
+     "args": [
+      "a\r\nb\nc"
+     ],
+     "expected": [
+      "a",
+      "b",
+      "c"
+     ]
+    },
+    {
+     "option": "commas",
+     "args": [
+      "a, b,c "
+     ],
+     "expected": [
+      "a",
+      "b",
+      "c"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "step.snap",
+   "title": "刻みへのそろえ方",
+   "sig": "(x:number, step:number)->number",
+   "options": {
+    "floor": {
+     "js": "((x,s)=>Math.floor(x/s)*s)",
+     "is": "下の刻みへ"
+    },
+    "nearest": {
+     "js": "((x,s)=>Math.floor(x/s+0.5)*s)",
+     "is": "近い刻みへ（ちょうど中間は上）"
+    },
+    "ceil": {
+     "js": "((x,s)=>Math.ceil(x/s)*s)",
+     "is": "上の刻みへ"
+    }
+   },
+   "tests": [
+    {
+     "option": "floor",
+     "args": [
+      17,
+      5
+     ],
+     "expected": 15
+    },
+    {
+     "option": "nearest",
+     "args": [
+      17,
+      5
+     ],
+     "expected": 15
+    },
+    {
+     "option": "nearest",
+     "args": [
+      17.5,
+      5
+     ],
+     "expected": 20
+    },
+    {
+     "option": "ceil",
+     "args": [
+      17,
+      5
+     ],
+     "expected": 20
+    }
+   ]
+  },
+  {
+   "id": "eq.kind",
+   "title": "同じかどうかの比べ方",
+   "sig": "(a:any, b:any)->boolean",
+   "options": {
+    "strict": {
+     "js": "((a,b)=>a===b)",
+     "is": "型も値も同じ"
+    },
+    "text": {
+     "js": "((a,b)=>String(a)===String(b))",
+     "is": "文字にして同じ（1 と '1' は同じ）"
+    },
+    "fold": {
+     "js": "((a,b)=>String(a).toLowerCase()===String(b).toLowerCase())",
+     "is": "大文字小文字を区別しない"
+    },
+    "deep": {
+     "js": "((a,b)=>JSON.stringify(a)===JSON.stringify(b))",
+     "is": "中身まで同じ（リストやレコード）"
+    }
+   },
+   "tests": [
+    {
+     "option": "strict",
+     "args": [
+      1,
+      "1"
+     ],
+     "expected": false
+    },
+    {
+     "option": "text",
+     "args": [
+      1,
+      "1"
+     ],
+     "expected": true
+    },
+    {
+     "option": "fold",
+     "args": [
+      "Ab",
+      "aB"
+     ],
+     "expected": true
+    },
+    {
+     "option": "text",
+     "args": [
+      "Ab",
+      "aB"
+     ],
+     "expected": false
+    },
+    {
+     "option": "deep",
+     "args": [
+      [
+       1,
+       {
+        "a": 2
+       }
+      ],
+      [
+       1,
+       {
+        "a": 2
+       }
+      ]
+     ],
+     "expected": true
+    },
+    {
+     "option": "strict",
+     "args": [
+      [
+       1
+      ],
+      [
+       1
+      ]
+     ],
+     "expected": false
+    }
+   ]
+  },
+  {
+   "id": "count.limit",
+   "title": "上限を超えたリストの残し方",
+   "sig": "(l:list, n:integer)->list",
+   "options": {
+    "none": {
+     "js": "((l,n)=>l)",
+     "is": "切らない"
+    },
+    "head": {
+     "js": "((l,n)=>l.slice(0,Math.max(0,n)))",
+     "is": "先頭から n 個"
+    },
+    "tail": {
+     "js": "((l,n)=>n<=0?[]:l.slice(-n))",
+     "is": "末尾から n 個"
+    }
+   },
+   "tests": [
+    {
+     "option": "none",
+     "args": [
+      [
+       1,
+       2,
+       3
+      ],
+      2
+     ],
+     "expected": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "option": "head",
+     "args": [
+      [
+       1,
+       2,
+       3
+      ],
+      2
+     ],
+     "expected": [
+      1,
+      2
+     ]
+    },
+    {
+     "option": "tail",
+     "args": [
+      [
+       1,
+       2,
+       3
+      ],
+      2
+     ],
+     "expected": [
+      2,
+      3
+     ]
+    },
+    {
+     "option": "tail",
+     "args": [
+      [
+       1,
+       2,
+       3
+      ],
+      0
+     ],
+     "expected": []
+    }
+   ]
+  },
+  {
+   "id": "full.policy",
+   "title": "いっぱいの入れ物に足すとき",
+   "sig": "(l:list, cap:integer, v:any)->list",
+   "options": {
+    "drop-new": {
+     "js": "((l,cap,v)=>l.length>=cap?l:[...l,v])",
+     "is": "新しいものを捨てる"
+    },
+    "drop-old": {
+     "js": "((l,cap,v)=>cap<=0?[]:[...l,v].slice(-cap))",
+     "is": "古いものを捨てる"
+    },
+    "grow": {
+     "js": "((l,cap,v)=>[...l,v])",
+     "is": "上限を超えて足す"
+    }
+   },
+   "tests": [
+    {
+     "option": "drop-new",
+     "args": [
+      [
+       1,
+       2
+      ],
+      2,
+      3
+     ],
+     "expected": [
+      1,
+      2
+     ]
+    },
+    {
+     "option": "drop-new",
+     "args": [
+      [
+       1
+      ],
+      2,
+      3
+     ],
+     "expected": [
+      1,
+      3
+     ]
+    },
+    {
+     "option": "drop-old",
+     "args": [
+      [
+       1,
+       2
+      ],
+      2,
+      3
+     ],
+     "expected": [
+      2,
+      3
+     ]
+    },
+    {
+     "option": "grow",
+     "args": [
+      [
+       1,
+       2
+      ],
+      2,
+      3
+     ],
+     "expected": [
+      1,
+      2,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "id": "merge.depth",
+   "title": "2 つのレコードの重ね方",
+   "sig": "(a:record, b:record)->record",
+   "options": {
+    "shallow": {
+     "js": "((a,b)=>({...a,...b}))",
+     "is": "後のレコードで上書き（1 段だけ）"
+    },
+    "deep": {
+     "js": "((a,b)=>{const m=(x,y)=>{const o={...x};for(const k of Object.keys(y)){const p=x[k],q=y[k];o[k]=p&&q&&typeof p==='object'&&typeof q==='object'&&!Array.isArray(p)&&!Array.isArray(q)?m(p,q):q}return o};return m(a,b)})",
+     "is": "入れ子のレコードも重ねる"
+    },
+    "keep-left": {
+     "js": "((a,b)=>({...b,...a}))",
+     "is": "先のレコードを優先"
+    }
+   },
+   "tests": [
+    {
+     "option": "shallow",
+     "args": [
+      {
+       "a": {
+        "x": 1
+       },
+       "b": 1
+      },
+      {
+       "a": {
+        "y": 2
+       }
+      }
+     ],
+     "expected": {
+      "a": {
+       "y": 2
+      },
+      "b": 1
+     }
+    },
+    {
+     "option": "deep",
+     "args": [
+      {
+       "a": {
+        "x": 1
+       },
+       "b": 1
+      },
+      {
+       "a": {
+        "y": 2
+       }
+      }
+     ],
+     "expected": {
+      "a": {
+       "x": 1,
+       "y": 2
+      },
+      "b": 1
+     }
+    },
+    {
+     "option": "keep-left",
+     "args": [
+      {
+       "a": 1
+      },
+      {
+       "a": 2,
+       "b": 3
+      }
+     ],
+     "expected": {
+      "a": 1,
+      "b": 3
+     }
+    }
+   ]
+  }
+ ]
+}
