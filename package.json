@@ -6,7 +6,7 @@
   "bin": {
     "kuron": "bin/kuron.js"
   },
-  "scripts": {"test":"node --test test/*.test.js"},
+  "scripts": {"test":"node --max-old-space-size=12288 --test test/*.test.js"},
   "engines": {
     "node": ">=20"
   },

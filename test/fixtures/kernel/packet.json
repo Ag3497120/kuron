@@ -1,0 +1,20 @@
+{
+ "id": "k-test",
+ "kind": "field",
+ "group": "kernel",
+ "namespaces": [
+  "k.test."
+ ],
+ "fields": [
+  "1.1.1",
+  "1.1.2",
+  "5.3.1",
+  "8.1.1"
+ ],
+ "perField": 0,
+ "minFamilies": 1,
+ "minAverageParts": 1,
+ "minFieldsPerFamily": 3,
+ "minDomainsPerFamily": 2,
+ "pluginAxes": 1
+}

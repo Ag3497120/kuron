@@ -1,0 +1,191 @@
+{
+ "schema": 1,
+ "packet": "k-test",
+ "families": [
+  {
+   "id": "k.test.overlap",
+   "version": 1,
+   "title": "2 つの区間の重なり",
+   "en": "Do two intervals overlap",
+   "summary": "始まりと終わりを持つ 2 つの区間が重なるかを返す。ちょうど接する場合と、始まりと終わりが逆の区間の扱いを選べる。",
+   "keywords": [
+    "range",
+    "collision",
+    "予約の衝突",
+    "時間枠"
+   ],
+   "fields": [
+    "1.1.1",
+    "5.3.1",
+    "8.1.1"
+   ],
+   "params": [
+    "a:{start:number,end:number}",
+    "b:{start:number,end:number}"
+   ],
+   "inputs": {
+    "a": "1 つ目の区間（始まり start と終わり end）",
+    "b": "2 つ目の区間（始まり start と終わり end）"
+   },
+   "returns": "boolean",
+   "gives": "2 つの区間が重なっていれば true。",
+   "axes": [
+    {
+     "name": "touch",
+     "title": "ちょうど接するとき",
+     "use": "touch.counts"
+    },
+    {
+     "name": "reversed",
+     "title": "始まりが終わりより後の区間",
+     "options": {
+      "as-is": {
+       "js": "(i=>i)",
+       "is": "そのまま比べる（重ならない扱いになる）"
+      },
+      "normalize": {
+       "js": "(i=>i.start<=i.end?i:{start:i.end,end:i.start})",
+       "is": "入れ替えてから比べる"
+      }
+     }
+    }
+   ],
+   "body": [
+    "const x = ${reversed}(a), y = ${reversed}(b);",
+    "return ${touch}(Math.min(x.end, y.end), Math.max(x.start, y.start));"
+   ],
+   "anchors": [
+    {
+     "opt": {
+      "touch": "no"
+     },
+     "args": [
+      {
+       "start": 1,
+       "end": 5
+      },
+      {
+       "start": 5,
+       "end": 8
+      }
+     ],
+     "expected": false
+    },
+    {
+     "opt": {
+      "touch": "yes"
+     },
+     "args": [
+      {
+       "start": 1,
+       "end": 5
+      },
+      {
+       "start": 5,
+       "end": 8
+      }
+     ],
+     "expected": true
+    },
+    {
+     "opt": {
+      "reversed": "as-is"
+     },
+     "args": [
+      {
+       "start": 5,
+       "end": 1
+      },
+      {
+       "start": 2,
+       "end": 3
+      }
+     ],
+     "expected": false
+    },
+    {
+     "opt": {
+      "reversed": "normalize"
+     },
+     "args": [
+      {
+       "start": 5,
+       "end": 1
+      },
+      {
+       "start": 2,
+       "end": 3
+      }
+     ],
+     "expected": true
+    }
+   ],
+   "cases": [
+    [
+     {
+      "start": 1,
+      "end": 5
+     },
+     {
+      "start": 5,
+      "end": 8
+     }
+    ],
+    [
+     {
+      "start": 1,
+      "end": 5
+     },
+     {
+      "start": 3,
+      "end": 4
+     }
+    ],
+    [
+     {
+      "start": 1,
+      "end": 2
+     },
+     {
+      "start": 3,
+      "end": 4
+     }
+    ],
+    [
+     {
+      "start": 5,
+      "end": 1
+     },
+     {
+      "start": 2,
+      "end": 3
+     }
+    ],
+    [
+     {
+      "start": 0,
+      "end": 0
+     },
+     {
+      "start": 0,
+      "end": 0
+     }
+    ],
+    [
+     {
+      "start": -3,
+      "end": 7
+     },
+     {
+      "start": 7,
+      "end": 7
+     }
+    ]
+   ],
+   "laws": [
+    "self(b, a) === out",
+    "typeof out === 'boolean'"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,196 @@
+{
+ "schema": 1,
+ "packet": "k-test",
+ "families": [
+  {
+   "id": "k.test.plain",
+   "version": 1,
+   "title": "範囲つきの増減",
+   "en": "Step a number within bounds",
+   "summary": "値に増分を足し、下限と上限の外に出たときの扱いを選ぶ。カウンターやページ送りの基本形。",
+   "keywords": [
+    "counter",
+    "increment",
+    "bounded",
+    "カウンター"
+   ],
+   "fields": [
+    "1.1.1",
+    "5.3.1",
+    "8.1.1"
+   ],
+   "params": [
+    "value:number",
+    "delta:number",
+    "lo:number",
+    "hi:number"
+   ],
+   "inputs": {
+    "value": "今の値",
+    "delta": "足す量（負なら減らす）",
+    "lo": "下限",
+    "hi": "上限"
+   },
+   "returns": "number|null",
+   "gives": "増減した後の値。範囲外を拒否する選択肢では null。",
+   "axes": [
+    {
+     "name": "outside",
+     "title": "範囲の外に出た結果",
+     "use": "range.policy"
+    },
+    {
+     "name": "start",
+     "title": "始めの値が範囲外だったとき",
+     "options": {
+      "trust": {
+       "js": "value",
+       "is": "そのまま足す"
+      },
+      "clamp-first": {
+       "js": "Math.min(hi,Math.max(lo,value))",
+       "is": "先に範囲へ収めてから足す"
+      }
+     }
+    }
+   ],
+   "body": "${outside}(${start}+delta, lo, hi)",
+   "anchors": [
+    {
+     "opt": {
+      "outside": "keep"
+     },
+     "args": [
+      9,
+      2,
+      0,
+      10
+     ],
+     "expected": 11
+    },
+    {
+     "opt": {
+      "outside": "clamp"
+     },
+     "args": [
+      9,
+      2,
+      0,
+      10
+     ],
+     "expected": 10
+    },
+    {
+     "opt": {
+      "outside": "wrap"
+     },
+     "args": [
+      9,
+      2,
+      0,
+      10
+     ],
+     "expected": 1
+    },
+    {
+     "opt": {
+      "outside": "reflect"
+     },
+     "args": [
+      9,
+      2,
+      0,
+      10
+     ],
+     "expected": 9
+    },
+    {
+     "opt": {
+      "outside": "reject"
+     },
+     "args": [
+      9,
+      2,
+      0,
+      10
+     ],
+     "expected": null
+    },
+    {
+     "opt": {
+      "outside": "keep",
+      "start": "trust"
+     },
+     "args": [
+      15,
+      2,
+      0,
+      10
+     ],
+     "expected": 17
+    },
+    {
+     "opt": {
+      "outside": "keep",
+      "start": "clamp-first"
+     },
+     "args": [
+      15,
+      2,
+      0,
+      10
+     ],
+     "expected": 12
+    }
+   ],
+   "cases": [
+    [
+     9,
+     2,
+     0,
+     10
+    ],
+    [
+     0,
+     -1,
+     0,
+     10
+    ],
+    [
+     5,
+     1,
+     0,
+     10
+    ],
+    [
+     15,
+     2,
+     0,
+     10
+    ],
+    [
+     -4,
+     1,
+     0,
+     10
+    ],
+    [
+     10,
+     0,
+     0,
+     10
+    ],
+    [
+     3,
+     25,
+     0,
+     10
+    ]
+   ],
+   "laws": [
+    "opt.outside !== 'clamp' || (out >= lo && out <= hi)",
+    "opt.outside !== 'reject' || out === null || (out >= lo && out <= hi)"
+   ]
+  }
+ ]
+}

@@ -16,6 +16,7 @@ import { LIMITS, signature as signatureLine } from "../../lib/modules/families.j
 import { save } from "../../lib/build/store.js";
 import { guide } from "./guide.mjs";
 import { AREAS, DOMAIN_SLUGS } from "./areas.mjs";
+import * as groups from "./groups.mjs";
 
 const HOME = process.env.KURON_FACTORY_DIR || join(homedir(), ".kuron", "factory");
 const CODEX = process.env.KURON_CODEX || "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex";
@@ -88,7 +89,7 @@ function packets() {
   // Recipes go round the subdomains: the first group of fields of every subdomain before anyone's second, so
   // that a run that stops early still leaves every subdomain with flows of its own.
   recipes.sort((a, b) => a.round - b.round);
-  return [...list, ...recipes];
+  return [...list, ...recipes, ...groups.groupPackets()];
 }
 
 function known(packet) {
@@ -104,7 +105,8 @@ function known(packet) {
   return [...same, ...hits].filter((F) => !seen.has(F.id) && seen.add(F.id)).slice(0, 160);
 }
 
-function brief(packet, problems) {
+function brief(packet, problems, text) {
+  if (packet.group) return groups.groupBrief(packet, problems, text, { known });
   const lines = [];
   const prefix = packet.namespaces.map((p) => "`" + p + "`").join(" or ");
   const kuron = join(dirname(dirname(catalogDir)), "..", "bin", "kuron.js");
@@ -261,6 +263,7 @@ function usageOf(eventsFile) {
 }
 
 function author(packet, { model, effort, minutes, problems }) {
+  if (flag("author", "codex") === "agy") return groups.authorText(packet, { model, minutes, problems }, { home: HOME, brief });
   const work = join(HOME, "work", packet.id);
   mkdirSync(work, { recursive: true });
   writeFileSync(join(work, "GUIDE.md"), guide({ limits: LIMITS, recipes: packet.kind === "recipe" }));
