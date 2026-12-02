@@ -40,7 +40,7 @@ model on your Mac writes it, from verified parts where they fit, and Kuron check
 
 1. **Ask roughly.** Open a folder in kuron for Mac and say what you want, in any language.
 2. **Use it on the stage.** As kuron always has, the designer (Claude Code, Opus) sets your idea up as a system you can
-   use by hand right away: a screen for each device or role (ordinary parts, or pages in its own HTML and CSS),
+   use by hand right away: a screen for each device or role (ordinary parts, pages in its own HTML and CSS, or a pen pad you write on),
    realistic data and timers. Every press is played by Claude through kuron's tools, so the screens change the way the
    system would. Things that are not apps (flows, timelines, state machines, number fields, circuits and more) get the
    views that fit. At any point in the conversation, you see how the finished app will behave.
@@ -69,7 +69,7 @@ list prices; the local model was inkling-2-mini on Ollama.
 
 | Work | Opus 5.5 alone | kuron |
 |---|---|---|
-| A rough request refined round by round (a stand-in model holds a hidden target and names up to 3 differences a round) | 7 rounds, $9.06; a blind judge found 5 of 24 checks met | 6 mock rounds ($1.41), then implementation and 3 fixes: $3.59 (40%); 14 of 24 met |
+| A rough request refined round by round (a stand-in model holds a hidden target and names up to 3 differences a round): a room planner, kuron with all the fixes below | 10 rounds, $13.12, never satisfied; a blind judge found 12 of 24 checks met | 8 mock rounds, implementation and 3 fixes: $4.37 (33%); 21 of 24 met |
 | Six real fixes in a 78,000-line C runtime | 6 of 6 fixed, $3.21, 8 min | 6 of 6 fixed, $1.46 (45%), 30 min |
 | Six small programs from a complete spec | 150 of 150 hidden tests, $2.39 | 150 of 150, $3.51 (1.47×) |
 
@@ -77,11 +77,14 @@ list prices; the local model was inkling-2-mini on Ollama.
   repository (the local model does the build-and-test loop). With a complete spec written up front, Opus writing the
   code itself is cheaper: the jobs cost about as much to write as the code.
 - The time is longer: about 2–4× Opus alone, mostly the local model writing.
-- Two later refinement runs, before pages could share their parts, cost $7.93 against $9.06 and $10.06 against $7.21
-  (the second includes about $1.7 lost to a usage-limit pause: a turn cut off by the limit, and the whole context written
-  to the cache again after it). A mock round had grown to about $0.5–0.7,
-  because every page carried its own styles and was rewritten whole. With shared parts and partial edits, the same eight
-  rounds replayed cost $1.89 instead of $4.48. Their blind readings are still being made.
+- The same kind of run on two other apps, before some of those fixes, came out mixed. A surname app: Opus alone $9.06,
+  kuron $3.59 (an earlier version) and $7.93 (a later one); the judge favoured kuron 14 to 5 in one reading and Opus
+  13 to 11 in another. A tea timer: Opus alone $7.21, kuron $10.06 (about $1.7 of it lost to a usage-limit pause: a
+  turn cut off by the limit, and the whole context written to the cache again after it); the judge favoured Opus 18 to 11.
+- The blind judge is noisy: it read the same Opus app twice and found 5, then 13 of 24 checks met. Take any single
+  reading as rough.
+- In the two mixed runs a mock round cost about $0.5–0.7, because every page carried its own styles and was rewritten
+  whole. With shared parts and partial edits, the same eight rounds replayed cost $1.89 instead of $4.48.
 - Where it still falls short: the real app can drift from the approved mock in behaviour the stage did not show, and the
   local model fails on large jobs (the designer splits them).
 
@@ -134,7 +137,7 @@ From the command line: `node bin/kuron.js delegate start job.json`. Details (Jap
 
 **kuron builds itself this way.** Since 2026-11-30, kuron's own code changes have been written by the local model
 through these tools: Claude writes each ticket and its tests, and a change stays only when its check passes. So far that
-is 96 jobs, 78 passed; every ticket, test and failure is in [docs/self-built](docs/self-built/README.md).
+is 107 jobs, 89 passed; every ticket, test and failure is in [docs/self-built](docs/self-built/README.md).
 
 ## The stage on its own
 
@@ -179,7 +182,7 @@ slightly), pixel-level design, anything real-time, bulk exact data processing.
 
 | Code contains | Code never contains |
 |---|---|
-| Generic tools (data, screens, pages and the pieces they share, partial page edits, notifications, sound, speech, drawings, stages, timers, checks, estimates, parts, jobs), a shape check on every tool call that answers in words, a renderer that shows what the model wrote | Business judgement, word lists, guessing what the model meant, exceptions for one idea |
+| Generic tools (data, screens, pages and the pieces they share, partial page edits, a pen pad, notifications, sound, speech, drawings, stages, timers, checks, estimates, parts, jobs), a shape check on every tool call that answers in words, a renderer that shows what the model wrote | Business judgement, word lists, guessing what the model meant, exceptions for one idea |
 
 When something does not fit, a tool tells the model what is wrong and the model corrects itself. When a prototype behaves
 wrongly, you tell it how it should behave. See [docs/DESIGN.md](docs/DESIGN.md).

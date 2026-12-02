@@ -14,8 +14,8 @@ This folder holds those records, so the claim can be checked.
 | [summary.md](summary.md) | One line per job. |
 | [checks/](checks/) and [checks.json](checks.json) | The checks the author allowed, as they are now (they live in `.kuron/`, which is per person and not in git). Some older jobs ran older versions of a check: for example, `hands.mjs` changes whenever the hands change. |
 
-Counts on 2026-12-02: 96 jobs; 78 passed, 13 were left waiting for the designer after a new ticket replaced them, and
-5 were stopped. The local model read 347,543 tokens and wrote 94,339.
+Counts on 2026-12-02: 107 jobs; 89 passed, 13 were left waiting for the designer after a new ticket replaced them, and
+5 were stopped. The local model read 375,552 tokens and wrote 99,003.
 
 Some jobs say "a copy of the tree": while an experiment was using the real tree, the jobs ran on a copy, and their files
 were copied into the tree after every check had passed again there.

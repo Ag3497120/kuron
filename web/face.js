@@ -3,7 +3,7 @@
 (function () {
   const FRAME = { website: "web", phone: "phone", desktop: "desktop", iot: "iot", terminal: "term", watch: "watch", panel: "panel" };
   const BANDS = [63, 125, 250, 500, 1000, 2000, 4000, 8000];
-  const LIVE_KINDS = ["camera", "mic", "sounds", "output", "speak", "drawing"];
+  const LIVE_KINDS = ["camera", "mic", "sounds", "output", "speak", "drawing", "pen"];
 
   // Turn a part as the LLM wrote it into what the face draws. This only renames fields; it decides nothing.
   function facePart(p) {
@@ -11,6 +11,7 @@
     if (p.collection) q.source = p.collection;
     if (p.intent) q.action = p.intent;
     if (p.where && typeof p.where === "object") { const [k, v] = Object.entries(p.where)[0] || []; if (k !== undefined) { q.whereField = k; q.whereValue = String(v) } }
+    if (p.where && typeof p.where === "object" && !Array.isArray(p.where)) q.where = p.where;
     if (p.order && p.order.property) { q.sortField = p.order.property; q.sortValues = p.order.values || []; q.sortDesc = p.order.direction === "descending" }
     if (p.kind === "sounds") q.source = "__sounds";
     if (p.kind === "output") q.gains = "__bands";
@@ -49,7 +50,8 @@
     function listOf(c) {
       const src = state && state[c.source]; if (!Array.isArray(src)) return [];
       let rows = src.map((item, index) => ({ item, index }));
-      if (c.whereField) rows = rows.filter(r => r.item && typeof r.item === "object" ? matches(r.item[c.whereField], c.whereValue) : true);
+      if (c.where && typeof c.where === "object" && !Array.isArray(c.where)) rows = rows.filter(r => r.item && typeof r.item === "object" ? Object.entries(c.where).every(([k, v]) => matches(r.item[k], String(v))) : true);
+      else if (c.whereField) rows = rows.filter(r => r.item && typeof r.item === "object" ? matches(r.item[c.whereField], c.whereValue) : true);
       if (c.sortField) {
         // word values follow the display order the LLM gave (sortValues); numbers and dates compare as they are
         const vals = Array.isArray(c.sortValues) ? c.sortValues.map(String) : [];
@@ -75,7 +77,18 @@
         case "text": return el("p", "c-text", tpl(c.text, row));
         case "metric": { const d = el("div", "c-metric"); d.append(el("small", "", tpl(c.label, row)), el("strong", "", tpl(c.text || "", row))); return d }
         case "badge": { if (ctx.row && c.whereField && !matches(row && row[c.whereField], c.whereValue)) return null; return el("span", "c-badge", tpl(c.text, row)) }
-        case "image": { const d = el("div", "c-image"); d.append(el("span", "", tpl(c.text, row))); return d }
+        case "image": {
+          const d = el("div", "c-image"), s = String(tpl(c.text, row) ?? "");
+          if (s.trim().startsWith("<svg")) {
+            const r = new DOMParser().parseFromString(s, "image/svg+xml").documentElement;
+            if (r.nodeName === "svg") {
+              r.querySelectorAll("script,foreignObject,iframe,image,use").forEach((x) => x.remove());
+              [r, ...r.querySelectorAll("*")].forEach((x) => [...x.attributes].forEach((a) => { const name = a.name.toLowerCase(), v = a.value.toLowerCase(); if (name.startsWith("on") || name.endsWith("href") || v.includes("javascript:") || v.includes("url(")) x.removeAttribute(a.name) }));
+              d.append(document.importNode(r, true)); return d;
+            }
+          }
+          d.append(el("span", "", s)); return d;
+        }
         case "divider": return el("hr", "c-divider");
         case "input": case "select": {
           const f = forms[ctx.screen] ||= {}; const lab = el("label", "c-in"); lab.append(tpl(c.label || c.name, row));
@@ -350,6 +363,39 @@
     if (readOnly) node.querySelectorAll(".lv-touch").forEach(n => n.classList.remove("lv-touch"));
         box.append(node); return box;
       }
+      function pen(c, key, ctx) {
+        const f = forms[ctx.screen] ||= {};
+        const r = reg[key] ||= {};
+        if (!r.box) {
+          const NS = "http://www.w3.org/2000/svg", W = 600, H = 220;
+          r.box = el("div", "lv lv-pen"); r.strokes = [];
+          r.svg = document.createElementNS(NS, "svg"); r.svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+          r.svg.style.cssText = "display:block;width:100%;height:220px;background:#fff;border:1px solid #c8c8c8;border-radius:8px;touch-action:none;cursor:crosshair";
+          const at = (e) => { const b = r.svg.getBoundingClientRect(); return [Math.round((e.clientX - b.left) / (b.width || 1) * W), Math.round((e.clientY - b.top) / (b.height || 1) * H)] };
+          const save = () => { f[c.name] = r.strokes.length ? '<svg xmlns="' + NS + '" viewBox="0 0 ' + W + " " + H + '">' + r.strokes.map((s) => '<path d="' + s.d + '" fill="none" stroke="#111" stroke-width="' + s.w + '" stroke-linecap="round" stroke-linejoin="round"/>').join("") + "</svg>" : "" };
+          let cur = null;
+          r.svg.addEventListener("pointerdown", (e) => {
+            if (readOnly) return; e.preventDefault(); try { r.svg.setPointerCapture(e.pointerId) } catch { }
+            const [x, y] = at(e); cur = { d: "M" + x + " " + y, last: [x, y], ps: [e.pressure || 0.5], w: 4, path: document.createElementNS(NS, "path") };
+            for (const [k, v] of [["fill", "none"], ["stroke", "#111"], ["stroke-width", "4"], ["stroke-linecap", "round"], ["stroke-linejoin", "round"]]) cur.path.setAttribute(k, v);
+            cur.path.setAttribute("d", cur.d); r.svg.append(cur.path);
+          });
+          r.svg.addEventListener("pointermove", (e) => {
+            if (!cur) return; const [x, y] = at(e);
+            if (Math.abs(x - cur.last[0]) + Math.abs(y - cur.last[1]) < 4) return;
+            cur.d += "L" + x + " " + y; cur.last = [x, y]; cur.ps.push(e.pressure || 0.5);
+            cur.w = Math.round((1.5 + cur.ps.reduce((a, b) => a + b, 0) / cur.ps.length * 5) * 10) / 10;
+            cur.path.setAttribute("d", cur.d); cur.path.setAttribute("stroke-width", String(cur.w));
+          });
+          const end = () => { if (!cur) return; r.strokes.push({ d: cur.d, w: cur.w }); cur = null; save() };
+          r.svg.addEventListener("pointerup", end); r.svg.addEventListener("pointercancel", end);
+          const clear = T("lvPenClear") === "lvPenClear" ? "Clear" : T("lvPenClear");
+          r.box.append(el("b", "lv-title", c.label || c.text || ""), r.svg, btn(clear, () => { r.strokes = []; r.svg.replaceChildren(); f[c.name] = "" }));
+        }
+        // a press empties the screen's inputs: the pad empties too
+        if (!f[c.name] && r.strokes.length) { r.strokes = []; r.svg.replaceChildren() }
+        return r.box;
+      }
       return {
         say, setReality() { applyMix() },
         render(c, ctx) {
@@ -360,6 +406,7 @@
           if (c.kind === "output") return output(c, key);
           if (c.kind === "speak") return speak(c, key, ctx.tpl(c.text));
           if (c.kind === "drawing") return drawing(c, key, ctx);
+          if (c.kind === "pen") return pen(c, key, ctx);
           return null;
         },
         reset() { stopSounds(); for (const k of Object.keys(reg)) delete reg[k]; noiseBuf = null; if (A.ctx) { A.ctx.close(); A.ctx = null; A.eqKey = null } },

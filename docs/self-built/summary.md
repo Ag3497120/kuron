@@ -1,6 +1,6 @@
-jobs: 96 · passed 78 · needs-cloud 13 · stopped 5 · other 0
-local model tokens: in 347,543 · out 94,339
-first: 2026-11-30T08:42:34.999Z · last: 2026-12-02T12:44:54.184Z
+jobs: 107 · passed 89 · needs-cloud 13 · stopped 5 · other 0
+local model tokens: in 375,552 · out 99,003
+first: 2026-11-30T08:42:34.999Z · last: 2026-12-02T13:19:52.775Z
 
 | created (UTC) | state | attempt | revision | goal |
 |---|---|---|---|---|
@@ -100,3 +100,14 @@ first: 2026-11-30T08:42:34.999Z · last: 2026-12-02T12:44:54.184Z
 | 2026-12-02 12:42 | passed | 2/3 | 1 | write_page refuses a data-where that is not a JSON object |
 | 2026-12-02 12:43 | passed | 1/3 | 1 | edit_page refuses a data-where that is not a JSON object |
 | 2026-12-02 12:44 | passed | 1/3 | 1 | Until IMPLEMENT, the designer sets the idea up as a system the person can use by hand, as kuron always has |
+| 2026-12-02 13:12 | passed | 1/3 | 1 | define_screen says that every pair of a list's where must match |
+| 2026-12-02 13:12 | passed | 1/3 | 1 | define_screen takes a pen part, and a list row may hold an image |
+| 2026-12-02 13:12 | passed | 1/3 | 1 | write_page says that data-svg shows the SVG a value holds |
+| 2026-12-02 13:13 | passed | 1/3 | 1 | The face treats pen as a live part |
+| 2026-12-02 13:13 | passed | 1/3 | 1 | The face can draw a pen pad: strokes on an SVG, sent as SVG with a press on the same screen |
+| 2026-12-02 13:14 | passed | 1/3 | 1 | The live module draws a pen part with pen |
+| 2026-12-02 13:15 | passed | 1/3 | 1 | An image part shows an SVG held in its text |
+| 2026-12-02 13:16 | passed | 1/3 | 1 | facePart keeps a list's whole where |
+| 2026-12-02 13:17 | passed | 1/3 | 1 | A list keeps a row only when every pair of its where matches |
+| 2026-12-02 13:18 | passed | 1/3 | 1 | In a page, data-svg shows the SVG a value holds |
+| 2026-12-02 13:19 | passed | 1/3 | 1 | The designer offers a pen pad when the person writes by hand |

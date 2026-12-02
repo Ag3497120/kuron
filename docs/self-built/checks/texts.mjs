@@ -36,6 +36,14 @@ export const WHERE_OLD = ` is written once per item.`;
 export const WHERE_NEW = ` is written once per item; with several pairs in data-where, every pair must match.`;
 export const WHERE_FAIL = `not saved: data-where must be a JSON object of property: value pairs, all of which must match (for example data-where='{"status":"new","project":"Work"}'); this one is not: `;
 
+// 12-02 night: a pen pad on the stage (the person writes by hand; the strokes go to the system as SVG with a press),
+// an image part and data-svg in pages that show such an SVG, and a list part's where that takes every pair.
+export const PEN_NAME_DESC = "input/select/pen: the name its value is sent under; a pen sends what was drawn on it, as SVG, with any press on the same screen, then clears";
+export const PEN_TEXT_DESC = "visible text; insert a value by its name in braces, e.g. {clock}; counts as {count:collection} or {count:collection|property=value}; inside a row {property}; for an image, an SVG in braces, e.g. {writing}, shows as a picture";
+export const SVG_MORE = " An element whose data-svg attribute names a value in braces shows the SVG that value holds, such as what a pen part sent.";
+export const WHERE_LIST_OLD = "show only items whose property equals the value, e.g.";
+export const WHERE_LIST_NEW = "show only items whose properties equal the values (every pair must match), e.g.";
+
 // The family guide: what a reader cannot guess from the words alone must be in them.
 export const GUIDE = [
   [

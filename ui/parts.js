@@ -134,6 +134,15 @@
         if (!list.length && d.empty) out.append(doc.createTextNode(d.empty));
         t.replaceWith(out);
       });
+      body.querySelectorAll("[data-svg]").forEach((n) => {
+        const s = n.getAttribute("data-svg") || ""; n.removeAttribute("data-svg");
+        if (!s.trim().startsWith("<svg")) return;
+        const r = new DOMParser().parseFromString(s, "image/svg+xml").documentElement;
+        if (r.nodeName !== "svg") return;
+        r.querySelectorAll("script,foreignObject,iframe,image,use").forEach((x) => x.remove());
+        [r, ...r.querySelectorAll("*")].forEach((x) => [...x.attributes].forEach((a) => { const name = a.name.toLowerCase(), v = a.value.toLowerCase(); if (name.startsWith("on") || name.endsWith("href") || v.includes("javascript:") || v.includes("url(")) x.removeAttribute(a.name) }));
+        n.replaceChildren(doc.importNode(r, true));
+      });
       clean(body);
       const base = el("style"); base.textContent = ":host{display:block;contain:layout paint}[data-intent]:not(input):not(select):not(textarea){cursor:pointer}[data-drag]{cursor:grab}";
       r.root.append(base, ...[...body.childNodes].map(n => document.adoptNode(n)));

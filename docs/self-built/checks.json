@@ -243,6 +243,38 @@
     "d-where-write": {
       "run": "node .kuron/checks/where-hand.mjs write && node .kuron/checks/edit-page.mjs && node .kuron/checks/hands.mjs",
       "timeoutSec": 120
+    },
+    "d-pen-where": {
+      "run": "node .kuron/checks/pen-hand.mjs where",
+      "timeoutSec": 300
+    },
+    "d-pen-kinds": {
+      "run": "node .kuron/checks/pen-hand.mjs",
+      "timeoutSec": 300
+    },
+    "d-pen-desc": {
+      "run": "node .kuron/checks/pen-hand.mjs && node .kuron/checks/hands.mjs && node --test --test-reporter=spec test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-face-syntax": {
+      "run": "node --check web/face.js && node --check ui/parts.js",
+      "timeoutSec": 60
+    },
+    "d-pen-pad": {
+      "run": "node --check web/face.js && node .kuron/checks/pen-face.mjs pen",
+      "timeoutSec": 180
+    },
+    "d-pen-image": {
+      "run": "node .kuron/checks/pen-face.mjs image && node .kuron/checks/pen-face.mjs pen",
+      "timeoutSec": 180
+    },
+    "d-pen-where-face": {
+      "run": "node .kuron/checks/pen-face.mjs where && node .kuron/checks/pen-face.mjs image",
+      "timeoutSec": 180
+    },
+    "d-pen-page": {
+      "run": "node .kuron/checks/pen-face.mjs && node .kuron/checks/page-include.mjs && node .kuron/checks/where-render.mjs",
+      "timeoutSec": 240
     }
   }
 }
