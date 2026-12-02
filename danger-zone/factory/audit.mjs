@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // What the checker cannot judge, measured so a person can: how deep the families are, where their axes come
 // from, whether their laws say anything, and whether two authors wrote the same part twice.
-//   node tools/factory/audit.mjs [--json]
+//   node danger-zone/factory/audit.mjs [--json]
 import { catalog, fields } from "../../lib/modules/catalog.js";
 
 const c = catalog();

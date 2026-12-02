@@ -240,7 +240,8 @@ export function authorText(packet, { model, minutes, problems }, { home, brief }
   if (problems && problems.length && existsSync(join(work, "families.json"))) {
     prompt += "\n\nYour earlier file:\n\n```json\n" + readFileSyncText(join(work, "families.json"), "utf8") + "\n```\n";
   }
-  const agy = process.env.KURON_AGY || join(process.getBuiltinModule("node:os").homedir(), ".gemini", "bin", "agy");
+  const appAgy = join(process.getBuiltinModule("node:os").homedir(), ".gemini", "bin", "agy");
+  const agy = process.env.KURON_AGY || (process.getBuiltinModule("node:fs").existsSync(appAgy) ? appAgy : "agy");
   const start = Date.now();
   return new Promise((resolve) => {
     const child = spawn(agy, ["--model", model, "--mode", "plan", "--output-format", "json", "--print-timeout", minutes * 60 + "s", "-p=" + prompt], { cwd: work, stdio: ["ignore", "pipe", "pipe"] });

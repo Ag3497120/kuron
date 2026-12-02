@@ -39,7 +39,7 @@ node bin/kuron.js modules verify     # カタログ全体を実行し直して�
 
 この数の裏にある実行は 14 億 3,707 万回、不変条件の確認は 32 億 5,448 万回です。区別できた具体部品の約 99% はレシピと流れ、つまり族どうしの組み合わせです。2026-11-29 の台帳（9,164 族、区別 1,571 万）からの増分は、汎用核と分野をまたぐ流れです。族そのものは 1 つあたり中央値で 40〜48 通り、レシピは中央値で約 4,900 通りです。レシピの 8 割は 2 つの段、残りは 3〜5 つの段をつなぎます。
 
-通っている作業票は 2,121 票です。内訳は基礎 54・分野 389・レシピ 389・汎用核 184・流れ 1,105 です。流れの一覧（`tools/factory/xflows.json`）には 1,143 組あります。そのうち 3 回目の 11 組と 4 回目の 27 組は、予算を使い切ったので手つかずです。同じコマンドで続きから回せます。
+通っている作業票は 2,121 票です。内訳は基礎 54・分野 389・レシピ 389・汎用核 184・流れ 1,105 です。流れの一覧（`danger-zone/factory/xflows.json`）には 1,143 組あります。そのうち 3 回目の 11 組と 4 回目の 27 組は、予算を使い切ったので手つかずです。同じコマンドで続きから回せます。
 
 この大きさでの注意:
 
@@ -47,7 +47,7 @@ node bin/kuron.js modules verify     # カタログ全体を実行し直して�
 - `test/catalog.test.js` は約 8 GB を使います。そのため、`npm test` は Node のメモリ上限を 12 GB に上げて走らせます。
 - 必要な分だけ読む作りにするのは、まだこれからです。
 
-監査（`node tools/factory/audit.mjs`、2026-11-29 の 9,164 族について）で分かっている弱点:
+監査（`node danger-zone/factory/audit.mjs`、2026-11-29 の 9,164 族について）で分かっている弱点:
 
 - 不変条件が結果の型しか見ていない族が 364 個（4%）ある
 - 別の分野の票が同じ部品を書いた重複が 3 組残っている（robots 規則、Maglev 表、デバイスツリーの reg 変換）
@@ -74,7 +74,7 @@ anchors は書いた人（モデル）が意味から手で出した値です。
 - **分野をまたぐ:** 1 族が 3 分野以上、2 大分類以上の名前を持ちます。骨格は分野が違っても同じで、違いは差し込む関数に出ます。
 - **広げ方:** 新しい振る舞いは、差し込み口に選択肢を 1 つ足すだけで作れます（`kuron modules extend`、「近い族に選択肢を 1 つ足す」の節）。設計役は意味と例を書き、ローカルモデルは小さな関数を 1 つ書きます。ファイル内の方針を使う軸にも足せます。
 
-区分は 184 個です（`tools/factory/kernels.json`）。Gemini 4 Neon が分野表から、機構の骨格として切り出しました。1 票の条件は、12 族以上で、平均 60 通り以上を区別できることです。汎用核を作る前は、9,164 族のうち差し込み口の形を持つ族は 11 個だけでした。
+区分は 184 個です（`danger-zone/factory/kernels.json`）。Gemini 4 Neon が分野表から、機構の骨格として切り出しました。1 票の条件は、12 族以上で、平均 60 通り以上を区別できることです。汎用核を作る前は、9,164 族のうち差し込み口の形を持つ族は 11 個だけでした。
 
 #### 実測: 汎用核は足して広げられるか（2026-11-30）
 
@@ -97,7 +97,7 @@ anchors は書いた人（モデル）が意味から手で出した値です。
 
 別の大分類にある 2 つの中分類を組にして、両方の族を段に使うレシピを作る票です。たとえば、機械学習の不正スコアが決済の保留に流れる、組み込みのセンサーの濾過が SRE の警報規則に流れる、といった実務の流れです。
 
-- **組（`tools/factory/xflows.json`）:** Gemini 4 Neon が計画しました。
+- **組（`danger-zone/factory/xflows.json`）:** Gemini 4 Neon が計画しました。
   - 1 回目 943 組: 165 中分類それぞれに実務で一緒に組まれる相手を 7 つ挙げ、重複を除いたもの。
   - 2 回目 140 組: 族の少ない分野が焦点です（15 族以下の 119 分野と、それまで焦点に入っていなかった 23 分野。重なりを除いて 134 分野）。1 中分類あたり新しい相手を 2 つ選びました。
   - 3 回目 30 組: 2 回目が狙わない、次に薄い 90 分野が焦点です。1 中分類あたり 1 つ選びました。
@@ -234,15 +234,15 @@ node bin/kuron.js modules extend sec.pasta.residual-risk --axis aggregate --opti
 ## 工場（Codex での量産）
 
 ```sh
-node tools/factory/factory.mjs packets          # 作業票の一覧（基礎 54、分野 389、レシピ 389、汎用核 184、流れ 1,143）
-node tools/factory/factory.mjs run --jobs 8     # 基礎と分野の族、汎用核（未完了の票だけ）
-node tools/factory/factory.mjs run --only recipe --jobs 8          # レシピと流れ
-node tools/factory/factory.mjs run --only recipe --match '^x-'     # 票の名前を正規表現で絞る
-node tools/factory/factory.mjs run --author agy --model gemini-4-neon-high --jobs 3   # Gemini に書かせる
-node tools/factory/factory.mjs status
+node danger-zone/factory/factory.mjs packets          # 作業票の一覧（基礎 54、分野 389、レシピ 389、汎用核 184、流れ 1,143）
+node danger-zone/factory/factory.mjs run --jobs 8     # 基礎と分野の族、汎用核（未完了の票だけ）
+node danger-zone/factory/factory.mjs run --only recipe --jobs 8          # レシピと流れ
+node danger-zone/factory/factory.mjs run --only recipe --match '^x-'     # 票の名前を正規表現で絞る
+node danger-zone/factory/factory.mjs run --author agy --model gemini-4-neon-high --jobs 3   # Gemini に書かせる
+node danger-zone/factory/factory.mjs status
 ```
 
-- **汎用核と流れの票:** `tools/factory/groups.mjs` が `kernels.json`（区分）と `xflows.json`（組）から作ります。作業票の文面は `tools/factory/briefs/kernel.md` と `xflow.md` です。
+- **汎用核と流れの票:** `danger-zone/factory/groups.mjs` が `kernels.json`（区分）と `xflows.json`（組）から作ります。作業票の文面は `danger-zone/factory/briefs/kernel.md` と `xflow.md` です。
   - 汎用核の票は `k-<区分>` です。差し込み口の軸を 1 つ以上持ち、3 分野以上・2 大分類以上にまたがることを検査します。
   - 流れの票は `x-<a>-<b>` です。両側の焦点分野を使うこと（`sides`）、族 6 個以上、平均 5,000 通り以上を検査します。
 - **工場を並べて動かす:** `KURON_FACTORY_DIR` で作業場を分けると、Codex と Gemini の工場を同時に動かせます。台帳は鍵（`ledger.json.lock`）で共有します。

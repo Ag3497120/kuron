@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // The factory: many authors (Codex sessions) write family files in parallel, each in its own folder outside
 // this repository. A file enters the catalog only after this process has run every concrete part of it.
-//   node tools/factory/factory.mjs packets
-//   node tools/factory/factory.mjs run [--only core|field] [--match REGEX] [--limit N] [--jobs N]
+//   node danger-zone/factory/factory.mjs packets
+//   node danger-zone/factory/factory.mjs run [--only core|field] [--match REGEX] [--limit N] [--jobs N]
 //                                      [--model NAME] [--effort low|medium|high] [--credit-cap N] [--attempts N]
-//   node tools/factory/factory.mjs status | probe
+//   node danger-zone/factory/factory.mjs status | probe
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync, readFileSync, existsSync, openSync, closeSync, copyFileSync, appendFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -19,7 +19,8 @@ import { AREAS, DOMAIN_SLUGS } from "./areas.mjs";
 import * as groups from "./groups.mjs";
 
 const HOME = process.env.KURON_FACTORY_DIR || join(homedir(), ".kuron", "factory");
-const CODEX = process.env.KURON_CODEX || "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex";
+const APP_CODEX = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex";
+const CODEX = process.env.KURON_CODEX || (existsSync(APP_CODEX) ? APP_CODEX : "codex");
 const OFF = ["hooks", "plugins", "apps", "browser_use", "browser_use_external", "computer_use", "image_generation", "multi_agent", "goals"];
 const statePath = join(HOME, "state.json");
 const args = process.argv.slice(2),
