@@ -1,0 +1,194 @@
+[
+ {
+  "name": "delegate_checks",
+  "description": "The checks a person allowed for a repository (name and command). A delegated job must name one of them; models cannot add checks.",
+  "input": {
+   "type": "object",
+   "properties": {
+    "repo": {
+     "type": "string",
+     "description": "absolute path"
+    }
+   },
+   "required": [
+    "repo"
+   ]
+  }
+ },
+ {
+  "name": "delegate_start",
+  "description": "Hand one implementation to the local model through Kuron instead of writing it yourself. Give the goal; a short specification in English (what must change, and the decisions that the check's test and the code do not already show; never restate code); the files that may change — each {path, lines?: \"120-160\", the lines to rewrite as Read numbers them (preferred), replace?: the exact existing text of the region, create?: true for a new file}; read-only context (\"path\" or \"path:10-80\", such as the test that checks it); and the name of a check from delegate_checks. Give the smallest ranges that must change. When one check covers the whole change, make it one job with all its files and ranges: a job whose check needs another unfinished job cannot pass. Optional parts: catalog part names whose verified JavaScript and answers the local model may translate. Kuron runs the local model, applies the change, runs the check, hands failures back (up to attempts, default 3) and keeps the change only when the check passes. Returns at once with a job id; then call delegate_wait. You get a short status, not the code.",
+  "input": {
+   "type": "object",
+   "properties": {
+    "repo": {
+     "type": "string"
+    },
+    "goal": {
+     "type": "string"
+    },
+    "spec": {
+     "type": "string"
+    },
+    "files": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "path": {
+        "type": "string"
+       },
+       "lines": {
+        "type": "string",
+        "description": "the lines to rewrite, \"first-last\" as Read numbers them"
+       },
+       "replace": {
+        "type": "string"
+       },
+       "create": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "path"
+      ]
+     }
+    },
+    "context": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "check": {
+     "type": "string"
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "attempts": {
+     "type": "number"
+    },
+    "model": {
+     "type": "string",
+     "description": "local Ollama model, default inkling-2-mini"
+    }
+   },
+   "required": [
+    "repo",
+    "goal",
+    "spec",
+    "files",
+    "check"
+   ]
+  }
+ },
+ {
+  "name": "delegate_wait",
+  "description": "Wait until a delegated job ends or the given seconds pass (default 120, at most 600), then return its short status: passed (with lines changed), needs-cloud (what the local model is missing, or the error the check still reports), stopped or failed.",
+  "input": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "seconds": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "id"
+   ]
+  }
+ },
+ {
+  "name": "delegate_update",
+  "description": "Change a job's specification, goal, context or regions (a new revision). A running job notices within a second: the local model and the check are stopped where they are, the files go back as they were, and the work starts again on the new revision. Also the way to answer a job that needs-cloud.",
+  "input": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "spec": {
+     "type": "string"
+    },
+    "goal": {
+     "type": "string"
+    },
+    "context": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "files": {
+     "type": "array",
+     "items": {
+      "type": "object"
+     }
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "note": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ]
+  }
+ },
+ {
+  "name": "delegate_diff",
+  "description": "The change a job made, as a unified diff — only when you need to review the code.",
+  "input": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ]
+  }
+ },
+ {
+  "name": "delegate_undo",
+  "description": "Put back the files of a passed job as they were before it.",
+  "input": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ]
+  }
+ },
+ {
+  "name": "delegate_stop",
+  "description": "Stop a job that is still running; its files go back as they were.",
+  "input": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ]
+  }
+ }
+]

@@ -1,0 +1,248 @@
+{
+  "checks": {
+    "rules": {
+      "run": "K=\"node bin/kuron.js modules check\"; D=test/fixtures/kernel; $K $D/pass.json --packet $D/packet.json | grep -q \"^✓\" && $K $D/no-plugin.json --packet $D/packet.json | grep -q \"plug-in axis\" && $K $D/narrow.json --packet $D/packet.json | grep -q \"domains\" && $K $D/pass.json --packet $D/sides.json | grep -q \"^✓\" && $K $D/narrow.json --packet $D/sides.json | grep -q \"each side\" && npm test",
+      "timeoutSec": 400
+    },
+    "groups": {
+      "run": "node --input-type=module -e 'import { groupPackets, groupBrief } from \"./tools/factory/groups.mjs\"; const p = groupPackets(); const k = p.find((x) => x.group === \"kernel\"), x = p.find((x) => x.group === \"xflow\"); if (!k || !x || k.minFieldsPerFamily !== 3 || k.pluginAxes !== 1 || x.kind !== \"recipe\" || !x.sides || !/^x\\.[a-z]+\\d+-[a-z]+\\d+\\.$/.test(x.namespaces[0])) throw Error(\"packets: \" + JSON.stringify([k, x]).slice(0, 400)); const kb = groupBrief(k, null, false, { known: () => [] }); const xb = groupBrief(x, [\"sample problem\"], true, { known: () => [] }); for (const [t, s] of [[kb, \"What a kernel is\"], [kb, \"modules check families.json\"], [kb, \"(none)\"], [xb, \"You cannot run commands\"], [xb, \"- [A] `\"], [xb, \"- [B] `\"], [xb, \"sample problem\"], [xb, \"Your earlier file is shown below\"]]) if (!t.includes(s)) throw Error(\"the brief is missing: \" + s); if (/\\{\\{\\w+\\}\\}/.test(kb + xb)) throw Error(\"a placeholder was left unfilled\");' && node tools/factory/factory.mjs status > /dev/null && npm test",
+      "timeoutSec": 400
+    },
+    "author-text": {
+      "run": "chmod +x test/fixtures/fake-agy.sh && KURON_AGY=$PWD/test/fixtures/fake-agy.sh KURON_FAKE_REPLY=$PWD/test/fixtures/agy-reply.json node --input-type=module -e 'import { authorText, groupPackets, groupBrief } from \"./tools/factory/groups.mjs\"; import { mkdtempSync, readFileSync, existsSync } from \"node:fs\"; import { tmpdir } from \"node:os\"; import { join } from \"node:path\"; const k = groupPackets().find((x) => x.group === \"kernel\"); const b1 = groupBrief(k, null, false, { known: () => [] }); if (!b1.includes(\"modules check families.json --packet packet.json`\")) throw Error(\"the finish line must name packet.json\"); const b2 = groupBrief(k, [\"P1\"], true, { known: () => [] }); if (!b2.includes(\"Your earlier file is shown below. The checker reported the problems below.\")) throw Error(\"text-mode earlier-attempt paragraph\"); const home = mkdtempSync(join(tmpdir(), \"kf-\")); const packet = JSON.parse(readFileSync(\"test/fixtures/kernel/packet.json\", \"utf8\")); const r = await authorText(packet, { model: \"m\", minutes: 1, problems: null }, { home, brief: (p, pr, t) => \"TASK \" + p.id + \" \" + t }); const f = join(home, \"work\", packet.id, \"families.json\"); if (!existsSync(f)) throw Error(\"families.json was not written\"); if (JSON.parse(readFileSync(f, \"utf8\")).families[0].id !== \"k.test.overlap\") throw Error(\"wrong file content\"); if (r.usage.output !== 50 || r.usage.turns !== 1) throw Error(\"usage: \" + JSON.stringify(r.usage)); if (!readFileSync(join(home, \"work\", packet.id, \"TASK.md\"), \"utf8\").includes(\"TASK k-test true\")) throw Error(\"TASK.md does not come from brief(packet, problems, true)\");' && node --check tools/factory/factory.mjs && grep -q \"groups.authorText(\" tools/factory/factory.mjs && npm test",
+      "timeoutSec": 400
+    },
+    "wire": {
+      "run": "node tools/factory/factory.mjs packets > /dev/null && jq -e \"[.[] | select(.group == \\\"kernel\\\")] | length > 50\" ~/.kuron/factory/packets.json > /dev/null && jq -e \"[.[] | select(.group == \\\"xflow\\\")] | length > 100\" ~/.kuron/factory/packets.json > /dev/null && node tools/factory/factory.mjs brief \"$(jq -r \"[.[] | select(.group == \\\"kernel\\\")][0].id\" ~/.kuron/factory/packets.json)\" | grep -q \"What a kernel is\" && npm test",
+      "timeoutSec": 400
+    },
+    "ledger-lock": {
+      "run": "D=$(mktemp -d) && for w in a b c; do node --input-type=module -e \"import { recordReceipts } from \\\"./lib/modules/verify.js\\\"; for (let i = 0; i < 120; i++) recordReceipts(process.argv[1], [{ id: \\\"t.$w\\\" + i, version: 1, file: process.argv[1] + \\\"/f.json\\\", digest: \\\"d\\\", variants: 1, distinct: 1, evals: 1, lawChecks: 1, anchors: 1, cases: 1 }]);\" \"$D\" & done; wait; test \"$(jq \".families | length\" \"$D/ledger.json\")\" = 360 && test ! -e \"$D/ledger.json.lock\" && npm test",
+      "timeoutSec": 400
+    },
+    "agy-path": {
+      "run": "T=$(mktemp -d) && mkdir -p $T/.gemini/bin && cp test/fixtures/fake-agy.sh $T/.gemini/bin/agy && chmod +x $T/.gemini/bin/agy && env -u KURON_AGY HOME=$T KURON_FAKE_REPLY=$PWD/test/fixtures/agy-reply.json node --input-type=module -e 'import { authorText } from \"./tools/factory/groups.mjs\"; import { mkdtempSync, readFileSync, existsSync } from \"node:fs\"; import { tmpdir } from \"node:os\"; import { join } from \"node:path\"; const home = mkdtempSync(join(tmpdir(), \"kf-\")); const packet = JSON.parse(readFileSync(\"test/fixtures/kernel/packet.json\", \"utf8\")); await authorText(packet, { model: \"m\", minutes: 1, problems: null }, { home, brief: () => \"T\" }); if (!existsSync(join(home, \"work\", packet.id, \"families.json\"))) throw Error(\"authorText did not run <user home>/.gemini/bin/agy when KURON_AGY is unset\");' && npm test",
+      "timeoutSec": 400
+    },
+    "agy-prompt": {
+      "run": "T=$(mktemp -d) && KURON_AGY=$PWD/test/fixtures/fake-agy-args.sh KURON_ARGS_OUT=$T/args.txt KURON_FAKE_REPLY=$PWD/test/fixtures/agy-reply.json node --input-type=module -e 'import { authorText } from \"./tools/factory/groups.mjs\"; import { mkdtempSync, readFileSync } from \"node:fs\"; import { tmpdir } from \"node:os\"; import { join } from \"node:path\"; const home = mkdtempSync(join(tmpdir(), \"kf-\")); const packet = JSON.parse(readFileSync(\"test/fixtures/kernel/packet.json\", \"utf8\")); await authorText(packet, { model: \"m\", minutes: 1, problems: null }, { home, brief: () => \"T\" }); await authorText(packet, { model: \"m\", minutes: 1, problems: [\"P\"] }, { home, brief: () => \"T\" }); const a = readFileSync(process.env.KURON_ARGS_OUT, \"utf8\"); if (!a.includes(\"-p=You have no tools\")) throw Error(\"the prompt must start with the preface\"); if (!a.includes(\"Your earlier file:\")) throw Error(\"with problems, the earlier file must follow\");' && npm test",
+      "timeoutSec": 400
+    },
+    "extend-use": {
+      "run": "node bin/kuron.js modules extend k.tens.broadcast-zip --axis binary --option squared-difference --meaning \"差の 2 乗、(a - b) * (a - b)\" --example '{\"args\":[[2],[1,5],[2],[4,1],8],\"expected\":{\"shape\":[2],\"data\":[9,16]}}' --fragment \"((a, b) => (a - b) * (a - b))\" --dry-run > /tmp/kuron-extend-use.json; grep -q \"\\\"ok\\\": true\" /tmp/kuron-extend-use.json || { cat /tmp/kuron-extend-use.json; exit 1; }; node bin/kuron.js modules extend k.tens.broadcast-zip --axis binary --option same-as-add --meaning \"足す\" --example '{\"args\":[[2],[1,5],[2],[4,1],8],\"expected\":{\"shape\":[2],\"data\":[5,6]}}' --fragment \"((a, b) => a + b)\" --dry-run | grep -q \"\\\"ok\\\": false\" && npm test",
+      "timeoutSec": 500
+    },
+    "msg-aspect": {
+      "run": "grep -qF 'needs a title (at most 60 characters) and a sig (at most 120 characters)' lib/modules/families.js && ! grep -qF 'needs a title and sig\"' lib/modules/families.js && npm test",
+      "timeoutSec": 600
+    },
+    "msg-axis": {
+      "run": "grep -qF 'title says which decision this is (at most 60 characters)' lib/modules/families.js && ! grep -qF 'title says which decision this is\"' lib/modules/families.js && npm test",
+      "timeoutSec": 600
+    },
+    "msg-plugin": {
+      "run": "T=$(mktemp) && { node bin/kuron.js modules check test/fixtures/kernel/no-plugin.json --packet test/fixtures/kernel/packet.json > $T 2>&1; true; } && grep -qF 'wrapped in parentheses ({\"js\": \"((a, b) => ...)\", \"is\": \"...\"}), called in the body as ${axis}(...)' $T && grep -q 'plug-in axis' $T && rm -f $T && npm test",
+      "timeoutSec": 600
+    },
+    "npm-test": {
+      "run": "npm test",
+      "timeoutSec": 600
+    },
+    "d-validate": {
+      "run": "node .kuron/checks/tests-validate.mjs && node --max-old-space-size=12288 --test --test-reporter=spec --test-skip-pattern=\"the bundled catalog is whole\" test/*.test.js",
+      "timeoutSec": 600
+    },
+    "d-job": {
+      "run": "node .kuron/checks/tests-job.mjs && node --max-old-space-size=12288 --test --test-reporter=spec --test-skip-pattern=\"the bundled catalog is whole\" test/*.test.js",
+      "timeoutSec": 600
+    },
+    "d-protocol": {
+      "run": "node .kuron/checks/protocol.mjs && node --max-old-space-size=12288 --test --test-reporter=spec --test-skip-pattern=\"the bundled catalog is whole\" test/*.test.js",
+      "timeoutSec": 600
+    },
+    "d-packet": {
+      "run": "node .kuron/checks/tests-packet.mjs && node --max-old-space-size=12288 --test --test-reporter=spec --test-skip-pattern=\"the bundled catalog is whole\" test/*.test.js",
+      "timeoutSec": 600
+    },
+    "d-runcheck": {
+      "run": "node .kuron/checks/runcheck.mjs && node --max-old-space-size=12288 --test --test-reporter=spec --test-skip-pattern=\"the bundled catalog is whole\" test/*.test.js",
+      "timeoutSec": 600
+    },
+    "d-apply": {
+      "run": "node .kuron/checks/tests-apply.mjs && node --max-old-space-size=12288 --test --test-reporter=spec --test-skip-pattern=\"the bundled catalog is whole\" test/*.test.js",
+      "timeoutSec": 600
+    },
+    "d-run": {
+      "run": "node .kuron/checks/tests-run.mjs && node --max-old-space-size=12288 --test --test-reporter=spec --test-skip-pattern=\"the bundled catalog is whole\" test/*.test.js",
+      "timeoutSec": 600
+    },
+    "d-cutreason": {
+      "run": "grep -qF 'before it was complete; split the job into smaller ones (one file and about 300 lines of new code each) or give smaller regions' lib/delegate.js && grep -qF 'kind === \"cut\"' lib/delegate.js && node --test --test-reporter=spec test/delegate.test.js test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-cut": {
+      "run": "node .kuron/checks/cut.mjs && node --test --test-reporter=spec test/delegate.test.js test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-ollama": {
+      "run": "node .kuron/checks/ollama-cut.mjs && node --test --test-reporter=spec test/delegate.test.js test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-order": {
+      "run": "node .kuron/checks/order.mjs && node --test --test-reporter=spec test/delegate.test.js test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-tools": {
+      "run": "node .kuron/checks/delegate-tools.mjs && node --test --test-reporter=spec test/delegate.test.js test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-hands": {
+      "run": "node .kuron/checks/hands.mjs && node --test --test-reporter=spec test/app.test.js test/delegate.test.js",
+      "timeoutSec": 600
+    },
+    "d-search": {
+      "run": "node .kuron/checks/tools-search.mjs && node --max-old-space-size=12288 --test --test-reporter=spec --test-skip-pattern=\"the bundled catalog is whole\" --test-skip-pattern=\"the bench draws\" test/catalog.test.js test/extend.test.js test/modules.test.js",
+      "timeoutSec": 600
+    },
+    "d-guide": {
+      "run": "node .kuron/checks/guide.mjs && node --max-old-space-size=12288 --test --test-reporter=spec --test-skip-pattern=\"the bundled catalog is whole\" --test-skip-pattern=\"the bench draws\" test/catalog.test.js test/extend.test.js test/modules.test.js",
+      "timeoutSec": 600
+    },
+    "d-prompt": {
+      "run": "node .kuron/checks/chat-prompt.mjs && node --test --test-reporter=spec test/app.test.js test/delegate.test.js",
+      "timeoutSec": 600
+    },
+    "d-guide1": {
+      "run": "node .kuron/checks/guide.mjs 1 && node --max-old-space-size=12288 --test --test-reporter=spec --test-skip-pattern=\"the bundled catalog is whole\" --test-skip-pattern=\"the bench draws\" test/catalog.test.js test/extend.test.js test/modules.test.js",
+      "timeoutSec": 600
+    },
+    "d-tail1": {
+      "run": "node .kuron/checks/tail.mjs 1 && node --test --test-reporter=spec test/delegate.test.js test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-tail2": {
+      "run": "node .kuron/checks/tail.mjs && node --test --test-reporter=spec test/delegate.test.js test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-limit": {
+      "run": "node .kuron/checks/limit.mjs && node --test --test-reporter=spec test/delegate.test.js test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-update": {
+      "run": "node .kuron/checks/update-files.mjs && node .kuron/checks/tests-job.mjs && node --test --test-reporter=spec test/delegate.test.js test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-imports": {
+      "run": "node .kuron/checks/imports.mjs && node --test --test-reporter=spec test/delegate.test.js test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-vparts": {
+      "run": "node --max-old-space-size=12288 .kuron/checks/parts-validate.mjs && node .kuron/checks/update-files.mjs && node --test --test-reporter=spec test/delegate.test.js test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-protocol2": {
+      "run": "node .kuron/checks/protocol.mjs && node --test --test-reporter=spec test/delegate.test.js test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-expr": {
+      "run": "node --max-old-space-size=12288 .kuron/checks/expr-errors.mjs && node --max-old-space-size=12288 --test --test-reporter=spec --test-skip-pattern=\"the bundled catalog is whole\" --test-skip-pattern=\"the bench draws\" test/catalog.test.js test/extend.test.js test/modules.test.js test/local-build.test.js",
+      "timeoutSec": 600
+    },
+    "d-named": {
+      "run": "node --max-old-space-size=12288 .kuron/checks/named-error.mjs && node --max-old-space-size=12288 --test --test-reporter=spec --test-skip-pattern=\"the bundled catalog is whole\" --test-skip-pattern=\"the bench draws\" test/catalog.test.js test/extend.test.js test/modules.test.js",
+      "timeoutSec": 600
+    },
+    "d-warm-app": {
+      "run": "node .kuron/checks/warm-app.mjs && node --test --test-reporter=spec test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-warm-mcp": {
+      "run": "node .kuron/checks/warm-mcp.mjs && node --test --test-reporter=spec test/delegate.test.js",
+      "timeoutSec": 600
+    },
+    "d-cost": {
+      "run": "node .kuron/checks/cost-turns.mjs && node --test --test-reporter=spec test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-app-parts": {
+      "run": "node .kuron/checks/app-parts.mjs && node --test --test-reporter=spec test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-stage-export": {
+      "run": "node .kuron/checks/stage-export.mjs && node --test --test-reporter=spec test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-stage-parts": {
+      "run": "node .kuron/checks/stage-parts.mjs && node --test --test-reporter=spec test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-parts-present": {
+      "run": "node --max-old-space-size=12288 .kuron/checks/parts-present.mjs && node --max-old-space-size=12288 .kuron/checks/parts-validate.mjs && node --test --test-reporter=spec test/delegate.test.js test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-danger": {
+      "run": "node .kuron/checks/danger-paths.mjs",
+      "timeoutSec": 300
+    },
+    "d-inject-apply": {
+      "run": "node --max-old-space-size=12288 .kuron/checks/parts-inject.mjs apply && node --max-old-space-size=12288 .kuron/checks/parts-validate.mjs && node --test --test-reporter=spec test/delegate.test.js test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-inject": {
+      "run": "node --max-old-space-size=12288 .kuron/checks/parts-inject.mjs && node --max-old-space-size=12288 .kuron/checks/parts-validate.mjs && node --test --test-reporter=spec test/delegate.test.js test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-tidy": {
+      "run": "node --max-old-space-size=12288 .kuron/checks/parts-tidy.mjs && node --max-old-space-size=12288 .kuron/checks/parts-inject.mjs && node --test --test-reporter=spec test/delegate.test.js",
+      "timeoutSec": 600
+    },
+    "d-edit-page": {
+      "run": "node .kuron/checks/edit-page.mjs && node .kuron/checks/hands.mjs && node --test --test-reporter=spec test/app.test.js test/delegate.test.js",
+      "timeoutSec": 600
+    },
+    "d-page-include": {
+      "run": "node .kuron/checks/page-include.mjs",
+      "timeoutSec": 120
+    },
+    "d-stage-include": {
+      "run": "node --max-old-space-size=12288 .kuron/checks/stage-include.mjs && node --max-old-space-size=12288 .kuron/checks/stage-export.mjs && node --test --test-reporter=spec test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-stop": {
+      "run": "node .kuron/checks/hold-stop.mjs && node .kuron/checks/order.mjs && node --test --test-reporter=spec test/delegate.test.js",
+      "timeoutSec": 600
+    },
+    "d-hold": {
+      "run": "node .kuron/checks/hold.mjs && node .kuron/checks/hold-at.mjs && node .kuron/checks/hold-stop.mjs && node .kuron/checks/order.mjs && node --test --test-reporter=spec test/delegate.test.js",
+      "timeoutSec": 600
+    },
+    "d-hold-notice": {
+      "run": "node .kuron/checks/hold-notice.mjs && node --test --test-reporter=spec test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-hold-at": {
+      "run": "node .kuron/checks/hold-at.mjs && node .kuron/checks/order.mjs && node --test --test-reporter=spec test/delegate.test.js",
+      "timeoutSec": 600
+    },
+    "d-where-render": {
+      "run": "node .kuron/checks/where-render.mjs && node .kuron/checks/page-include.mjs",
+      "timeoutSec": 180
+    },
+    "d-where-web": {
+      "run": "node .kuron/checks/where-web.mjs",
+      "timeoutSec": 60
+    },
+    "d-where-hand": {
+      "run": "node .kuron/checks/where-hand.mjs && node .kuron/checks/edit-page.mjs && node .kuron/checks/hands.mjs && node --test --test-reporter=spec test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-where-desc": {
+      "run": "node .kuron/checks/hands.mjs && node --test --test-reporter=spec test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-where-write": {
+      "run": "node .kuron/checks/where-hand.mjs write && node .kuron/checks/edit-page.mjs && node .kuron/checks/hands.mjs",
+      "timeoutSec": 120
+    }
+  }
+}

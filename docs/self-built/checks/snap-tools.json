@@ -1,0 +1,170 @@
+[
+ {
+  "name": "parts_fields",
+  "description": "The map of programming fields (37 domains, 165 subdomains, 1305 fields) and how many part families cover each. Give nothing for the domains, a number like 2, 2.4 or 2.4.1 to go down, or words to find a field.",
+  "input": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ {
+  "name": "parts_search",
+  "description": "Find part families by words (any language), optionally inside a field number. Each line is id@version(params)->result {axis:option|option; ...} — title. A concrete part is written id{axis=option,...}@version; axes left out take their first option.",
+  "input": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string"
+    },
+    "field": {
+     "type": "string",
+     "description": "a field number or prefix, e.g. 2.4"
+    },
+    "limit": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "query"
+   ]
+  }
+ },
+ {
+  "name": "parts_describe",
+  "description": "A family (id or id@version): parameters, every axis with what each option means, laws, worked examples. Or one concrete part (id{axis=option,...}@version): the source it is expected to become and its expected answers.",
+  "input": {
+   "type": "object",
+   "properties": {
+    "ref": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "ref"
+   ]
+  }
+ },
+ {
+  "name": "parts_try",
+  "description": "Run a combination of parts and get its value, without writing code. An expression is a JSON constant, {\"literal\":any JSON}, or [\"part ref\", argument, ...] where arguments are expressions.",
+  "input": {
+   "type": "object",
+   "properties": {
+    "expr": {
+     "description": "the expression (JSON)"
+    }
+   },
+   "required": [
+    "expr"
+   ]
+  }
+ },
+ {
+  "name": "parts_submit",
+  "description": "Hand in an implementation of one concrete part: a JS expression or function body using the part's parameter names. For a recipe, its stages are already in scope as functions under their stage names (with this part's decisions applied), so only the flow needs writing. Kuron runs it on the part's inputs and answers matched, or the inputs where it differs with the expected and actual values.",
+  "input": {
+   "type": "object",
+   "properties": {
+    "ref": {
+     "type": "string"
+    },
+    "body": {
+     "type": "string"
+    },
+    "by": {
+     "type": "string",
+     "description": "who is handing it in (model name)"
+    }
+   },
+   "required": [
+    "ref",
+    "body"
+   ]
+  }
+ },
+ {
+  "name": "parts_register",
+  "description": "Register new parts. families: full family definitions (axes, body, anchors, cases, laws; the next version of an existing id keeps the old one usable). modules: expressions over existing parts {id,params,expr,tests}. The whole batch is run first; nothing is registered if anything fails.",
+  "input": {
+   "type": "object",
+   "properties": {
+    "families": {
+     "type": "array",
+     "items": {
+      "type": "object"
+     }
+    },
+    "aspects": {
+     "type": "array",
+     "items": {
+      "type": "object"
+     }
+    },
+    "modules": {
+     "type": "array",
+     "items": {
+      "type": "object"
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "parts_extend",
+  "description": "Add one option to an axis of a verified family, when no part does exactly what is needed but the nearest family lacks only that choice. Give family (id or id@version, the latest), axis, option (a new kebab-case name), meaning (one sentence) and 2 to 4 examples {opt:{axis:option,...}, args:[...], expected:value}: pick inputs where the new option answers differently from the existing ones, and vary the other axes. The local model writes only the new option (or the branch for it); Kuron runs every concrete part, checks that no existing option changed, and registers the next version of the family (older versions stay usable). You get a short result, not code; when it fails, the problems, so you can refine the meaning or the examples, or give fragment yourself.",
+  "input": {
+   "type": "object",
+   "properties": {
+    "family": {
+     "type": "string"
+    },
+    "axis": {
+     "type": "string"
+    },
+    "option": {
+     "type": "string"
+    },
+    "meaning": {
+     "type": "string"
+    },
+    "examples": {
+     "type": "array",
+     "items": {
+      "type": "object"
+     }
+    },
+    "fragment": {
+     "type": "string",
+     "description": "optional: the option's JS fragment, when you already know it"
+    }
+   },
+   "required": [
+    "family",
+    "axis",
+    "option",
+    "meaning",
+    "examples"
+   ]
+  }
+ },
+ {
+  "name": "parts_aspects",
+  "description": "The shared option sets (rounding, empty-list answer, out-of-range index, …) that families reuse as axes, with what each option means.",
+  "input": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "parts_stats",
+  "description": "How many families and concrete parts the ledger proves, and how many fields are covered.",
+  "input": {
+   "type": "object",
+   "properties": {}
+  }
+ }
+]

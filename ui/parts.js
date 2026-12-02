@@ -103,7 +103,7 @@
       r.root.textContent = "";
       if (!html.trim()) { r.root.append(el("small", "", T("lvNoDrawing"))); return r.box }
       const doc = new DOMParser().parseFromString(html, "text/html"), body = doc.body;
-      doc.head.querySelectorAll("style").forEach(s => body.prepend(s));
+      body.prepend(...doc.head.querySelectorAll("style, template"));
       for (let i = 0; i < 4; i++) {
         const els = [...body.querySelectorAll("[data-include]")];
         if (!els.length) break;
@@ -111,18 +111,20 @@
           const v = (getState() || {})[element.getAttribute("data-include")];
           if (typeof v === "string") {
             const d = new DOMParser().parseFromString(v, "text/html");
-            element.replaceWith(...d.head.querySelectorAll("style"), ...d.body.childNodes);
+            element.replaceWith(...d.head.querySelectorAll("style, template"), ...d.body.childNodes);
           } else {
             element.remove();
           }
         }
       }
       fill(body, null);
-      // <template data-each="collection" data-where='{"property":value}' data-sort="property" data-empty="…"> is written once per item
+      // <template data-each="collection" data-where='{"property":value, ...}' data-sort="property" data-empty="…"> is written once per item
       body.querySelectorAll("template[data-each]").forEach(t => {
-        const d = t.dataset; let where = null; try { where = d.where ? JSON.parse(d.where) : null } catch { }
-        const [wk, wv] = where && typeof where === "object" ? Object.entries(where)[0] || [] : [];
-        const list = rows({ source: d.each, whereField: wk, whereValue: wk === undefined ? undefined : String(wv), sortField: d.sort, sortValues: d.sortValues ? d.sortValues.split("|") : [], sortDesc: d.sortDirection === "descending" });
+        const d = t.dataset; let where = null, ok = true;
+        if (d.where) { try { where = JSON.parse(d.where) } catch { ok = false } if (ok && (where === null || typeof where !== "object" || Array.isArray(where))) ok = false }
+        const pairs = ok && where ? Object.entries(where) : [];
+        let list = !ok ? [] : rows({ source: d.each, whereField: pairs.length ? pairs[0][0] : undefined, whereValue: pairs.length ? String(pairs[0][1]) : undefined, sortField: d.sort, sortValues: d.sortValues ? d.sortValues.split("|") : [], sortDesc: d.sortDirection === "descending" });
+        for (const [k, v] of pairs.slice(1)) { const keep = new Set(rows({ source: d.each, whereField: k, whereValue: String(v) }).map((r) => r.index)); list = list.filter((r) => keep.has(r.index)) }
         const out = doc.createDocumentFragment();
         for (const { item } of list) {
           const f = t.content.cloneNode(true); fill(f, item);

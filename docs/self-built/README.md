@@ -1,0 +1,25 @@
+# kuron builds itself
+
+Since 2026-11-30, the code changes to kuron itself have been written by a local model on the author's Mac
+(inkling-2-mini on Ollama) through kuron's own delegate tools. Claude (Claude Code, Opus) wrote each ticket: the goal,
+the rules one line at a time, the lines to rewrite, the files to read, and the name of the check to run. kuron kept a
+change only when that check passed. When it failed, the check's output went back to the local model (up to three
+attempts), and then to Claude, which revised the ticket.
+
+This folder holds those records, so the claim can be checked.
+
+| File | What it is |
+|---|---|
+| [jobs.jsonl](jobs.jsonl) | Every such job, oldest first: the ticket as written, its earlier revisions, the result (state, attempts, the first error of each failed check), the local model's tokens and the events. Home paths are written as `~`. |
+| [summary.md](summary.md) | One line per job. |
+| [checks/](checks/) and [checks.json](checks.json) | The checks the author allowed, as they are now (they live in `.kuron/`, which is per person and not in git). Some older jobs ran older versions of a check: for example, `hands.mjs` changes whenever the hands change. |
+
+Counts on 2026-12-02: 96 jobs; 78 passed, 13 were left waiting for the designer after a new ticket replaced them, and
+5 were stopped. The local model read 347,543 tokens and wrote 94,339.
+
+Some jobs say "a copy of the tree": while an experiment was using the real tree, the jobs ran on a copy, and their files
+were copied into the tree after every check had passed again there.
+
+Not everything in git came this way. The documents (this file included), the READMEs and the experiment harnesses were
+written by Claude directly, and most of the parts catalog was generated in bulk by the factory in
+[danger-zone/](../../danger-zone/README.md).

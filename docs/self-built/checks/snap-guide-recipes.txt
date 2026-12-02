@@ -1,0 +1,1293 @@
+# Writing part families for Kuron
+
+You are writing **data**: one JSON file of *families*. No app, no framework, no prose report.
+
+## What a family is, and why it must be exact
+
+Kuron lets a large model design software by *naming parts* instead of writing code. Kuron runs the named parts
+to know what the finished code must do, and a small local model's implementation is compared with that. A part
+that is vague or wrong makes every later comparison wrong. So:
+
+- A **family** is one general, reusable part (a pure function) with named **axes**: the decisions a real
+  specification has to make ("which end is inclusive", "what if the list is empty", "which variant of the
+  algorithm"). Choosing one option on every axis gives a **concrete part** with its own source and answers.
+- Every concrete part is actually executed by the checker, on every case you give.
+- Families are general: no project names, no hard-coded business constants. Sizes, limits, rates, names of
+  record properties and so on arrive as parameters.
+
+## The file
+
+```json
+{ "schema": 1, "packet": "<packet id>", "families": [ ... ], "links": [ ... ], "aspects": [ ... ] }
+```
+`links` and `aspects` are optional.
+
+## A family
+
+| key | meaning |
+|---|---|
+| `id` | lowercase dotted name, 2–4 segments, e.g. `billing.proration`. Must start with the prefix your packet names. |
+| `version` | `1` |
+| `title` | short **Japanese** name |
+| `en` | short English name |
+| `summary` | one **Japanese** sentence: what it computes and which decisions it leaves open |
+| `keywords` | up to 12 search words (English and Japanese) |
+| `fields` | the field ids this family belongs to (your packet says which are allowed) |
+| `params` | `"name:type"` strings, camelCase names |
+| `inputs` | `{"paramName": "Japanese: what this argument is — unit, range, what it stands for"}`, one entry per parameter |
+| `returns` | the result type |
+| `gives` | one short **Japanese** sentence: what the result is (and what null or an error value means) |
+| `axes` | the decision points (see below). Most families have 4–7. |
+| `body` | the reference implementation: one JS expression, or a list of statement lines that `return` |
+| `anchors` | worked examples with the expected value |
+| `cases` | argument lists the checker runs on every concrete part |
+| `laws` | boolean JS expressions true for every concrete part on every case |
+| `tolerance` | optional, 0…1e-6, relative tolerance for comparing numbers (default 1e-9) |
+
+**Types**: `number` `integer` `boolean` `text` `null` `any` · `list<T>` · `record<T>` (any keys, values T) ·
+`{key:T,optional?:T}` (extra keys allowed) · `T?` (T or null) · `A|B`. Arguments in anchors and cases, and every
+result, are checked against these.
+
+**Axes**. Each axis is `{"name","title","options"}` or `{"name","title","use"}`:
+- `name`: camelCase, used in the body as a hole `${name}`. `title`: Japanese, the question this axis answers.
+- own options: `"options": {"kebab-name": {"js": "JS fragment", "is": "Japanese: what this choice does"}, ...}`.
+  Every option carries its meaning in `is`: someone who sees only the words (never the code) must be able to
+  implement the choice correctly. A fragment is plain JS text pasted into the hole before compiling. It may use the parameters and any local
+  name the body defined earlier. If one option must fill several holes, give named fragments:
+  `{"js": {"add": "...", "at": "..."}}` and write `${name.add}`, `${name.at}` in the body.
+- shared options: `"use": "<aspect id>"` takes a ready-made, already tested option set (table below); these
+  fragments are **functions**, so the body calls them: `${round}(x)`. `"only": [...]` keeps some of its options.
+- The first option of an axis is its default.
+- An axis must be a decision that changes behaviour. The checker rejects an axis if two of its options never
+  give different answers on your cases, and rejects a family if fewer than half of all combinations can be told
+  apart. Do **not** pad: no axis that only re-wraps the output, no option nobody would specify.
+- Expose **every** real decision, not just the first three that come to mind. Walk through the life of a call:
+  how each input can be missing, empty, malformed, out of range or ambiguous; which definition, convention or
+  algorithm variant applies (fields differ on exactly this); how ties, duplicates and ordering are resolved; how
+  the result is rounded, bounded and represented; how a failure is reported. Each one a careful specification
+  would have to state is an axis. Two implementers who agree on the name of the part but disagree on one of
+  these produce different software — that disagreement is what an axis records.
+- Most families end up with 4–7 axes and between 100 and 5,000 concrete parts; the limit is 20000.
+  A part with truly fewer decisions is fine — do not invent them.
+
+**Body**. Pure and deterministic: no randomness, no current time, no I/O, no template literals (backticks), no
+`this`, no locale functions, no mutation of arguments. Time is passed in as numbers (milliseconds), randomness
+as explicit numbers or seeds. Anything stateful is a pure step: `(state, input…) -> {state, …}`. The result must
+be JSON (no `undefined`, `NaN`, `Infinity`) and the body must never throw — failure is a value (null, a
+default, or `{error:"code"}`), chosen by an axis where that is a real decision. Keep it readable, 3–30 lines.
+
+**Anchors**: `{"opt": {axis: option}, "args": [...], "expected": value}`. Axes left out of `opt` take their
+first option. Work the expected value out **from the meaning of the part, by hand**, before running anything;
+an anchor copied from program output proves nothing. At least 3; every option of every axis
+must appear in at least one anchor.
+
+**Cases**: 4–48 argument lists (no expected values; the checker records the
+answers). Include the edge inputs your axes are about, so that every option visibly changes something.
+
+**Laws**: at least one invariant, written as a JS expression over `out` (the result), `opt` (axis name →
+option name), the parameters by name, `args`, and `self` (the concrete part itself, callable — for symmetry
+or idempotence laws such as `self(b, a) === out`). A law must hold for every concrete part on every case
+and anchor. Prefer laws that would catch a wrong body.
+
+## Shared aspects (use them when the decision fits; the fragments are functions)
+
+| id | call | options |
+|---|---|---|
+| `num.round` | `(x:number)->number` — 端数の丸め方 | none · floor · ceil · trunc · half-up · half-down · half-even · half-away |
+| `num.places` | `(x:number, round:(number)->number)->number` — 小数点以下の桁数 | p0 · p1 · p2 · p3 · p4 |
+| `range.policy` | `(x:number, lo:number, hi:number)->number|null` — 範囲の外に出た値の扱い | keep · clamp · wrap · reflect · reject |
+| `div.zero` | `(a:number, b:number)->number|null` — 0 で割るときの答え | null · zero · numerator |
+| `list.nulls` | `(l:list)->list` — リストの中の null の扱い | keep · skip · zero · fill-forward |
+| `list.empty` | `(l:list, compute:(list)->any)->any` — リストが空のときの答え | null · zero · empty-list · error · pass |
+| `text.trim` | `(s:text)->text` — 前後の空白の扱い | none · both · start · end · collapse |
+| `text.case` | `(s:text)->text` — 大文字と小文字の扱い | keep · lower · upper · title |
+| `text.norm` | `(s:text)->text` — Unicode の正規化 | none · nfc · nfkc · nfd |
+| `text.blank` | `(s:text)->boolean` — 何を「空欄」とみなすか | empty · whitespace |
+| `empty.text` | `(s:text, alt:text)->text` — 空欄だったときに使う値 | keep · default · default-if-blank |
+| `cmp.dir` | `(a:number|text, b:number|text)->integer` — 並べる向き | asc · desc |
+| `cmp.nulls` | `(a:any, b:any, compare:(any,any)->integer)->integer` — 並べるときの null の位置 | first · last |
+| `cmp.text` | `(a:text, b:text)->integer` — 文字の比べ方 | code · fold · natural |
+| `bound.kind` | `(x:number, lo:number, hi:number)->boolean` — 区間の端を含むか | closed · half-open · left-open · open |
+| `index.base` | `(i:integer)->integer` — 番号の数え始め | zero · one |
+| `index.range` | `(i:integer, n:integer)->integer|null` — 範囲外の番号の扱い | reject · clamp · wrap · from-end |
+| `range.end` | `(end:integer)->integer` — 範囲の終わりを含むか | exclusive · inclusive |
+| `dup.keep` | `(old:any, next:any)->any` — 同じキーが重なったときに残す方 | first · last |
+| `num.merge` | `(a:number, b:number)->number` — 2 つの数のまとめ方 | sum · min · max · first · last |
+| `key.missing` | `(key:text, alt:any)->any` — キーが無いときの答え | null · default · key · error |
+| `agg.kind` | `(l:list<number>)->number|null` — 数の集め方 | sum · count · mean · min · max · median · first · last · range · product |
+| `result.shape` | `{ok:(value:any)->any, fail:(code:text)->any}` — 成功と失敗の返し方 | plain · record · pair · tagged |
+| `bool.read` | `(v:any)->boolean` — 真偽の読み取り方 | strict · truthy · words |
+| `pad.side` | `(s:text, width:integer, fill:text)->text` — 幅に足りない文字の埋め方 | none · start · end · both |
+| `cut.mode` | `(s:text, max:integer)->text` — 長すぎる文字の切り方 | none · cut · ellipsis · word |
+| `int.fit` | `(x:integer, bits:integer)->integer|null` — 符号なし整数の幅に収める | wrap · saturate · reject |
+| `int.fit-signed` | `(x:integer, bits:integer)->integer|null` — 符号つき整数の幅に収める | wrap · saturate · reject |
+| `byte.order` | `(bytes:list<integer>)->list<integer>` — バイトの並び順 | big · little |
+| `time.unit` | `(ms:number)->number` — 時間の単位 | ms · s · min · h · d |
+| `touch.counts` | `(end:number, start:number)->boolean` — ちょうど接する 2 つを重なりとみなすか | no · yes |
+| `tie.pick` | `(l:list)->any` — 同点のときに選ぶもの | first · last |
+| `ratio.unit` | `(r:number)->number` — 割合の表し方 | ratio · percent · permille · bps |
+| `sign.policy` | `(x:number)->number|null` — 負の数の扱い | keep · abs · floor-zero · reject |
+| `split.kind` | `(s:text)->list<text>` — 文字の区切り方 | chars · words · lines · commas |
+| `step.snap` | `(x:number, step:number)->number` — 刻みへのそろえ方 | floor · nearest · ceil |
+| `eq.kind` | `(a:any, b:any)->boolean` — 同じかどうかの比べ方 | strict · text · fold · deep |
+| `count.limit` | `(l:list, n:integer)->list` — 上限を超えたリストの残し方 | none · head · tail |
+| `full.policy` | `(l:list, cap:integer, v:any)->list` — いっぱいの入れ物に足すとき | drop-new · drop-old · grow |
+| `merge.depth` | `(a:record, b:record)->record` — 2 つのレコードの重ね方 | shallow · deep · keep-left |
+
+If your packet needs an option set that several of *your* families share, define it under `"aspects"` in the
+same shape as these (`id`, `title`, `sig`, `options`, and `tests` with at least one test per option:
+`{"option","args","expected"}` or `{"option","js":"expression using F","expected"}`), with an id of its own.
+
+## Links
+
+If a family that already exists (your task lists them) is directly useful in one of your fields, do not
+rewrite it. Add `{"family": "<its id>", "fields": ["<your field id>"]}` under `links`.
+
+## Recipes: families built from other families
+
+A recipe is a family whose body calls other families (its **stages**) and passes their decisions on as its own
+axes. It records a typical *flow* of a field: several parts in the order practice uses them, with the glue
+between them. It is written like any family, plus:
+
+```json
+"stages": { "totals": { "part": "agg.group@1", "fix": { "nulls": "skip" } }, "pager": { "part": "list.page@1" } }
+```
+
+- A stage names a plain family as `id@version` (not another recipe). In the body, `${totals}` **is that part as a
+  function**: call it with the family's parameters in their order — `${totals}(rows, key, value)`.
+- An axis `{"name": "agg", "from": "totals.agg"}` takes over that stage's axis: same options, same meaning.
+  `"only": [...]` keeps some of the options; `title` is optional. Such an axis has no hole of its own in the
+  body: it acts through the stage call.
+- A stage axis that you neither take over nor `fix` runs with its first option.
+- A recipe also has axes of its own (`options` or `use`) for the decisions of the glue: what to do when a
+  stage yields nothing or fails, which result wins, how results are combined, what is skipped.
+- Everything else is unchanged: params, returns, anchors (every option of every axis, taken-over ones included,
+  appears in at least one anchor), cases, laws. Work each anchor out by hand through the whole flow.
+- Take over the stage decisions that still matter at the end of the flow. Every combination is run; if a
+  taken-over option cannot change the recipe's result on any case, the recipe is refused — add a case that
+  shows the difference, or fix that axis instead of taking it over.
+- A recipe usually has 2–4 stages, 5–9 axes and 200–20000 concrete parts. Every stage must do real
+  work in the flow; a recipe that merely forwards one stage is not a recipe.
+
+A complete recipe that passes the checker:
+
+```json
+{
+ "id": "flow.paged-totals",
+ "version": 1,
+ "title": "集計してページに分ける",
+ "en": "Group totals, then take one page",
+ "summary": "行をキーごとに集計し、その結果から指定したページを返す。集計の仕方・並び・ページ番号の扱いは元の部品の判断をそのまま引き継ぐ。",
+ "keywords": [
+  "report",
+  "summary table",
+  "集計表",
+  "一覧"
+ ],
+ "fields": [],
+ "params": [
+  "rows:list<record>",
+  "key:text",
+  "value:text",
+  "page:integer",
+  "size:integer"
+ ],
+ "inputs": {
+  "rows": "集計する行（レコード）のリスト",
+  "key": "グループ分けに使う項目の名前",
+  "value": "集計する数が入っている項目の名前",
+  "page": "取り出すページの番号",
+  "size": "1 ページに入れるグループの数"
+ },
+ "returns": "list<{key:any,value:number|null}>",
+ "gives": "指定したページに入るグループの {key, value} のリスト。",
+ "stages": {
+  "totals": {
+   "part": "agg.group@1",
+   "fix": {
+    "nulls": "skip"
+   }
+  },
+  "pager": {
+   "part": "list.page@1"
+  }
+ },
+ "axes": [
+  {
+   "name": "agg",
+   "from": "totals.agg",
+   "only": [
+    "sum",
+    "count",
+    "max"
+   ]
+  },
+  {
+   "name": "order",
+   "from": "totals.order"
+  },
+  {
+   "name": "base",
+   "from": "pager.base"
+  },
+  {
+   "name": "outside",
+   "from": "pager.outside",
+   "only": [
+    "reject",
+    "clamp"
+   ]
+  },
+  {
+   "name": "few",
+   "title": "グループが 1 つ以下のとき",
+   "options": {
+    "page": {
+     "js": "false",
+     "is": "そのままページに分ける"
+    },
+    "all": {
+     "js": "true",
+     "is": "ページ番号を無視して全部返す"
+    }
+   }
+  }
+ ],
+ "body": [
+  "const groups = ${totals}(rows, key, value);",
+  "if (groups.length <= 1 && ${few}) return groups;",
+  "return ${pager}(groups, page, size);"
+ ],
+ "anchors": [
+  {
+   "opt": {
+    "agg": "sum",
+    "order": "first-seen",
+    "base": "zero",
+    "outside": "reject",
+    "few": "page"
+   },
+   "args": [
+    [
+     {
+      "t": "c",
+      "n": 2
+     },
+     {
+      "t": "a",
+      "n": 1
+     },
+     {
+      "t": "d",
+      "n": 6
+     },
+     {
+      "t": "b",
+      "n": 5
+     },
+     {
+      "t": "a",
+      "n": 7
+     },
+     {
+      "t": "d",
+      "n": 1
+     },
+     {
+      "t": "d",
+      "n": 1
+     }
+    ],
+    "t",
+    "n",
+    0,
+    2
+   ],
+   "expected": [
+    {
+     "key": "c",
+     "value": 2
+    },
+    {
+     "key": "a",
+     "value": 8
+    }
+   ]
+  },
+  {
+   "opt": {
+    "agg": "count",
+    "order": "key-asc",
+    "base": "one"
+   },
+   "args": [
+    [
+     {
+      "t": "c",
+      "n": 2
+     },
+     {
+      "t": "a",
+      "n": 1
+     },
+     {
+      "t": "d",
+      "n": 6
+     },
+     {
+      "t": "b",
+      "n": 5
+     },
+     {
+      "t": "a",
+      "n": 7
+     },
+     {
+      "t": "d",
+      "n": 1
+     },
+     {
+      "t": "d",
+      "n": 1
+     }
+    ],
+    "t",
+    "n",
+    2,
+    2
+   ],
+   "expected": [
+    {
+     "key": "c",
+     "value": 1
+    },
+    {
+     "key": "d",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "opt": {
+    "agg": "max",
+    "order": "value-desc",
+    "outside": "clamp"
+   },
+   "args": [
+    [
+     {
+      "t": "c",
+      "n": 2
+     },
+     {
+      "t": "a",
+      "n": 1
+     },
+     {
+      "t": "d",
+      "n": 6
+     },
+     {
+      "t": "b",
+      "n": 5
+     },
+     {
+      "t": "a",
+      "n": 7
+     },
+     {
+      "t": "d",
+      "n": 1
+     },
+     {
+      "t": "d",
+      "n": 1
+     }
+    ],
+    "t",
+    "n",
+    9,
+    2
+   ],
+   "expected": [
+    {
+     "key": "b",
+     "value": 5
+    },
+    {
+     "key": "c",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "opt": {
+    "few": "all"
+   },
+   "args": [
+    [
+     {
+      "t": "a",
+      "n": 1
+     },
+     {
+      "t": "a",
+      "n": 7
+     }
+    ],
+    "t",
+    "n",
+    5,
+    2
+   ],
+   "expected": [
+    {
+     "key": "a",
+     "value": 8
+    }
+   ]
+  },
+  {
+   "opt": {
+    "few": "page"
+   },
+   "args": [
+    [
+     {
+      "t": "a",
+      "n": 1
+     },
+     {
+      "t": "a",
+      "n": 7
+     }
+    ],
+    "t",
+    "n",
+    5,
+    2
+   ],
+   "expected": []
+  }
+ ],
+ "cases": [
+  [
+   [
+    {
+     "t": "c",
+     "n": 2
+    },
+    {
+     "t": "a",
+     "n": 1
+    },
+    {
+     "t": "d",
+     "n": 6
+    },
+    {
+     "t": "b",
+     "n": 5
+    },
+    {
+     "t": "a",
+     "n": 7
+    },
+    {
+     "t": "d",
+     "n": 1
+    },
+    {
+     "t": "d",
+     "n": 1
+    }
+   ],
+   "t",
+   "n",
+   0,
+   2
+  ],
+  [
+   [
+    {
+     "t": "c",
+     "n": 2
+    },
+    {
+     "t": "a",
+     "n": 1
+    },
+    {
+     "t": "d",
+     "n": 6
+    },
+    {
+     "t": "b",
+     "n": 5
+    },
+    {
+     "t": "a",
+     "n": 7
+    },
+    {
+     "t": "d",
+     "n": 1
+    },
+    {
+     "t": "d",
+     "n": 1
+    }
+   ],
+   "t",
+   "n",
+   1,
+   2
+  ],
+  [
+   [
+    {
+     "t": "c",
+     "n": 2
+    },
+    {
+     "t": "a",
+     "n": 1
+    },
+    {
+     "t": "d",
+     "n": 6
+    },
+    {
+     "t": "b",
+     "n": 5
+    },
+    {
+     "t": "a",
+     "n": 7
+    },
+    {
+     "t": "d",
+     "n": 1
+    },
+    {
+     "t": "d",
+     "n": 1
+    }
+   ],
+   "t",
+   "n",
+   2,
+   2
+  ],
+  [
+   [
+    {
+     "t": "c",
+     "n": 2
+    },
+    {
+     "t": "a",
+     "n": 1
+    },
+    {
+     "t": "d",
+     "n": 6
+    },
+    {
+     "t": "b",
+     "n": 5
+    },
+    {
+     "t": "a",
+     "n": 7
+    },
+    {
+     "t": "d",
+     "n": 1
+    },
+    {
+     "t": "d",
+     "n": 1
+    }
+   ],
+   "t",
+   "n",
+   -1,
+   2
+  ],
+  [
+   [
+    {
+     "t": "c",
+     "n": 2
+    },
+    {
+     "t": "a",
+     "n": 1
+    },
+    {
+     "t": "d",
+     "n": 6
+    },
+    {
+     "t": "b",
+     "n": 5
+    },
+    {
+     "t": "a",
+     "n": 7
+    },
+    {
+     "t": "d",
+     "n": 1
+    },
+    {
+     "t": "d",
+     "n": 1
+    }
+   ],
+   "t",
+   "n",
+   5,
+   3
+  ],
+  [
+   [
+    {
+     "t": "a",
+     "n": 1
+    },
+    {
+     "t": "a",
+     "n": 7
+    }
+   ],
+   "t",
+   "n",
+   5,
+   2
+  ],
+  [
+   [],
+   "t",
+   "n",
+   0,
+   2
+  ],
+  [
+   [
+    {
+     "t": "a",
+     "n": 1
+    },
+    {
+     "t": "a",
+     "n": 7
+    }
+   ],
+   "t",
+   "n",
+   0,
+   2
+  ]
+ ],
+ "laws": [
+  "out.length <= Math.max(size, opt.few === 'all' ? 1 : 0)",
+  "out.every(g => rows.some(r => r[key] === g.key))"
+ ]
+}
+```
+
+## Two complete families that pass the checker
+
+```json
+{
+ "id": "list.page",
+ "version": 1,
+ "title": "ページ分割",
+ "en": "Take one page of a list",
+ "summary": "リストから指定したページの分だけを取り出す。範囲外のページや 0 以下の大きさの扱いを選べる。",
+ "keywords": [
+  "pagination",
+  "paging",
+  "ページング",
+  "slice"
+ ],
+ "fields": [],
+ "params": [
+  "items:list",
+  "page:integer",
+  "size:integer"
+ ],
+ "inputs": {
+  "items": "分ける元のリスト",
+  "page": "取り出すページの番号",
+  "size": "1 ページに入れる個数"
+ },
+ "returns": "list",
+ "gives": "指定したページに入る要素のリスト。該当するページが無ければ空のリスト。",
+ "axes": [
+  {
+   "name": "base",
+   "title": "ページ番号の数え始め",
+   "use": "index.base"
+  },
+  {
+   "name": "outside",
+   "title": "範囲外のページ番号",
+   "use": "index.range"
+  },
+  {
+   "name": "badSize",
+   "title": "大きさが 0 以下のとき",
+   "options": {
+    "empty": {
+     "js": "[]",
+     "is": "空のリスト"
+    },
+    "all": {
+     "js": "items",
+     "is": "全部を 1 ページとして返す"
+    }
+   }
+  }
+ ],
+ "body": [
+  "if (size <= 0) return ${badSize};",
+  "const pages = Math.max(1, Math.ceil(items.length / size));",
+  "const p = ${outside}(${base}(page), pages);",
+  "return p === null ? [] : items.slice(p * size, p * size + size);"
+ ],
+ "anchors": [
+  {
+   "opt": {
+    "base": "one"
+   },
+   "args": [
+    [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    2,
+    2
+   ],
+   "expected": [
+    3,
+    4
+   ]
+  },
+  {
+   "opt": {
+    "base": "zero"
+   },
+   "args": [
+    [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    2,
+    2
+   ],
+   "expected": [
+    5
+   ]
+  },
+  {
+   "opt": {
+    "outside": "reject"
+   },
+   "args": [
+    [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    -1,
+    2
+   ],
+   "expected": []
+  },
+  {
+   "opt": {
+    "outside": "clamp"
+   },
+   "args": [
+    [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    -1,
+    2
+   ],
+   "expected": [
+    1,
+    2
+   ]
+  },
+  {
+   "opt": {
+    "outside": "wrap"
+   },
+   "args": [
+    [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    3,
+    2
+   ],
+   "expected": [
+    1,
+    2
+   ]
+  },
+  {
+   "opt": {
+    "outside": "from-end"
+   },
+   "args": [
+    [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    -1,
+    2
+   ],
+   "expected": [
+    5
+   ]
+  },
+  {
+   "opt": {
+    "badSize": "empty"
+   },
+   "args": [
+    [
+     1,
+     2,
+     3
+    ],
+    0,
+    0
+   ],
+   "expected": []
+  },
+  {
+   "opt": {
+    "badSize": "all"
+   },
+   "args": [
+    [
+     1,
+     2,
+     3
+    ],
+    0,
+    0
+   ],
+   "expected": [
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "cases": [
+  [
+   [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   0,
+   2
+  ],
+  [
+   [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   1,
+   2
+  ],
+  [
+   [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   -1,
+   2
+  ],
+  [
+   [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   3,
+   2
+  ],
+  [
+   [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   7,
+   2
+  ],
+  [
+   [],
+   0,
+   3
+  ],
+  [
+   [
+    1,
+    2,
+    3
+   ],
+   0,
+   0
+  ],
+  [
+   [
+    1,
+    2,
+    3
+   ],
+   2,
+   -1
+  ]
+ ],
+ "laws": [
+  "size <= 0 || out.length <= size",
+  "out.every(v => items.includes(v))"
+ ]
+}
+```
+
+```json
+{
+ "id": "rate.token-bucket",
+ "version": 1,
+ "title": "トークンバケットの 1 回の判定",
+ "en": "Token bucket: admit one request",
+ "summary": "経過時間ぶんのトークンを補充し、要求のコストを払えるかを判定して次の状態を返す。時刻は引数で渡す。",
+ "keywords": [
+  "rate limit",
+  "throttle",
+  "レート制限",
+  "quota"
+ ],
+ "fields": [],
+ "params": [
+  "state:{tokens:number,at:number}",
+  "now:number",
+  "cost:number",
+  "capacity:number",
+  "perSecond:number"
+ ],
+ "inputs": {
+  "state": "前回の状態（残りのトークン数 tokens と、その時刻 at ミリ秒）",
+  "now": "今の時刻（ミリ秒）",
+  "cost": "この要求が使うトークン数",
+  "capacity": "バケットに入る最大のトークン数",
+  "perSecond": "1 秒あたりに補充されるトークン数"
+ },
+ "returns": "{allowed:boolean,state:{tokens:number,at:number}}",
+ "gives": "通してよいか（allowed）と、次に渡す状態（state）。",
+ "axes": [
+  {
+   "name": "refill",
+   "title": "補充の数え方",
+   "options": {
+    "continuous": {
+     "js": {
+      "add": "elapsed*perSecond/1000",
+      "at": "now"
+     },
+     "is": "端数も補充する"
+    },
+    "whole": {
+     "js": {
+      "add": "Math.floor(elapsed*perSecond/1000)",
+      "at": "state.at+Math.floor(elapsed*perSecond/1000)*1000/perSecond"
+     },
+     "is": "1 個単位でだけ補充し、余った時間は持ち越す"
+    }
+   }
+  },
+  {
+   "name": "denied",
+   "title": "足りなかったときの残り",
+   "options": {
+    "keep": {
+     "js": "tokens",
+     "is": "減らさない"
+    },
+    "drain": {
+     "js": "0",
+     "is": "0 にする"
+    }
+   }
+  },
+  {
+   "name": "clockBack",
+   "title": "時計が戻ったとき",
+   "options": {
+    "ignore": {
+     "js": "state.at",
+     "is": "前の時刻を保つ"
+    },
+    "reset": {
+     "js": "now",
+     "is": "今の時刻に合わせ直す"
+    }
+   }
+  }
+ ],
+ "body": [
+  "const back = now < state.at;",
+  "const elapsed = back ? 0 : now - state.at;",
+  "const tokens = Math.min(capacity, state.tokens + ${refill.add});",
+  "const at = back ? ${clockBack} : ${refill.at};",
+  "const allowed = tokens >= cost;",
+  "return { allowed, state: { tokens: allowed ? tokens - cost : ${denied}, at } };"
+ ],
+ "anchors": [
+  {
+   "opt": {
+    "refill": "continuous"
+   },
+   "args": [
+    {
+     "tokens": 1,
+     "at": 0
+    },
+    700,
+    1,
+    5,
+    2
+   ],
+   "expected": {
+    "allowed": true,
+    "state": {
+     "tokens": 1.4,
+     "at": 700
+    }
+   }
+  },
+  {
+   "opt": {
+    "refill": "whole"
+   },
+   "args": [
+    {
+     "tokens": 1,
+     "at": 0
+    },
+    700,
+    1,
+    5,
+    2
+   ],
+   "expected": {
+    "allowed": true,
+    "state": {
+     "tokens": 1,
+     "at": 500
+    }
+   }
+  },
+  {
+   "opt": {
+    "denied": "keep"
+   },
+   "args": [
+    {
+     "tokens": 0,
+     "at": 0
+    },
+    100,
+    1,
+    5,
+    2
+   ],
+   "expected": {
+    "allowed": false,
+    "state": {
+     "tokens": 0.2,
+     "at": 100
+    }
+   }
+  },
+  {
+   "opt": {
+    "denied": "drain"
+   },
+   "args": [
+    {
+     "tokens": 0,
+     "at": 0
+    },
+    100,
+    1,
+    5,
+    2
+   ],
+   "expected": {
+    "allowed": false,
+    "state": {
+     "tokens": 0,
+     "at": 100
+    }
+   }
+  },
+  {
+   "opt": {
+    "clockBack": "ignore"
+   },
+   "args": [
+    {
+     "tokens": 2,
+     "at": 1000
+    },
+    400,
+    1,
+    5,
+    2
+   ],
+   "expected": {
+    "allowed": true,
+    "state": {
+     "tokens": 1,
+     "at": 1000
+    }
+   }
+  },
+  {
+   "opt": {
+    "clockBack": "reset"
+   },
+   "args": [
+    {
+     "tokens": 2,
+     "at": 1000
+    },
+    400,
+    1,
+    5,
+    2
+   ],
+   "expected": {
+    "allowed": true,
+    "state": {
+     "tokens": 1,
+     "at": 400
+    }
+   }
+  }
+ ],
+ "cases": [
+  [
+   {
+    "tokens": 1,
+    "at": 0
+   },
+   700,
+   1,
+   5,
+   2
+  ],
+  [
+   {
+    "tokens": 0,
+    "at": 0
+   },
+   100,
+   1,
+   5,
+   2
+  ],
+  [
+   {
+    "tokens": 2,
+    "at": 1000
+   },
+   400,
+   1,
+   5,
+   2
+  ],
+  [
+   {
+    "tokens": 5,
+    "at": 0
+   },
+   60000,
+   3,
+   5,
+   1
+  ],
+  [
+   {
+    "tokens": 0.5,
+    "at": 200
+   },
+   200,
+   1,
+   3,
+   10
+  ],
+  [
+   {
+    "tokens": 0,
+    "at": 0
+   },
+   250,
+   2,
+   4,
+   4
+  ]
+ ],
+ "laws": [
+  "out.state.tokens >= 0 && out.state.tokens <= Math.max(capacity, state.tokens)",
+  "out.allowed || out.state.tokens <= state.tokens + (now - state.at > 0 ? (now - state.at) * perSecond / 1000 : 0)"
+ ]
+}
+```
+
+## How it is checked
+
+Kuron runs every concrete part before anything is registered. If an anchor disagrees, a law fails, two options
+cannot be told apart or a type does not fit, the whole batch is refused and you are told why.

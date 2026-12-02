@@ -39,15 +39,17 @@ model on your Mac writes it, from verified parts where they fit, and Kuron check
 ## How it works
 
 1. **Ask roughly.** Open a folder in kuron for Mac and say what you want, in any language.
-2. **Use it on the stage.** The designer (Claude Code, Opus) lists the decisions your request leaves open, looks for
-   catalog parts that do pieces of the work, and puts a prototype on the stage: app screens in its own HTML and CSS,
-   including what follows a press and the empty and error states, or other views for things that are not apps (flows,
-   timelines, state machines, number fields, circuits and more). Press the buttons; a model plays the system.
+2. **Use it on the stage.** As kuron always has, the designer (Claude Code, Opus) sets your idea up as a system you can
+   use by hand right away: a screen for each device or role (ordinary parts, or pages in its own HTML and CSS),
+   realistic data and timers. Every press is played by Claude through kuron's tools, so the screens change the way the
+   system would. Things that are not apps (flows, timelines, state machines, number fields, circuits and more) get the
+   views that fit. At any point in the conversation, you see how the finished app will behave.
 3. **Change it in words.** "The list should stay on the left" — each round is one short designer turn. Pages share their
    styles and top bars, and a small change edits only the piece that changes, so a round stays small.
 4. **Say "implement".** Kuron writes the stage you approved into `.kuron/stage/` (each page as HTML, the screens, the data).
-   The designer splits the work into jobs (one file, about 300 lines each) that carry the stage pages they implement, the
-   catalog parts they use, every other rule one line at a time, and tests for what the parts do not cover.
+   Only now does the designer list the decisions the stage leaves open and look for catalog parts. It splits the work
+   into jobs (one file, about 300 lines each) that carry the stage pages they implement, the catalog parts they use,
+   what each press did and every other rule one line at a time, and tests for what the parts do not cover.
 5. **The local model builds it.** It writes each job; Kuron runs the checks you allowed for the folder, hands failures
    back to the local model (three attempts) and then to the designer (three revisions), and keeps a change only when its
    check passes. In JavaScript, Kuron adds each part's verified code to the job as a function, and the local model only
@@ -129,6 +131,10 @@ implementation in a real repository to the local model without kuron for Mac.
 - The cloud model gets a short status, never the code.
 
 From the command line: `node bin/kuron.js delegate start job.json`. Details (Japanese): [docs/DELEGATE.ja.md](docs/DELEGATE.ja.md).
+
+**kuron builds itself this way.** Since 2026-11-30, kuron's own code changes have been written by the local model
+through these tools: Claude writes each ticket and its tests, and a change stays only when its check passes. So far that
+is 96 jobs, 78 passed; every ticket, test and failure is in [docs/self-built](docs/self-built/README.md).
 
 ## The stage on its own
 
