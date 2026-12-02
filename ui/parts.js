@@ -104,6 +104,19 @@
       if (!html.trim()) { r.root.append(el("small", "", T("lvNoDrawing"))); return r.box }
       const doc = new DOMParser().parseFromString(html, "text/html"), body = doc.body;
       doc.head.querySelectorAll("style").forEach(s => body.prepend(s));
+      for (let i = 0; i < 4; i++) {
+        const els = [...body.querySelectorAll("[data-include]")];
+        if (!els.length) break;
+        for (const element of els) {
+          const v = (getState() || {})[element.getAttribute("data-include")];
+          if (typeof v === "string") {
+            const d = new DOMParser().parseFromString(v, "text/html");
+            element.replaceWith(...d.head.querySelectorAll("style"), ...d.body.childNodes);
+          } else {
+            element.remove();
+          }
+        }
+      }
       fill(body, null);
       // <template data-each="collection" data-where='{"property":value}' data-sort="property" data-empty="…"> is written once per item
       body.querySelectorAll("template[data-each]").forEach(t => {

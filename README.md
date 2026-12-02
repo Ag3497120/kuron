@@ -2,8 +2,9 @@
 
 # kuron
 
-**Claude acts as the whole app instead of writing it.**<br>
-Write an idea, use it by hand within minutes, and when you like it, get a build plan and the prompts to make it for real.
+**Try your idea as a working system with Claude, then let a local model on your Mac build it.**<br>
+Claude plays the idea on a stage, so you can use it and change it in words before any code exists. When you say
+"implement", a local model writes the code, and Kuron keeps only the changes that pass the checks you allowed.
 
 [![GitHub stars](https://img.shields.io/github/stars/Ag3497120/kuron?style=for-the-badge)](https://github.com/Ag3497120/kuron/stargazers)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
@@ -13,11 +14,11 @@ Write an idea, use it by hand within minutes, and when you like it, get a build 
 
 [![Six app ideas pasted at once: a greenhouse, a food truck, a Mars base, earphones, a wildfire watch and warehouse robots, each running as a whole system](https://kuron.pages.dev/demo-en.gif)](https://kuron.pages.dev/demo-en.mp4)
 
-*Six ideas pasted at once, each running as a whole system. ▶ [Watch the 2-minute video](https://kuron.pages.dev/demo-en.mp4) · [A recorded run with every tool call](https://kuron.pages.dev/#replay)*
+*Six ideas pasted at once, each running as a whole system on the stage. ▶ [Watch the 2-minute video](https://kuron.pages.dev/demo-en.mp4) · [A recorded run with every tool call](https://kuron.pages.dev/#replay)*
 
-### [▶ Open kuron in your browser](https://claude.ai/artifact/UMMbf2FcV3ULi6d5WaW1yp)
+### [▶ Open the stage in your browser](https://claude.ai/artifact/UMMbf2FcV3ULi6d5WaW1yp)
 
-No install. It runs on your own claude.ai account.
+No install; it runs on your own claude.ai account. Building with a local model needs the Mac version below.
 
 </div>
 
@@ -32,107 +33,149 @@ what decides whether an idea is useful is the behaviour behind them.
 So kuron reverses the order. **Try the idea first, with something that really works, then build it.** The name comes from
 the Japanese word 空論 (kūron), "armchair theory".
 
+Building it should not cost more than trying it. In kuron the cloud model decides and does not write the code: a local
+model on your Mac writes it, from verified parts where they fit, and Kuron checks every change.
+
 ## How it works
 
-1. **Write the idea** in plain words, in any language. One line is enough; a page is fine.
-2. **Use it.** Claude sets up minimal screens for each device or role, then plays everything that normally takes longest
-   to build: the backend, the data and the wiring between screens. Every button press is handled by Claude acting as the
-   system. No app code is generated.
-3. **Reverse it.** When you like what you see, kuron writes a spec from what the system actually did, a schedule, and the
-   prompts to give a coding agent to build the same thing. For the clinic in the Japanese video, that came to about 92 hours.
+1. **Ask roughly.** Open a folder in kuron for Mac and say what you want, in any language.
+2. **Use it on the stage.** The designer (Claude Code, Opus) lists the decisions your request leaves open, looks for
+   catalog parts that do pieces of the work, and puts a prototype on the stage: app screens in its own HTML and CSS,
+   including what follows a press and the empty and error states, or other views for things that are not apps (flows,
+   timelines, state machines, number fields, circuits and more). Press the buttons; a model plays the system.
+3. **Change it in words.** "The list should stay on the left" — each round is one short designer turn. Pages share their
+   styles and top bars, and a small change edits only the piece that changes, so a round stays small.
+4. **Say "implement".** Kuron writes the stage you approved into `.kuron/stage/` (each page as HTML, the screens, the data).
+   The designer splits the work into jobs (one file, about 300 lines each) that carry the stage pages they implement, the
+   catalog parts they use, every other rule one line at a time, and tests for what the parts do not cover.
+5. **The local model builds it.** It writes each job; Kuron runs the checks you allowed for the folder, hands failures
+   back to the local model (three attempts) and then to the designer (three revisions), and keeps a change only when its
+   check passes. In JavaScript, Kuron adds each part's verified code to the job as a function, and the local model only
+   calls it.
 
 ```
-idea ─▶ setup (LLM + tools) ─▶ brief · data · screens · timers · checks · existing-tech estimate
-                                        │
-button / timer / picture / sound ─▶ the LLM acts as the system ─▶ reads what it needs, changes the shared world
-                                        │
-"this should…" ─▶ the LLM changes its own screens, data and brief
-                                        │
-                        world.json ◀────┘ ─▶ minimal screens: website, phone, desktop, IoT panel, watch, terminal…
+rough request ─▶ designer (cloud) ─▶ stage: screens · data · behaviour, played live
+                     │   parts catalog            ▲   you press, look and say "this should…"
+                     ▼                            │
+                "implement" ─▶ jobs ─▶ local model writes ─▶ checks you allowed ─▶ kept, or handed back
 ```
 
-## What's inside
+## What we measured
 
-- **Many devices, one world.** A reception tablet, a doctor's PC, a patient's phone and a waiting-room board all show the
-  same data, so one action shows up everywhere.
-- **Change it in words.** "Show why each patient got their urgency" — Claude rewrites its own screens and behaviour.
-- **Existing tech switch.** An LLM makes every idea look easy. Claude estimates, for each action, what a version you could
-  ship today would use (plain code, a model, an outside service, or not possible yet), how often it would be wrong and how
-  slow it would be, and the prototype then behaves that way.
-- **Checks.** Scenarios of a person using the system, played on a copy of it and judged.
-- **Reverse.** A spec with what the system actually did as golden examples, a schedule, and prompts for a coding agent.
-- **Real-world parts.** Test sounds, sound shaping for earphones, speech, drawings, pictures.
-- **Faces beyond forms.** The LLM chooses what the idea looks like: ordinary parts, a page in its own HTML and CSS, a
-  drawing whose pieces can be touched, dragged or pressed by keys, or a stage — bodies and reflexes it declares, run
-  every frame on your device, which tell it only what matters (a level cleared, a pose to judge).
-- **Look ahead** (off by default). While nobody is pressing anything, the LLM plays what can be pressed next on copies
-  of the world; a press whose answer is ready takes it at once. It uses the LLM more.
+Each comparison is a single run, so read the numbers as directions, not guarantees. Costs are the cloud model's usage at
+list prices; the local model was inkling-2-mini on Ollama.
 
-## Where it fits
-
-| | UI / app generators (Lovable, v0, Figma Make…) | kuron |
+| Work | Opus 5.5 alone | kuron |
 |---|---|---|
-| What you get | Screens and application code | Minimal screens; the LLM performs the behaviour live |
-| Judgement and back-end logic | Must be coded; prototypes usually fake it | The LLM actually decides (triage, recommendations, routing, estimates) |
-| Technology that does not exist yet | Nothing works until it is connected | The LLM plays that part |
-| Several roles and devices | Built screen by screen | They share one world |
-| Changing it | Edit the code | Say "this should…" |
-| Can it really be built? | You find out by building it | Every action is estimated, and the switch lets you feel it |
-| What you take away | The code | A spec, golden examples and a build plan with prompts |
+| A rough request refined round by round (a stand-in model holds a hidden target and names up to 3 differences a round) | 7 rounds, $9.06; a blind judge found 5 of 24 checks met | 6 mock rounds ($1.41), then implementation and 3 fixes: $3.59 (40%); 14 of 24 met |
+| Six real fixes in a 78,000-line C runtime | 6 of 6 fixed, $3.21, 8 min | 6 of 6 fixed, $1.46 (45%), 30 min |
+| Six small programs from a complete spec | 150 of 150 hidden tests, $2.39 | 150 of 150, $3.51 (1.47×) |
 
-**Not a good fit:** production use (an action takes several seconds and a few cents, and results vary slightly), pixel-level
-UI design, anything real-time like games, bulk exact data processing.
+- kuron saves where a person looks and changes direction (a mock round costs about $0.2–0.3), and on small fixes in a large
+  repository (the local model does the build-and-test loop). With a complete spec written up front, Opus writing the
+  code itself is cheaper: the jobs cost about as much to write as the code.
+- The time is longer: about 2–4× Opus alone, mostly the local model writing.
+- Two later refinement runs, before pages could share their parts, cost $7.93 against $9.06 and $10.06 against $7.21
+  (the second includes about $1.7 lost to a usage-limit pause: a turn cut off by the limit, and the whole context written
+  to the cache again after it). A mock round had grown to about $0.5–0.7,
+  because every page carried its own styles and was rewritten whole. With shared parts and partial edits, the same eight
+  rounds replayed cost $1.89 instead of $4.48. Their blind readings are still being made.
+- Where it still falls short: the real app can drift from the approved mock in behaviour the stage did not show, and the
+  local model fails on large jobs (the designer splits them).
 
-## Build from the rehearsal on your Mac
+Details (Japanese): [the designer and the measurements](docs/DESIGNER.ja.md), [delegating to the local model](docs/DELEGATE.ja.md).
 
-In the Reverse tab, save the implementation prompt and choose a local Ollama model. Kuron builds the screens and actions, compares the rendered DOM and recorded state transitions, and sends corrections through the saved Kuron revision. The exported HTML runs offline. [Local implementation guide (Japanese)](docs/BUILD.ja.md)
+## kuron for Mac
 
-The Reverse tab also supports planning with versioned modules. Run the assembly offline, compare each local submission against the recorded DOM and state transitions, and register tested module revisions in your local library.
+Three columns: the conversation, the stage, and the local model's work as Kuron checks it (each job's state, the diff, undo),
+with a band that shows what each turn cost. The designer is your own logged-in Claude Code (`claude -p`); the local model
+runs on Ollama.
 
-Modules extend into a **catalog** indexed by 1,305 fields of programming. A *family* is a general part with named decision points; choosing an option for each gives a concrete part with its own source and expected answers, addressed as `family{axis=option,...}@version`. Only parts that were actually run and told apart by behaviour are counted, in a ledger. The catalog is also served as agent tools over MCP (`kuron modules mcp`), and a local model can practise building parts from their description (`kuron modules practice`). When a needed part is missing but the nearest family lacks only one choice, the design model gives the meaning and a few worked examples, the local model writes just that option, and Kuron runs every concrete part and registers the next version (`kuron modules extend`, tool `parts_extend`). In a 20-task test, two 30B-class local models got 18 and 19 such additions right, against 6 and 4 when writing the same part from scratch. Details (Japanese): [docs/PARTS.ja.md](docs/PARTS.ja.md).
+```bash
+./desktop/mac/build.sh      # makes dist/kuron.app
+open dist/kuron.app
+```
 
-A cloud model can also hand an implementation in a real repository to the local model through Kuron (`delegate_*` tools on the same MCP server). Kuron runs only the checks a person allowed for that repository, keeps a change only when its check passes, feeds failures back to the local model, and returns a short status instead of code. A revised specification stops the local model mid-way and restarts the work. On six real fixes in a game-compatibility runtime (C, about 78k lines), it fixed all six, as Opus 5.5 alone did, using 55% of the cloud usage (in about 3.8 times the time). Read blind, side by side, the two behaved differently on three of the six: Opus alone did better on two and Kuron on one; the rest differed only in comments. Details (Japanese): [docs/DELEGATE.ja.md](docs/DELEGATE.ja.md).
+You need macOS 13+, the Xcode command line tools, Node.js 20+, a logged-in [Claude Code](https://claude.com/claude-code) and
+[Ollama](https://ollama.com) with a model for implementation. In a browser instead: `node bin/kuron.js app --folder <folder>`.
+Details (Japanese): [docs/DESKTOP.ja.md](docs/DESKTOP.ja.md), and [how kuron works now](docs/OVERVIEW.ja.md).
 
-## Run it on your machine
+## The parts catalog
+
+Verified parts indexed by all 1,305 fields of programming. A *family* is a general part with named decision points, written
+as a pure JavaScript function; choosing an option for each gives a concrete part, addressed as `family{axis=option,...}@version`.
+Only parts that were actually run and told apart by their behaviour are counted, in a ledger: today **25,544 families** and
+**56,558,825 concrete parts** told apart.
+
+- Served as agent tools over MCP to any MCP client (`kuron modules mcp`): `parts_search`, `parts_describe`, `parts_try`,
+  `parts_extend` and more.
+- When the nearest family lacks only one choice, the designer writes its meaning and a few examples, the local model writes
+  just that option, and Kuron runs every concrete part and registers the next version in your own library. In a 20-task
+  test, two 30B-class local models got 18 and 19 such additions right, against 6 and 4 when writing the part from scratch.
+
+Details (Japanese): [docs/PARTS.ja.md](docs/PARTS.ja.md). The factory that grew the catalog in bulk (parallel Codex or
+Gemini sessions) is in [danger-zone/](danger-zone/README.md), with its costs and risks; normal use never needs it.
+
+## Delegating from any coding agent
+
+The same MCP server gives a cloud model the `delegate_*` tools, so Claude Code (or another agent) can hand an
+implementation in a real repository to the local model without kuron for Mac.
+
+- Kuron runs only the checks a person allowed for that repository (`.kuron/checks.json`); a check can run exactly the tests
+  the job brings (`{tests}`).
+- Jobs of one repository run one at a time, in the order they were started. A job that waits for the designer holds the
+  jobs started before it failed, so a later job never runs ahead of the file it builds on.
+- A revision stops the local model mid-way and restarts the work; it may add files and tests.
+- The cloud model gets a short status, never the code.
+
+From the command line: `node bin/kuron.js delegate start job.json`. Details (Japanese): [docs/DELEGATE.ja.md](docs/DELEGATE.ja.md).
+
+## The stage on its own
+
+The first version of kuron, still here: Claude acts as the whole system, with no build step.
+
+- **Many devices, one world.** A reception tablet, a doctor's PC, a patient's phone and a waiting-room board show the same data.
+- **Existing tech switch.** For each action Claude estimates what a version you could ship today would use, how often it
+  would be wrong and how slow it would be, and the prototype then behaves that way.
+- **Checks** played on a copy of the system, and **Reverse**: a spec with what the system actually did as golden examples,
+  a schedule, and prompts for a coding agent.
+- **Faces beyond forms:** ordinary parts, pages in the model's own HTML and CSS, drawings that can be touched, and a stage
+  of bodies and reflexes run every frame on your device.
 
 ```bash
 npx github:Ag3497120/kuron try
 ```
 
 This copies the examples into `./kuron-examples` and opens http://127.0.0.1:4870/. You need Node.js 20+ and one of: a
-logged-in [Claude Code](https://claude.com/claude-code), an API key from a provider below, or [Ollama](https://ollama.com).
+logged-in Claude Code, an API key from a provider below, or Ollama.
 
 | Model name | Runs on | Needs |
 |---|---|---|
 | `claude-…` (default) | Claude Code (`claude -p`, tools as an MCP server) | a logged-in Claude Code |
-| `codex:<model>` | The Codex CLI (`codex exec`, with the tools passed as an MCP server) | A logged-in Codex CLI |
+| `codex:<model>` | The Codex CLI (`codex exec`, tools as an MCP server) | a logged-in Codex CLI |
 | `anthropic:<model>` | Anthropic API | `ANTHROPIC_API_KEY` |
 | `openai:<model>` | OpenAI, or any compatible server via `KURON_OPENAI_BASE_URL` | `OPENAI_API_KEY` |
 | `gemini:` · `openrouter:` · `groq:<model>` | that provider's OpenAI-compatible API | `GEMINI_API_KEY` · `OPENROUTER_API_KEY` · `GROQ_API_KEY` |
 | `lmstudio:<model>` | LM Studio on this machine | nothing |
 | anything else | Ollama on this machine | Ollama |
 
-In the dev UI, the model names in the top bar open a picker: the model for setup and the model for button presses can each be changed to any of the above while the system runs.
-
 ```bash
-kuron try --preset anthropic                                       # Anthropic API
-kuron try --compile-model openai:<model> --cpu-model openai:<small> # any provider
 kuron dev .                    # every .kuron idea in a folder; "+ New" from one line
 kuron new "a clinic that …"    # write an idea and set it up
 kuron check idea.kuron         # play the system's checks
 kuron hands --url <host>       # the tools as an MCP server, for any MCP client
 ```
 
-Browser version vs local: the browser version needs nothing but a claude.ai login; it has no microphone and runs timers when
-you press them. Its source is in `web/` (`node tools/build-web.mjs`).
+**Not a good fit for the stage:** production use (a press takes several seconds and a few cents, and results vary
+slightly), pixel-level design, anything real-time, bulk exact data processing.
 
 ## The line
 
 | Code contains | Code never contains |
 |---|---|
-| Generic tools (store and read data, define screens, notify, sound, speech, drawings, pages, stages, timers, checks, estimates), a shape check on every tool call that answers in words, a renderer that shows what the LLM wrote and runs the reflexes it declared | Business judgement, word lists, guessing what the LLM meant, exceptions for one idea |
+| Generic tools (data, screens, pages and the pieces they share, partial page edits, notifications, sound, speech, drawings, stages, timers, checks, estimates, parts, jobs), a shape check on every tool call that answers in words, a renderer that shows what the model wrote | Business judgement, word lists, guessing what the model meant, exceptions for one idea |
 
-When something does not fit, a tool tells the LLM what is wrong and the LLM corrects itself. When a prototype behaves
+When something does not fit, a tool tells the model what is wrong and the model corrects itself. When a prototype behaves
 wrongly, you tell it how it should behave. See [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Share an idea
