@@ -229,7 +229,9 @@ async function sendMessage(implement = false) {
   try {
     streaming = { text: "", tools: [] };
     $("ask").value = "";
-    await api("/api/app/send", { text: t, implement });
+    // An empty "Implement this" is said in the page's language, so the designer keeps answering in the person's language.
+    const said = !t.trim() && implement && window.KuronI18n ? window.KuronI18n.text("今の舞台の内容で実装して") : t;
+    await api("/api/app/send", { text: said, implement });
     await refresh();
   } catch (e) {
     $("ask").value = t;
@@ -312,7 +314,7 @@ function renderScreens(area) {
   const { createFace, faceIR } = window.KuronFace;
   face = createFace({
     root: box,
-    T: (k) => k,
+    T: (k) => (window.KuronI18n ? window.KuronI18n.t(k) : k),
     onPress: async (ev) => {
       try {
         await api("/api/app/event", ev);
@@ -597,8 +599,9 @@ function listen() {
         await refresh();
         if (selectedJob) loadJob(selectedJob);
       }, 120);
-      if (e.event.phase === "needs-cloud" && native) ask("notify", { title: "kuron", body: "実装の単位がクラウドの判断を待っています" });
-      if (e.event.phase === "passed" && native) ask("notify", { title: "kuron", body: "実装の単位が確かめに通りました" });
+      const say = (s) => (window.KuronI18n ? window.KuronI18n.text(s) : s);
+      if (e.event.phase === "needs-cloud" && native) ask("notify", { title: "kuron", body: say("実装の単位がクラウドの判断を待っています") });
+      if (e.event.phase === "passed" && native) ask("notify", { title: "kuron", body: say("実装の単位が確かめに通りました") });
     }
     if (e.type === "vision" && S) {
       S.vision = e.stats;

@@ -94,7 +94,8 @@ Details (Japanese): [the designer and the measurements](docs/DESIGNER.ja.md), [d
 
 Three columns: the conversation, the stage, and the local model's work as Kuron checks it (each job's state, the diff, undo),
 with a band that shows what each turn cost. The designer is your own logged-in Claude Code (`claude -p`); the local model
-runs on Ollama.
+runs on Ollama. The app's own text is in English or Japanese (Settings › Language / 言語; until you choose, the system's
+language), and the designer answers in the language you write in.
 
 ```bash
 ./desktop/mac/build.sh      # makes dist/kuron.app
@@ -137,7 +138,7 @@ From the command line: `node bin/kuron.js delegate start job.json`. Details (Jap
 
 **kuron builds itself this way.** Since 2026-11-30, kuron's own code changes have been written by the local model
 through these tools: Claude writes each ticket and its tests, and a change stays only when its check passes. So far that
-is 107 jobs, 89 passed; every ticket, test and failure is in [docs/self-built](docs/self-built/README.md).
+is 129 jobs, 110 passed; every ticket, test and failure is in [docs/self-built](docs/self-built/README.md).
 
 ## The stage on its own
 

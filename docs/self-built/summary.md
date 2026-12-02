@@ -1,6 +1,6 @@
-jobs: 107 · passed 89 · needs-cloud 13 · stopped 5 · other 0
-local model tokens: in 375,552 · out 99,003
-first: 2026-11-30T08:42:34.999Z · last: 2026-12-02T13:19:52.775Z
+jobs: 129 · passed 110 · needs-cloud 13 · stopped 6 · other 0
+local model tokens: in 408,764 · out 105,387
+first: 2026-11-30T08:42:34.999Z · last: 2026-12-02T14:00:10.830Z
 
 | created (UTC) | state | attempt | revision | goal |
 |---|---|---|---|---|
@@ -111,3 +111,25 @@ first: 2026-11-30T08:42:34.999Z · last: 2026-12-02T13:19:52.775Z
 | 2026-12-02 13:17 | passed | 1/3 | 1 | A list keeps a row only when every pair of its where matches |
 | 2026-12-02 13:18 | passed | 1/3 | 1 | In a page, data-svg shows the SVG a value holds |
 | 2026-12-02 13:19 | passed | 1/3 | 1 | The designer offers a pen pad when the person writes by hand |
+| 2026-12-02 13:41 | passed | 1/3 | 1 | kuron for Mac's frame can show itself in English |
+| 2026-12-02 13:43 | passed | 1/3 | 1 | The page loads the words and the translator before its other scripts |
+| 2026-12-02 13:43 | passed | 1/3 | 1 | The settings dialog offers the language |
+| 2026-12-02 13:44 | stopped | 3/3 | 1 | The stage's own words come in the app's language |
+| 2026-12-02 13:46 | passed | 1/3 | 1 | The stage's own words come in the app's language |
+| 2026-12-02 13:49 | passed | 1/3 | 1 | The page tells the Mac shell its language and can translate texts that leave the page |
+| 2026-12-02 13:50 | passed | 1/3 | 1 | The Mac notifications about jobs come in the page's language |
+| 2026-12-02 13:51 | passed | 1/3 | 1 | The Mac shell can say its words in the page's language |
+| 2026-12-02 13:51 | passed | 1/3 | 1 | The Mac shell keeps the language the page sends and rebuilds its menus |
+| 2026-12-02 13:51 | passed | 1/3 | 1 | The language the person chose survives a restart of the Mac app |
+| 2026-12-02 13:51 | passed | 1/3 | 1 | The Mac menus come in the page's language |
+| 2026-12-02 13:52 | passed | 1/3 | 1 | An empty Implement this is said in the page's language |
+| 2026-12-02 13:53 | passed | 1/3 | 1 | The recent-folders menu gets its title when the menus are built |
+| 2026-12-02 13:53 | passed | 1/3 | 1 | The Mac shell's start-up messages come in the kept language |
+| 2026-12-02 13:54 | passed | 1/3 | 1 | The message when kuron's server stops comes in the kept language |
+| 2026-12-02 13:54 | passed | 1/3 | 1 | The message when kuron cannot start comes in the kept language |
+| 2026-12-02 13:54 | passed | 1/3 | 1 | The page's confirm and prompt dialogs have their Cancel button in the kept language |
+| 2026-12-02 13:54 | passed | 1/3 | 1 | The folder picker's words come in the kept language |
+| 2026-12-02 13:55 | passed | 1/3 | 1 | The empty recent-folders menu says so in the kept language |
+| 2026-12-02 13:56 | passed | 1/3 | 1 | The Mac app does not quit when its menus are built again |
+| 2026-12-02 13:59 | passed | 1/3 | 1 | The translator knows which parts of the stage are the frame's own words |
+| 2026-12-02 14:00 | passed | 1/3 | 1 | The frame's own words inside the stage are translated, the designer's are not |

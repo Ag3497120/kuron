@@ -98,7 +98,8 @@ Claude がアイデアを舞台で演じるので、コードができる前か�
 - ローカルモデルの実装を Kuron が確かめる様子（作業票ごとの状態、差分、元に戻す）
 
 上部には、各ターンの費用を示す帯があります。設計役はあなたのログイン済みの Claude Code（`claude -p`）で、ローカルモデルは
-Ollama で動きます。
+Ollama で動きます。アプリの表記は日本語と英語から選べます（設定の「Language / 言語」。選ぶまではシステムの言語）。設計役は、
+あなたが書いた言語で答えます。
 
 ```bash
 ./desktop/mac/build.sh      # dist/kuron.app ができる
@@ -139,7 +140,7 @@ open dist/kuron.app
 コマンドからは `node bin/kuron.js delegate start job.json`。詳しくは [Claude Code から頼む](docs/DELEGATE.ja.md)。
 
 **kuron 自身もこの方法で作っています。** 2026-11-30 から、kuron のコードの変更は、この道具を通してローカルモデルが書いて
-います。Claude が作業票とテストを書き、確かめに通った変更だけが残ります。これまでに作業票 107 枚、うち 89 枚が通りました。
+います。Claude が作業票とテストを書き、確かめに通った変更だけが残ります。これまでに作業票 129 枚、うち 110 枚が通りました。
 作業票、テスト、失敗のすべてを [docs/self-built](docs/self-built/README.md) に置いています。
 
 ## 舞台だけで使う

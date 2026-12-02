@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     var host: String?
     var quitting = false
     let defaults = UserDefaults.standard
-    let recentMenu = NSMenu(title: "最近のフォルダ")
+    let recentMenu = NSMenu()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenu()
@@ -62,9 +62,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     // MARK: - the host
     func startServer(folder: String?) {
-        guard let root = kuronRoot() else { return showMessage("kuron の場所が見つかりません", "このアプリを作り直すか、環境変数 KURON_ROOT に kuron のフォルダを指定してください。") }
-        guard let node = nodePath() else { return showMessage("Node.js が見つかりません", "Homebrew などで Node.js（v20 以上）を入れてから、もう一度開いてください。") }
-        showMessage("kuron を起動しています…", "")
+        guard let root = kuronRoot() else { return showMessage(L("kuron の場所が見つかりません", "Can't find kuron"), L("このアプリを作り直すか、環境変数 KURON_ROOT に kuron のフォルダを指定してください。", "Rebuild this app, or set the environment variable KURON_ROOT to the kuron folder.")) }
+        guard let node = nodePath() else { return showMessage(L("Node.js が見つかりません", "Can't find Node.js"), L("Homebrew などで Node.js（v20 以上）を入れてから、もう一度開いてください。", "Install Node.js (v20 or later), with Homebrew for example, then open the app again.")) }
+        showMessage(L("kuron を起動しています…", "Starting kuron…"), "")
         let p = Process()
         p.executableURL = URL(fileURLWithPath: node)
         var args = [root + "/bin/kuron.js", "app", "--port", "0", "--exit-with-stdin"]
@@ -98,11 +98,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         p.terminationHandler = { [weak self] proc in
             DispatchQueue.main.async {
                 guard let self = self, !self.quitting else { return }
-                self.showMessage("kuron のサーバーが止まりました", "終了コード \(proc.terminationStatus)。表示 › 再読み込み（⌘R）で起動し直せます。")
+                self.showMessage(self.L("kuron のサーバーが止まりました", "kuron's server stopped"), self.L("終了コード \(proc.terminationStatus)。表示 › 再読み込み（⌘R）で起動し直せます。", "Exit code \(proc.terminationStatus). View › Reload (⌘R) starts it again."))
                 self.server = nil
             }
         }
-        do { try p.run(); server = p } catch { showMessage("kuron を起動できません", error.localizedDescription) }
+        do { try p.run(); server = p } catch { showMessage(L("kuron を起動できません", "Can't start kuron"), error.localizedDescription) }
     }
     func load(_ url: String) {
         guard let u = URL(string: url) else { return }
@@ -118,6 +118,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     func buildWindow() {
         let config = WKWebViewConfiguration()
         config.userContentController.add(self, name: "kuron")
+        // The page's own storage does not outlive the app, so the language it chose comes back from here.
+        if let kept = defaults.string(forKey: "lang") {
+            let lang = kept == "en" ? "en" : "ja"
+            config.userContentController.addUserScript(WKUserScript(source: "try { if (!localStorage.getItem('kuron.lang')) localStorage.setItem('kuron.lang', '" + lang + "') } catch (e) {}", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         config.websiteDataStore = .nonPersistent()
         web = DropWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
@@ -150,11 +155,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let a = NSAlert(); a.messageText = message; a.runModal(); completionHandler()
     }
     func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
-        let a = NSAlert(); a.messageText = message; a.addButton(withTitle: "OK"); a.addButton(withTitle: "キャンセル")
+        let a = NSAlert(); a.messageText = message; a.addButton(withTitle: "OK"); a.addButton(withTitle: L("キャンセル", "Cancel"))
         completionHandler(a.runModal() == .alertFirstButtonReturn)
     }
     func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
-        let a = NSAlert(); a.messageText = prompt; a.addButton(withTitle: "OK"); a.addButton(withTitle: "キャンセル")
+        let a = NSAlert(); a.messageText = prompt; a.addButton(withTitle: "OK"); a.addButton(withTitle: L("キャンセル", "Cancel"))
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 24)); field.stringValue = defaultText ?? ""
         a.accessoryView = field
         completionHandler(a.runModal() == .alertFirstButtonReturn ? field.stringValue : nil)
@@ -182,6 +187,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         case "openURL":
             if let s = body["url"] as? String, let u = URL(string: s), u.scheme == "http" || u.scheme == "https" { NSWorkspace.shared.open(u) }
             reply(id, true)
+        case "setLang":
+            let lang = (body["lang"] as? String) == "en" ? "en" : "ja"
+            if defaults.string(forKey: "lang") != lang { defaults.set(lang, forKey: "lang"); buildMenu() }
+            reply(id, true)
         default:
             reply(id, nil)
         }
@@ -201,8 +210,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         panel.canCreateDirectories = true
-        panel.prompt = "開く"
-        panel.message = "kuron で開くフォルダを選んでください"
+        panel.prompt = L("開く", "Open")
+        panel.message = L("kuron で開くフォルダを選んでください", "Choose a folder to open in kuron")
         panel.beginSheetModal(for: window) { resp in
             guard resp == .OK, let url = panel.url else { return done(nil) }
             self.remember(url.path)
@@ -238,6 +247,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         }
     }
 
+    // MARK: - the Mac's own words, in the page's language (kept by setLang; until the page has said it, the system's)
+    func L(_ ja: String, _ en: String) -> String {
+        let lang = defaults.string(forKey: "lang") ?? (Locale.preferredLanguages.first?.hasPrefix("ja") == false ? "en" : "ja")
+        return lang == "en" ? en : ja
+    }
+
     // MARK: - menus
     func buildMenu() {
         let main = NSMenu()
@@ -255,59 +270,62 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             main.addItem(top)
         }
         menu("kuron", [
-            item("kuron について", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), target: NSApp),
+            item(L("kuron について", "About kuron"), #selector(NSApplication.orderFrontStandardAboutPanel(_:)), target: NSApp),
             .separator(),
-            item("設定…", #selector(openSettings), ",", target: self),
+            item(L("設定…", "Settings…"), #selector(openSettings), ",", target: self),
             .separator(),
-            item("kuron を隠す", #selector(NSApplication.hide(_:)), "h", target: NSApp),
-            item("ほかを隠す", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option], target: NSApp),
-            item("すべてを表示", #selector(NSApplication.unhideAllApplications(_:)), target: NSApp),
+            item(L("kuron を隠す", "Hide kuron"), #selector(NSApplication.hide(_:)), "h", target: NSApp),
+            item(L("ほかを隠す", "Hide Others"), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option], target: NSApp),
+            item(L("すべてを表示", "Show All"), #selector(NSApplication.unhideAllApplications(_:)), target: NSApp),
             .separator(),
-            item("kuron を終了", #selector(NSApplication.terminate(_:)), "q", target: NSApp),
+            item(L("kuron を終了", "Quit kuron"), #selector(NSApplication.terminate(_:)), "q", target: NSApp),
         ])
-        let recent = NSMenuItem(title: "最近のフォルダ", action: nil, keyEquivalent: "")
+        let recent = NSMenuItem(title: L("最近のフォルダ", "Recent Folders"), action: nil, keyEquivalent: "")
+        recentMenu.title = L("最近のフォルダ", "Recent Folders")
         recentMenu.delegate = self
+        // A menu has one parent, and the menus are built again when the language changes: let go of the old one first.
+        recentMenu.supermenu?.items.first(where: { $0.submenu === recentMenu })?.submenu = nil
         recent.submenu = recentMenu
-        menu("ファイル", [
-            item("フォルダを開く…", #selector(openFolderMenu), "o", target: self),
+        menu(L("ファイル", "File"), [
+            item(L("フォルダを開く…", "Open Folder…"), #selector(openFolderMenu), "o", target: self),
             recent,
             .separator(),
-            item("新しい会話", #selector(newConversation), "n", target: self),
-            item("フォルダを Finder で表示", #selector(revealFolder), "r", [.command, .shift], target: self),
+            item(L("新しい会話", "New Conversation"), #selector(newConversation), "n", target: self),
+            item(L("フォルダを Finder で表示", "Show Folder in Finder"), #selector(revealFolder), "r", [.command, .shift], target: self),
             .separator(),
-            item("ウィンドウを閉じる", #selector(NSWindow.performClose(_:)), "w"),
+            item(L("ウィンドウを閉じる", "Close Window"), #selector(NSWindow.performClose(_:)), "w"),
         ])
-        menu("編集", [
-            item("取り消す", Selector(("undo:")), "z"),
-            item("やり直す", Selector(("redo:")), "z", [.command, .shift]),
+        menu(L("編集", "Edit"), [
+            item(L("取り消す", "Undo"), Selector(("undo:")), "z"),
+            item(L("やり直す", "Redo"), Selector(("redo:")), "z", [.command, .shift]),
             .separator(),
-            item("カット", #selector(NSText.cut(_:)), "x"),
-            item("コピー", #selector(NSText.copy(_:)), "c"),
-            item("ペースト", #selector(NSText.paste(_:)), "v"),
-            item("すべてを選択", #selector(NSText.selectAll(_:)), "a"),
+            item(L("カット", "Cut"), #selector(NSText.cut(_:)), "x"),
+            item(L("コピー", "Copy"), #selector(NSText.copy(_:)), "c"),
+            item(L("ペースト", "Paste"), #selector(NSText.paste(_:)), "v"),
+            item(L("すべてを選択", "Select All"), #selector(NSText.selectAll(_:)), "a"),
         ])
-        menu("表示", [
-            item("再読み込み", #selector(reload), "r", target: self),
-            item("実際のサイズ", #selector(zoomReset), "0", target: self),
-            item("拡大", #selector(zoomIn), "+", target: self),
-            item("縮小", #selector(zoomOut), "-", target: self),
+        menu(L("表示", "View"), [
+            item(L("再読み込み", "Reload"), #selector(reload), "r", target: self),
+            item(L("実際のサイズ", "Actual Size"), #selector(zoomReset), "0", target: self),
+            item(L("拡大", "Zoom In"), #selector(zoomIn), "+", target: self),
+            item(L("縮小", "Zoom Out"), #selector(zoomOut), "-", target: self),
             .separator(),
-            item("入力欄へ移動", #selector(focusComposer), "l", target: self),
-            item("フルスクリーン", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
+            item(L("入力欄へ移動", "Go to Message Box"), #selector(focusComposer), "l", target: self),
+            item(L("フルスクリーン", "Enter Full Screen"), #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
         ])
-        menu("ウインドウ", [
-            item("しまう", #selector(NSWindow.performMiniaturize(_:)), "m"),
-            item("拡大／縮小", #selector(NSWindow.performZoom(_:))),
+        menu(L("ウインドウ", "Window"), [
+            item(L("しまう", "Minimize"), #selector(NSWindow.performMiniaturize(_:)), "m"),
+            item(L("拡大／縮小", "Zoom"), #selector(NSWindow.performZoom(_:))),
             .separator(),
-            item("すべてを手前に移動", #selector(NSApplication.arrangeInFront(_:)), target: NSApp),
+            item(L("すべてを手前に移動", "Bring All to Front"), #selector(NSApplication.arrangeInFront(_:)), target: NSApp),
         ])
-        menu("ヘルプ", [item("kuron の使い方", #selector(openHelp), target: self)])
+        menu(L("ヘルプ", "Help"), [item(L("kuron の使い方", "kuron Help"), #selector(openHelp), target: self)])
         NSApp.mainMenu = main
     }
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         let recent = defaults.stringArray(forKey: "recentFolders") ?? []
-        if recent.isEmpty { menu.addItem(NSMenuItem(title: "（まだありません）", action: nil, keyEquivalent: "")) }
+        if recent.isEmpty { menu.addItem(NSMenuItem(title: L("（まだありません）", "(none yet)"), action: nil, keyEquivalent: "")) }
         for p in recent {
             let i = NSMenuItem(title: p, action: #selector(openRecent(_:)), keyEquivalent: "")
             i.target = self

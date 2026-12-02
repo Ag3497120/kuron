@@ -58,7 +58,7 @@ export async function chrome() {
     errors,
     async open(file, settleMs = 800) {
       const done = new Promise((ok) => (loaded = ok));
-      await s("Page.navigate", { url: "file://" + file });
+      await s("Page.navigate", { url: /^[a-z]+:\/\//.test(file) ? file : "file://" + file });
       await Promise.race([done, sleep(15000)]);
       await sleep(settleMs);
     },

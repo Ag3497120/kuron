@@ -275,6 +275,54 @@
     "d-pen-page": {
       "run": "node .kuron/checks/pen-face.mjs && node .kuron/checks/page-include.mjs && node .kuron/checks/where-render.mjs",
       "timeoutSec": 240
+    },
+    "d-i18n-unit": {
+      "run": "node .kuron/checks/i18n-unit.mjs",
+      "timeoutSec": 120
+    },
+    "d-i18n-app": {
+      "run": "node --max-old-space-size=12288 .kuron/checks/i18n-app.mjs && node .kuron/checks/i18n-unit.mjs",
+      "timeoutSec": 300
+    },
+    "d-i18n-app-tests": {
+      "run": "node --max-old-space-size=12288 .kuron/checks/i18n-app.mjs && node --test --test-reporter=spec test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-mac-lang-helper": {
+      "run": "node .kuron/checks/mac-lang.mjs helper",
+      "timeoutSec": 120
+    },
+    "d-mac-lang-setlang": {
+      "run": "node .kuron/checks/mac-lang.mjs setlang",
+      "timeoutSec": 120
+    },
+    "d-mac-lang-menus": {
+      "run": "node .kuron/checks/mac-lang.mjs menus",
+      "timeoutSec": 120
+    },
+    "d-mac-lang-all": {
+      "run": "node .kuron/checks/mac-lang.mjs all",
+      "timeoutSec": 120
+    },
+    "d-i18n-native": {
+      "run": "node .kuron/checks/i18n-native.mjs && node .kuron/checks/i18n-unit.mjs",
+      "timeoutSec": 180
+    },
+    "d-i18n-notify": {
+      "run": "node .kuron/checks/i18n-notify.mjs && node --test --test-reporter=spec test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-mac-lang-keep": {
+      "run": "node .kuron/checks/mac-lang.mjs keep",
+      "timeoutSec": 120
+    },
+    "d-i18n-implement": {
+      "run": "node .kuron/checks/i18n-implement.mjs && node --test --test-reporter=spec test/app.test.js",
+      "timeoutSec": 600
+    },
+    "d-i18n-stage": {
+      "run": "node .kuron/checks/i18n-stage.mjs && node .kuron/checks/i18n-unit.mjs && node .kuron/checks/i18n-native.mjs",
+      "timeoutSec": 240
     }
   }
 }

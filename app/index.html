@@ -6,6 +6,8 @@
 <title>kuron</title>
 <link rel="stylesheet" href="/web/face.css">
 <link rel="stylesheet" href="/app/app.css">
+<script src="/app/i18n-table.js"></script>
+<script src="/app/i18n.js"></script>
 <script src="/ui/parts.js"></script>
 <script src="/web/face.js"></script>
 <script type="module" src="/app/app.js"></script>
@@ -102,6 +104,7 @@
     <label>クラウドのモデル（Claude Code・サブスク） <input name="cloudModel" list="cloud-models"></label>
     <datalist id="cloud-models"><option value="opus"></option><option value="sonnet"></option><option value="haiku"></option><option value="claude-opus-5-5"></option></datalist>
     <label>考える深さ <select name="cloudEffort"><option value="low">low</option><option value="medium">medium</option><option value="high">high</option></select></label>
+    <label>Language / 言語 <select id="lang-select"><option value="ja">日本語</option><option value="en">English</option></select></label>
     <label>画面のボタンを演じるモデル <input name="eventModel"></label>
     <label>実装するローカルモデル <select name="localModel"></select></label>
     <label>画面を説明するローカルモデル <select name="visionModel"></select></label>

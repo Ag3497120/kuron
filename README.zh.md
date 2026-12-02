@@ -81,7 +81,8 @@ Kuron 只保留通过你所允许的检查的修改。
 ## kuron for Mac
 
 三栏：对话、舞台，以及 Kuron 检查本地模型实现的过程（每张作业单的状态、差异、撤销），顶部显示每一回合的费用。
-设计者是你已登录的 Claude Code（`claude -p`），本地模型运行在 Ollama 上。
+设计者是你已登录的 Claude Code（`claude -p`），本地模型运行在 Ollama 上。应用自身的界面文字可选英文或日文（设置中的
+“Language / 言語”；选择之前跟随系统语言），设计者用你书写的语言回答。
 
 ```bash
 ./desktop/mac/build.sh      # 生成 dist/kuron.app
@@ -117,7 +118,7 @@ open dist/kuron.app
 命令行：`node bin/kuron.js delegate start job.json`。详情（日语）：[docs/DELEGATE.ja.md](docs/DELEGATE.ja.md)。
 
 **kuron 自己也是这样构建的。** 从 2026-11-30 起，kuron 自身的代码修改都由本地模型通过这些工具编写：Claude 写作业单和测试，只有通过检查的修改才会保留。
-到目前为止共 107 张作业单，通过 89 张；每张作业单、每个测试和每次失败都放在 [docs/self-built](docs/self-built/README.md)。
+到目前为止共 129 张作业单，通过 110 张；每张作业单、每个测试和每次失败都放在 [docs/self-built](docs/self-built/README.md)。
 
 ## 只使用舞台
 
