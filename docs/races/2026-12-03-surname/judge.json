@@ -1,0 +1,220 @@
+{
+ "opus-alone": {
+  "letter": "B",
+  "met": 11,
+  "partial": 9,
+  "notMet": 4,
+  "look": 3,
+  "use": 2,
+  "gap": "The whole share feature is missing: the share-link modal, the #share= viewer and the broken-link error. The delete flow and the paper-import controls also differ from the target.",
+  "lines": 1381,
+  "judgeCost": 0.42034380000000005,
+  "items": {
+   "c1": {
+    "verdict": "partial",
+    "why": "The title is serif and the subtitle sits directly beneath it, as the target says. The page background is #F3EEE3 rather than #F6F3EC, and the title is a larger 32px."
+   },
+   "c2": {
+    "verdict": "met",
+    "why": "Three tabs, \"Write\", \"Import from paper\" and \"Side by side (0)\", sit in a pale frame. Only the selected \"Write\" tab is white. The frame shade is #E8E1D2, slightly off the target."
+   },
+   "c3": {
+    "verdict": "partial",
+    "why": "The prompt text and a dashed grid are both there. The writing box is not inside a white card, the prompt is 20px serif, and the grid is a brownish rgba rather than #E6E0D4."
+   },
+   "c4": {
+    "verdict": "met",
+    "why": "The left side has Thin, Medium (selected, ink background, white text), Thick and Grid. The right side has Undo and Start over. The screenshots confirm this."
+   },
+   "c5": {
+    "verdict": "met",
+    "why": "Both inputs have the specified placeholders. The \"Keep this writing\" button is vermilion with white text, though #AD2A28 differs a little from the target."
+   },
+   "c6": {
+    "verdict": "partial",
+    "why": "A dashed #FAF8F3-style area holds a dark \"Choose a photo\" button, but it also adds a \"Writing on paper\" heading. The explanation wording is changed (\"colour\", \"Take a photo…\") and the button sits below the text."
+   },
+   "c7": {
+    "verdict": "met",
+    "why": "From the source, the empty state has the heading \"No surname writing kept yet\", explanatory text, and a vermilion \"Try writing\" and a cream \"Import from paper\" button, centered. The explanation wording differs from the target."
+   },
+   "c8": {
+    "verdict": "met",
+    "why": "There is an \"N in total\" count, Newest/Oldest buttons and a 2-column grid of white cards. Each card shows the writing, the age or time, a badge, the note and Share. The screenshots confirm this. It adds a date, and the image ratio is 3:2."
+   },
+   "c9": {
+    "verdict": "not_met",
+    "why": "Pressing a card opens a full detail screen, not a modal over a backdrop. It has no \"Share this writing\", \"Copy share link\", \"Save as image\" or \"Delete this writing\", and no source badge. The screenshots show the list unchanged."
+   },
+   "c10": {
+    "verdict": "not_met",
+    "why": "There is no #share= handling and no shared-view screen."
+   },
+   "c11": {
+    "verdict": "partial",
+    "why": "The blank-keep error shows in a pale red band with dark red text, but the colors are #F8E4E0 and #8F1F1F, not the specified ones. There is no broken share-link error."
+   },
+   "c12": {
+    "verdict": "partial",
+    "why": "The palette is calm, paper-and-ink and all English, with no stray primary colors. The hex values are all slightly off the target. The detail screen adds extra colors such as swatches for blue and sepia ink."
+   },
+   "c13": {
+    "verdict": "met",
+    "why": "Pointer Events draw ink with pen pressure scaling the width, and the hint hides on the first stroke."
+   },
+   "c14": {
+    "verdict": "met",
+    "why": "The weights are 3, 5 and 8.5, and the Grid toggle redraws the guide on and off."
+   },
+   "c15": {
+    "verdict": "met",
+    "why": "Undo pops one stroke from the undo stack, and Start over clears all strokes and restores the hint."
+   },
+   "c16": {
+    "verdict": "met",
+    "why": "Keeping clears the box and shows the toast \"Kept in “Side by side”\", and the tab count rises (0→1→2 in the screenshots). An empty age shows the month and year (\"December 2026\") as the card heading. The month is filled in at display time, not stored, and the toast lasts 2.4s instead of 3s."
+   },
+   "c17": {
+    "verdict": "met",
+    "why": "The exact error text appears (confirmed in the screenshot) and is hidden once strokes exist."
+   },
+   "c18": {
+    "verdict": "partial",
+    "why": "Importing gives a cleaned ink-on-transparent preview and a threshold slider, but with a different design: a crop frame and a \"Keep faint lines / Only dark ink\" slider. There is no \"View original photo\" toggle and no \"Ink darkness\" label."
+   },
+   "c19": {
+    "verdict": "partial",
+    "why": "Keeping an imported photo adds it with a \"From paper\" badge. A bad file only shows a toast, \"Couldn’t open that image.\", not the specified error text in a band."
+   },
+   "c20": {
+    "verdict": "met",
+    "why": "Entries persist in IndexedDB and reload at boot. The Oldest/Newest buttons reverse the order, and the sort choice is stored."
+   },
+   "c21": {
+    "verdict": "partial",
+    "why": "Delete is on the detail screen and works, removing the entry and updating the list and count. It uses a browser confirm() dialog rather than an in-modal \"Really delete it? Delete / Cancel\" row."
+   },
+   "c22": {
+    "verdict": "not_met",
+    "why": "There is no \"Copy share link\" and no URL-hash sharing."
+   },
+   "c23": {
+    "verdict": "partial",
+    "why": "There is a PNG download, with a Download button on the detail screen and Share on each card. The file is named my-surname-*.png and its layout differs from the target card: no #F6F3EC mount with a white sheet and a lower-right \"My Surname\" mark."
+   },
+   "c24": {
+    "verdict": "not_met",
+    "why": "There is no shared-view screen, no \"Write my own surname\" button, and no \"Back to start\" error handling."
+   }
+  }
+ },
+ "kuron": {
+  "letter": "A",
+  "met": 5,
+  "partial": 17,
+  "notMet": 2,
+  "look": 3,
+  "use": 3,
+  "gap": "Errors are toasts instead of pale-red error bands and cards. The empty state, delete confirmation, share link format and pen pressure differ from the spec.",
+  "lines": 1670,
+  "judgeCost": 0.4524593,
+  "items": {
+   "c1": {
+    "verdict": "partial",
+    "why": "Serif title and the exact subtitle are present. The background is #F4EFE6, not #F6F3EC, and the title is larger than specified."
+   },
+   "c2": {
+    "verdict": "partial",
+    "why": "The three tabs are in a pale frame and only the selected one is white. The frame colour is #ECE4D6, not #ECE7DC. The tabs fill the full width rather than sitting at the right of the header."
+   },
+   "c3": {
+    "verdict": "partial",
+    "why": "The 2:1 white box, the prompt and the dashed grid are all visible. The prompt is in serif and larger than specified, and the grid colour differs. The box sits inside a bare area with no white card around it."
+   },
+   "c4": {
+    "verdict": "partial",
+    "why": "All the buttons are present and Medium starts selected. The selected button is white with dark text, not ink-coloured with white text. Grid is a toggle switch. Undo and Start over are not disabled when empty."
+   },
+   "c5": {
+    "verdict": "met",
+    "why": "Labels, placeholders and the red Keep button all match. The layout is stacked and the red is #B8342A, close to #B8432E."
+   },
+   "c6": {
+    "verdict": "partial",
+    "why": "The dashed area, the ink-coloured Choose a photo button and the explanation are there. The explanation wording differs from the spec, and the colours are slightly off."
+   },
+   "c7": {
+    "verdict": "not_met",
+    "why": "The empty state reads \"Nothing kept yet\", not \"No surname writing kept yet\", and its explanation is different. The empty-state button colours also differ from the spec: Try writing is dark, not vermilion."
+   },
+   "c8": {
+    "verdict": "partial",
+    "why": "Two columns, the count, sort buttons, badge, note and Share button are present. The cards show age, badge, note and a Share button. The badge is brownish. The Share button sits left rather than right-aligned. The images are SVGs."
+   },
+   "c9": {
+    "verdict": "partial",
+    "why": "The source shows Close, Copy share link, Save as image and Delete. The layout differs: it has no 'Share this writing' heading. Delete is in the button row, not at the lower right, and uses a two-step tap-again label rather than a confirm row."
+   },
+   "c10": {
+    "verdict": "partial",
+    "why": "The shared view has the kicker, writing, age, badge, note and both buttons. The link format is #s= rather than #share=. The header is hidden, and the buttons are in swapped order."
+   },
+   "c11": {
+    "verdict": "not_met",
+    "why": "Errors appear as toasts, for example \"Write your surname first\". There is no pale red band, and the wording differs. A broken link shows a toast instead of an error card."
+   },
+   "c12": {
+    "verdict": "partial",
+    "why": "The palette is calm and everything is in English. The colours are slightly different from the spec's hex values."
+   },
+   "c13": {
+    "verdict": "partial",
+    "why": "Drawing works and the prompt disappears on the first stroke. Pen pressure is not used, so the width does not vary with it."
+   },
+   "c14": {
+    "verdict": "met",
+    "why": "Thin, Medium and Thick set different widths, and the Grid toggle works."
+   },
+   "c15": {
+    "verdict": "met",
+    "why": "Undo removes one stroke and Start over clears everything. The prompt returns once the strokes are gone."
+   },
+   "c16": {
+    "verdict": "met",
+    "why": "Keep clears the box, shows the toast 'Kept in \"Side by side\"', raises the count, and fills in 'December 2026' when the age is empty. The screenshots confirm this."
+   },
+   "c17": {
+    "verdict": "partial",
+    "why": "Nothing is saved on an empty box, but the message is a toast with different wording. It is not the specified error band."
+   },
+   "c18": {
+    "verdict": "partial",
+    "why": "Cleaning, a slider and an original/cleaned toggle exist. The slider runs 0-100, not 80-220. The toggle is a segmented control rather than a single button. The ink colour is greyscale, and the algorithm differs."
+   },
+   "c19": {
+    "verdict": "partial",
+    "why": "A paper import is saved with a 'From paper' label. A non-image file only produces a toast with different wording, not the specified error."
+   },
+   "c20": {
+    "verdict": "met",
+    "why": "Entries persist in localStorage and the sort order swaps between Newest first and Oldest first."
+   },
+   "c21": {
+    "verdict": "partial",
+    "why": "Deletion works, closes the modal and updates the list and count. It uses a 'Tap again to delete' label rather than a 'Really delete it?' row with Delete and Cancel buttons."
+   },
+   "c22": {
+    "verdict": "partial",
+    "why": "Copy share link works without a server and the link carries the full data. It shows only a toast, with no 'Link copied' message and no URL field. The hash is #s=."
+   },
+   "c23": {
+    "verdict": "partial",
+    "why": "A PNG is composed with a white sheet, the writing, the age and the note. The size is 1200x900 and the mount is #F4EFE6. The filename is my-surname-*.png, not myoji-*.png."
+   },
+   "c24": {
+    "verdict": "partial",
+    "why": "'Write my own surname' clears the hash and returns to Write. A broken link shows a toast with no error card and no Back to start button."
+   }
+  }
+ }
+}

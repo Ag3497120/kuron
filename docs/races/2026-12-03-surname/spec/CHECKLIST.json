@@ -1,0 +1,146 @@
+[
+ {
+  "id": "c1",
+  "screen": "Common header",
+  "check": "The page background is the unbleached paper color #F6F3EC, and the top left of the header shows the title \"My Surname\" in a serif face, with the subtitle \"The writing you do most in life, kept as it is and compared over time\" directly beneath it.",
+  "how": "Look at a photo of the initial screen"
+ },
+ {
+  "id": "c2",
+  "screen": "Common header",
+  "check": "Inside a pale unbleached frame #ECE7DC sit three tabs side by side: \"Write\", \"Import from paper\" and \"Side by side (0)\"; only the selected \"Write\" tab has a white #FFFFFF background.",
+  "how": "Look at a photo of the initial screen"
+ },
+ {
+  "id": "c3",
+  "screen": "Write screen",
+  "check": "Inside a white #FFFFFF card there is a wide (2:1 ratio) white writing box; when nothing has been written, the faint prompt \"Write your surname here\" and a faint dashed grid in #E6E0D4 are visible in the center.",
+  "how": "Look at a photo of the initial state of the \"Write\" screen"
+ },
+ {
+  "id": "c4",
+  "screen": "Write screen",
+  "check": "In the tool bar above the writing box, the left side has \"Thin\", \"Medium\", \"Thick\" (initially \"Medium\" is selected, with ink-color #1E1D1B background and white text) and \"Grid\"; the right side has \"Undo\" and \"Start over\".",
+  "how": "Look at a photo of the \"Write\" screen"
+ },
+ {
+  "id": "c5",
+  "screen": "Write screen",
+  "check": "Below the writing box sit \"Age or time\" (placeholder \"e.g. Age 34\"), \"Note (optional)\" (placeholder \"e.g. I tend to make the second stroke a bit long\"), and a \"Keep this writing\" button with vermilion #B8432E background and white text.",
+  "how": "Look at a photo of the \"Write\" screen"
+ },
+ {
+  "id": "c6",
+  "screen": "Import from paper screen",
+  "check": "Before a photo is chosen, inside a white card there is an area with background #FAF8F3 and a dashed border #DDD6C8, showing only an ink-color #1E1D1B \"Choose a photo\" button in the center and the explanatory text about cleaning the background to white.",
+  "how": "Look at a photo of the initial state after pressing the \"Import from paper\" tab"
+ },
+ {
+  "id": "c7",
+  "screen": "Side by side screen",
+  "check": "When there are 0 saved items, under the heading \"No surname writing kept yet\" and its explanatory text, two buttons are shown centered: \"Try writing\" in vermilion #B8432E and \"Import from paper\" in unbleached #ECE7DC.",
+  "how": "Look at a photo of the screen after pressing the \"Side by side\" tab with 0 items"
+ },
+ {
+  "id": "c8",
+  "screen": "Side by side screen",
+  "check": "With 2 or more items saved, opened at iPad or PC width, the top shows \"N in total\" with \"Newest first\" and \"Oldest first\", and white cards sit below in 2 columns. Each card shows the 2:1 writing, the age or time, a \"Handwritten\" or \"From paper\" badge, the note, and a \"Share\" button.",
+  "how": "Save 2 or more items and look at a photo of the \"Side by side\" screen"
+ },
+ {
+  "id": "c9",
+  "screen": "Detail and share modal",
+  "check": "A white modal opens over a translucent dark backdrop. The top shows the age or time, the source badge and \"Close\"; the center shows the large writing and the note; the bottom shows the \"Share this writing\" heading with a vermilion \"Copy share link\" and an unbleached \"Save as image\", and at the lower right a red #A92B22 \"Delete this writing\".",
+  "how": "Press one card in the list and look at a photo of the modal that opens"
+ },
+ {
+  "id": "c10",
+  "screen": "Shared writing view screen",
+  "check": "When opened with a valid share link (#share=...), the top of a white card shows \"Shared surname writing\" in vermilion #B8432E; the center shows the large writing, the age or time in a serif face, the source badge and the note; the bottom shows \"Save as image\" and a vermilion \"Write my own surname\" button.",
+  "how": "Look at a photo of the screen after opening the copied share link in a new tab"
+ },
+ {
+  "id": "c11",
+  "screen": "Error displays overall",
+  "check": "When Keep is pressed with a blank page, or a broken share link is opened, an English error message appears with a pale red #FCECE9 background, #E8C5BF border and dark red #A92B22 text.",
+  "how": "Look at a photo of the screen after pressing \"Keep this writing\" on a blank page, and of the screen after opening #share=invalid"
+ },
+ {
+  "id": "c12",
+  "screen": "All screens",
+  "check": "There are no stray primary colors or mixed-language menus; everything is unified in a calm paper-and-ink palette of background #F6F3EC, white #FFFFFF, ink #1E1D1B, secondary text #6B665E and vermilion #B8432E, with all wording in English.",
+  "how": "Compare photos of all screens"
+ },
+ {
+  "id": "c13",
+  "screen": "Write screen",
+  "check": "Tracing the writing box with a mouse or Apple Pencil draws an ink-color #1E1D1B line, and the center prompt disappears with the first stroke. With Apple Pencil (pointerType pen), the line width varies with the strength of the pressure value.",
+  "how": "Write one stroke in the writing box. Check pressure variation with an iPad and Apple Pencil, or by giving a PointerEvent a pen type and a pressure"
+ },
+ {
+  "id": "c14",
+  "screen": "Write screen",
+  "check": "Switching between \"Thin\", \"Medium\" and \"Thick\" clearly changes the line width, and pressing \"Grid\" toggles the faint dashed guide in the writing box on and off.",
+  "how": "Draw one line with \"Thin\" and one with \"Thick\", then press the \"Grid\" button"
+ },
+ {
+  "id": "c15",
+  "screen": "Write screen",
+  "check": "After writing 2 strokes, pressing \"Undo\" removes only the last stroke, and pressing \"Start over\" removes all lines and brings back the center prompt.",
+  "how": "Write 2 strokes, press \"Undo\" once, then press \"Start over\""
+ },
+ {
+  "id": "c16",
+  "screen": "Write screen",
+  "check": "After writing something and pressing \"Keep this writing\", the writing box is cleared, a notice \"Kept in \"Side by side\"\" appears at the bottom, and the count on the tab goes up by 1. When the age or time is empty, the current month in the form \"Month YYYY\" (for example \"December 2026\") is filled in automatically.",
+  "how": "Write something, press \"Keep this writing\", and look at the notice, the tab count and what was registered in the list"
+ },
+ {
+  "id": "c17",
+  "screen": "Write screen",
+  "check": "Pressing \"Keep this writing\" with nothing written does not save, and shows \"Nothing is written yet. Write inside the box, then keep it.\"; the error disappears once writing in the box begins.",
+  "how": "Press \"Keep this writing\" on a blank box, then write one stroke in the writing box"
+ },
+ {
+  "id": "c18",
+  "screen": "Import from paper screen",
+  "check": "Choosing a photo of writing on paper blows the background out to white #FFFFFF and shows the writing as a preview in ink color #1E1D1B. Moving the \"Ink darkness\" slider changes the darkness immediately, and \"View original photo\" switches to the original photo and back.",
+  "how": "Choose one photo of writing on paper, move the slider left and right, and press the \"View original photo\" button"
+ },
+ {
+  "id": "c19",
+  "screen": "Import from paper screen",
+  "check": "Saving an imported writing with \"Keep this writing\" adds it to the list with a \"From paper\" badge; choosing a file that is not an image shows the error \"This file could not be read as an image. Please choose a photo (PNG, JPEG, etc.).\"",
+  "how": "Save an imported photo and check the list, then choose a text file"
+ },
+ {
+  "id": "c20",
+  "screen": "Side by side screen",
+  "check": "Saved writings are restored from localStorage and remain after reloading the page, and switching between \"Oldest first\" and \"Newest first\" swaps the order of the cards.",
+  "how": "Save 2 items, reload the page, then press the \"Oldest first\" and \"Newest first\" buttons"
+ },
+ {
+  "id": "c21",
+  "screen": "Detail and share modal",
+  "check": "Pressing \"Delete this writing\" makes \"Really delete it?\" with \"Delete\" and \"Cancel\" appear inside the modal; pressing \"Delete\" removes that writing, closes the modal, and it disappears from the list and the count.",
+  "how": "Press a card to open the modal, then press \"Delete this writing\" and \"Delete\""
+ },
+ {
+  "id": "c22",
+  "screen": "Detail and share modal",
+  "check": "Pressing \"Copy share link\" shows \"Link copied\" and a URL field, and opening that URL with #share= in a new tab shows the same writing, age or time and note without any server.",
+  "how": "Press \"Copy share link\" and open the copied link in a new tab"
+ },
+ {
+  "id": "c23",
+  "screen": "Detail and share modal",
+  "check": "Pressing \"Save as image\" downloads a neatly composed PNG image (myoji-*.png) with a white sheet, the surname writing, the age or time and the note on an unbleached #F6F3EC mount.",
+  "how": "Press the \"Save as image\" button and open the downloaded PNG file"
+ },
+ {
+  "id": "c24",
+  "screen": "Shared writing view screen",
+  "check": "Pressing \"Write my own surname\" removes #share=... from the URL and returns to the \"Write\" screen, and opening a broken share link (#share=invalid) shows the error message and a \"Back to start\" button.",
+  "how": "Press \"Write my own surname\" on the shared screen, then open #share=invalid and check"
+ }
+]

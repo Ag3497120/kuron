@@ -70,6 +70,7 @@ list prices; the local model was inkling-2-mini on Ollama.
 | Work | Opus 5.5 alone | kuron |
 |---|---|---|
 | A rough request refined round by round (a stand-in model holds a hidden target and names up to 3 differences a round): a room planner, kuron with all the fixes below | 10 rounds, $13.12, never satisfied; a blind judge found 12 of 24 checks met | 8 mock rounds, implementation and 3 fixes: $4.37 (33%); 21 of 24 met |
+| The same kind of run, filmed, with one AI client (Sonnet 5.5) driving both sides: an iPad app for your handwritten surname ([record](docs/races/2026-12-03-surname/README.md)) | 6 rounds, 19 min 14 s, $4.19, client satisfied; the blind judge found 11 of 24 checks met and 4 not met (the share feature was left out) | 5 mock versions in 9 min ($1.25), then implementation and 3 fixes: 1 h 11 min 55 s, $3.51 (84%), client not satisfied; 5 of 24 met, 2 not met |
 | Six real fixes in a 78,000-line C runtime | 6 of 6 fixed, $3.21, 8 min | 6 of 6 fixed, $1.46 (45%), 30 min |
 | Six small programs from a complete spec | 150 of 150 hidden tests, $2.39 | 150 of 150, $3.51 (1.47×) |
 
@@ -85,8 +86,9 @@ list prices; the local model was inkling-2-mini on Ollama.
   reading as rough.
 - In the two mixed runs a mock round cost about $0.5–0.7, because every page carried its own styles and was rewritten
   whole. With shared parts and partial edits, the same eight rounds replayed cost $1.89 instead of $4.48.
-- Where it still falls short: the real app can drift from the approved mock in behaviour the stage did not show, and the
-  local model fails on large jobs (the designer splits them).
+- Where it still falls short: the real app can drift from the approved mock in behaviour the stage did not show (in the
+  filmed run: how errors show, the empty-state wording, pen pressure), and the local model fails on large jobs (the
+  designer splits them).
 
 Details (Japanese): [the designer and the measurements](docs/DESIGNER.ja.md), [delegating to the local model](docs/DELEGATE.ja.md).
 

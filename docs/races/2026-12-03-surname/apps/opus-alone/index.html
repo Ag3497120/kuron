@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="My Surname">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#f3eee3">
+<title>My Surname</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ================= MAIN ================= -->
+<section id="main" class="screen active">
+  <header class="masthead">
+    <div class="masthead-text">
+      <h1>My Surname</h1>
+      <p class="lede">The writing you do most in life, kept as it is and compared over time</p>
+    </div>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="write" class="on">Write</button>
+    <button role="tab" data-tab="paper">Import from paper</button>
+    <button role="tab" data-tab="compare">Side by side (<span id="count">0</span>)</button>
+  </nav>
+  </header>
+
+  <!-- ---------- Write ---------- -->
+  <div class="panel on" id="tab-write">
+    <div class="toolbar">
+      <div class="seg weights" id="weightSeg">
+        <button data-w="3">Thin</button>
+        <button data-w="5" class="on">Medium</button>
+        <button data-w="8.5">Thick</button>
+      </div>
+      <div class="tool-group">
+        <button class="btn toggle on" id="gridBtn" aria-pressed="true">Grid</button>
+        <button class="btn" id="undoBtn" disabled>Undo</button>
+        <button class="btn" id="clearBtn" disabled>Start over</button>
+      </div>
+    </div>
+
+    <div class="pad" id="pad">
+      <canvas id="gridCanvas" aria-hidden="true"></canvas>
+      <canvas id="padCanvas"></canvas>
+      <div class="pad-hint" id="padHint">Write your surname here</div>
+    </div>
+
+    <div class="keep">
+      <label class="field age">
+        <span>Age or time</span>
+        <input type="text" id="writeAge" maxlength="30" placeholder="e.g. Age 34" autocomplete="off">
+      </label>
+      <label class="field note">
+        <span>Note (optional)</span>
+        <input type="text" id="writeNote" maxlength="60" placeholder="e.g. I tend to make the second stroke a bit long" autocomplete="off">
+      </label>
+      <p class="warn" id="writeWarn" role="alert" hidden>Nothing is written yet. Write inside the box, then keep it.</p>
+      <button class="btn primary" id="keepWrite">Keep this writing</button>
+    </div>
+  </div>
+
+  <!-- ---------- Import from paper ---------- -->
+  <div class="panel" id="tab-paper">
+    <div class="drop" id="paperEmpty">
+      <p class="empty-title">Writing on paper</p>
+      <p class="empty-text">Take a photo of your surname written on paper, or pick one you already have. The background is cleaned to white and only the writing is brought in, in ink colour.</p>
+      <button class="btn dark" id="pickBtn">Choose a photo</button>
+    </div>
+
+    <div id="paperWork" hidden>
+      <p class="hint-line">Drag the frame around your name.</p>
+      <div class="stage" id="stage">
+        <canvas id="stageCanvas"></canvas>
+        <div class="crop" id="crop"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div>
+      </div>
+      <div class="row-center">
+        <button class="btn" id="rotateBtn">Rotate</button>
+        <button class="btn" id="repickBtn">Another photo</button>
+      </div>
+
+      <div class="lift-card">
+        <canvas id="liftCanvas"></canvas>
+      </div>
+      <label class="slider">
+        <span>Keep faint lines</span>
+        <input type="range" id="thresh" min="0.04" max="0.45" step="0.005" value="0.16">
+        <span>Only dark ink</span>
+      </label>
+
+      <div class="keep">
+        <label class="field age">
+          <span>Age or time</span>
+          <input type="text" id="paperAge" maxlength="30" placeholder="e.g. Age 34" autocomplete="off">
+        </label>
+        <label class="field note">
+          <span>Note (optional)</span>
+          <input type="text" id="paperNote" maxlength="60" placeholder="e.g. I tend to make the second stroke a bit long" autocomplete="off">
+        </label>
+        <button class="btn primary" id="keepPaper">Keep this writing</button>
+      </div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" hidden>
+  </div>
+
+  <!-- ---------- Side by side ---------- -->
+  <div class="panel" id="tab-compare">
+    <div class="compare-head" id="compareHead">
+      <span class="total" id="totalCount">0 in total</span>
+      <div class="seg" id="sortSeg">
+        <button data-sort="new" class="on">Newest first</button>
+        <button data-sort="old">Oldest first</button>
+      </div>
+    </div>
+    <div id="compareGrid" class="compare-grid"></div>
+    <div class="empty-card" id="compareEmpty" hidden>
+      <p class="empty-title">No surname writing kept yet</p>
+      <p class="empty-text">Write your surname here with Apple Pencil, or bring it in from something you wrote on paper. Each one you keep is lined up with its age, so you can see how your hand changes over the years.</p>
+      <div class="empty-actions">
+        <button class="btn primary" id="emptyWrite">Try writing</button>
+        <button class="btn cream" id="emptyPaper">Import from paper</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DETAIL ================= -->
+<section id="view" class="screen">
+  <nav class="bar">
+    <button class="link" id="backBtn">‹ Side by side</button>
+    <span class="bar-title" id="viewTitle"></span>
+    <button class="link muted" id="deleteBtn">Delete</button>
+  </nav>
+
+  <div class="card-frame" id="cardFrame"><canvas id="cardCanvas"></canvas></div>
+
+  <div class="opts" id="opts">
+    <div class="opt">
+      <span class="opt-label">Card</span>
+      <div class="chips" id="bgChips">
+        <button data-bg="white" class="sw sw-white" aria-label="White"></button>
+        <button data-bg="paper" class="sw sw-paper" aria-label="Washi"></button>
+        <button data-bg="none" class="sw sw-none" aria-label="Transparent"></button>
+      </div>
+    </div>
+    <div class="opt">
+      <span class="opt-label">Ink</span>
+      <div class="chips" id="inkChips">
+        <button data-ink="original" class="sw sw-orig">As written</button>
+        <button data-ink="sumi" class="sw" style="--c:#1a1916" aria-label="Black"></button>
+        <button data-ink="blue" class="sw" style="--c:#1f2d4d" aria-label="Blue-black"></button>
+        <button data-ink="sepia" class="sw" style="--c:#5b3a22" aria-label="Sepia"></button>
+      </div>
+    </div>
+    <div class="opt edit-only">
+      <span class="opt-label">Age</span>
+      <input type="text" id="viewAge" maxlength="30" placeholder="Age or time" autocomplete="off">
+    </div>
+    <div class="opt edit-only">
+      <span class="opt-label">Note</span>
+      <input type="text" id="viewNote" maxlength="60" placeholder="Optional" autocomplete="off">
+    </div>
+    <div class="opt">
+      <span class="opt-label">Date</span>
+      <label class="switch"><input type="checkbox" id="dateToggle" checked><span></span></label>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn" id="replayBtn">Replay</button>
+    <button class="btn" id="saveBtn">Download</button>
+    <button class="btn primary" id="shareBtn">Share</button>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

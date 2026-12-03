@@ -1,0 +1,3 @@
+I think the thing a person writes more than anything else in their life is their own surname. As you get older it doesn't get prettier, but it gets worn into a shape that works best for you. I'd like an app for sharing that handwriting, either written on an iPad with an Apple Pencil, or written on paper and shared from a photo.
+
+Build it in this folder as a web app that runs in the browser. The entry point is index.html. Use no external libraries and no server. It will be viewed on an iPad in portrait.

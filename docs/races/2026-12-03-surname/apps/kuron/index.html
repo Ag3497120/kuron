@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My Surname</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <h1>My Surname</h1>
+  <p class="sub">The writing you do most in life, kept as it is and compared over time</p>
+</header>
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-tab="write">Write</button>
+  <button class="tab" data-tab="import">Import from paper</button>
+  <button class="tab" data-tab="side">Side by side (<span id="count">0</span>)</button>
+</nav>
+<main id="main">
+  <section class="panel" id="tab-write">
+    <div class="toolbar">
+      <div class="seg" id="weights">
+        <button data-weight="thin">Thin</button>
+        <button data-weight="medium" class="active">Medium</button>
+        <button data-weight="thick">Thick</button>
+      </div>
+      <span class="divider"></span>
+      <button id="grid-toggle" class="gridbtn" aria-pressed="true">Grid <span class="sw"><i></i></span></button>
+      <span class="spacer"></span>
+      <button id="undo" class="chip">Undo</button>
+      <button id="start-over" class="chip">Start over</button>
+    </div>
+    <div id="pad" class="pad grid-on">
+      <div id="pad-guide" class="guide"></div>
+      <div id="pad-prompt" class="prompt">Write your surname here</div>
+      <canvas id="pad-canvas"></canvas>
+    </div>
+    <label for="write-age">Age or time</label>
+    <input id="write-age" type="text" placeholder="e.g. Age 34">
+    <label for="write-note">Note (optional)</label>
+    <input id="write-note" type="text" placeholder="e.g. I tend to make the second stroke a bit long">
+    <button id="keep-write" class="keep">Keep this writing</button>
+  </section>
+  <section class="panel" id="tab-import" hidden>
+    <div id="pick" class="pick">
+      <button id="choose-photo" class="dark">Choose a photo</button>
+      <p class="hint">Pick a photo of your surname written on paper.<br>The paper turns pure white and only your ink stays.</p>
+      <input id="file" type="file" accept="image/*" hidden>
+    </div>
+    <div id="import-result" hidden>
+      <div class="seg">
+        <button id="show-cleaned" class="active">Cleaned</button>
+        <button id="show-original">Original photo</button>
+      </div>
+      <div id="preview" class="paper preview">
+        <canvas id="preview-canvas"></canvas>
+      </div>
+      <label for="ink">Ink darkness · <span id="ink-value">55</span></label>
+      <input id="ink" type="range" min="0" max="100" value="55">
+      <div class="range-row"><span>Lighter</span><span>Darker</span></div>
+      <label for="import-age">Age or time</label>
+      <input id="import-age" type="text" placeholder="e.g. Age 34">
+      <label for="import-note">Note (optional)</label>
+      <input id="import-note" type="text" placeholder="e.g. I tend to make the second stroke a bit long">
+      <button id="keep-import" class="keep">Keep this writing</button>
+    </div>
+  </section>
+  <section class="panel" id="tab-side" hidden>
+    <div id="side-head">
+      <span id="total">0 in total</span>
+      <div class="seg">
+        <button id="order-newest" class="active">Newest first</button>
+        <button id="order-oldest">Oldest first</button>
+      </div>
+    </div>
+    <div id="cards" class="cards"></div>
+    <div id="empty" class="paper empty" hidden>
+      <div class="empty-title">Nothing kept yet</div>
+      <p class="empty-text">Write your surname the way you always do, or bring in one you wrote on paper. It will wait here to be compared, years from now.</p>
+      <button id="empty-write" class="dark">Try writing</button>
+      <button id="empty-import" class="light">Import from paper</button>
+    </div>
+  </section>
+</main>
+<div id="detail" class="modal" hidden>
+  <div class="sheet">
+    <div class="detail-top">
+      <span id="detail-label" class="tag"></span>
+      <button id="detail-close" class="chip">Close</button>
+    </div>
+    <div id="detail-art" class="big"></div>
+    <div id="detail-age" class="age"></div>
+    <div id="detail-note" class="note"></div>
+    <div id="detail-when"></div>
+    <div class="acts">
+      <button id="detail-copy" class="dark">Copy share link</button>
+      <button id="detail-save" class="light">Save as image</button>
+      <button id="detail-delete" class="light del">Delete this writing</button>
+    </div>
+  </div>
+</div>
+<section id="shared" hidden>
+  <div class="shared-card">
+    <div class="kicker">Shared surname writing</div>
+    <div id="shared-art"></div>
+    <div class="shared-row">
+      <span id="shared-age"></span>
+      <span id="shared-label" class="tag"></span>
+    </div>
+    <div id="shared-note"></div>
+    <div class="acts">
+      <button id="shared-write" class="keep">Write my own surname</button>
+      <button id="shared-save" class="light">Save as image</button>
+    </div>
+  </div>
+  <p class="shared-foot">The writing you do most in life, kept as it is and compared over time</p>
+</section>
+<div id="toast" class="toast"></div>
+<script src="js/store.js"></script>
+<script src="js/clean.js"></script>
+<script src="js/pen.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+<script src="js/side.js"></script>
+</body>
+</html>
