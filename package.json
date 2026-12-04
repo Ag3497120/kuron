@@ -6,7 +6,10 @@
   "bin": {
     "kuron": "bin/kuron.js"
   },
-  "scripts": {"test":"node --max-old-space-size=12288 --test test/*.test.js"},
+  "scripts": {
+    "test": "node --max-old-space-size=12288 --test test/*.test.js",
+    "test:live": "node --test live/test/*.test.mjs"
+  },
   "engines": {
     "node": ">=20"
   },
@@ -45,6 +48,7 @@
     "README.md"
   ],
   "dependencies": {
+    "@anthropic-ai/sdk": "1.10.0",
     "jsdom": "26.1.0",
     "quickjs-emscripten": "0.32.0"
   }

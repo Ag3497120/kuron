@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>kuron — an LLM acts as the app</title>
-<meta name="description" content="Instead of generating code, an LLM with tools acts as the whole system, so you can try an idea by hand within minutes and find out whether it is worth building.">
-<meta property="og:title" content="kuron — an LLM acts as the app">
-<meta property="og:description" content="Try an idea by hand within minutes, before building it. No app code is generated: an LLM with tools is the system.">
+<title>kuron · try your idea with Claude, build it locally</title>
+<meta name="description" content="Claude plays your idea on a stage, so you can use it and change it in words before any code exists. Then a local model on your Mac writes the code, and kuron keeps only the changes that pass the checks you allowed.">
+<meta property="og:title" content="kuron · try your idea with Claude, build it locally">
+<meta property="og:description" content="Use your idea as a working system before any code exists, then let a local model on your Mac build it. Free and open source.">
+<meta property="og:image" content="https://kuron.pages.dev/demo-en.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f5bd3'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='16' font-weight='700' fill='white' text-anchor='middle'%3E%E7%A9%BA%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="face.css">
 <style>
@@ -40,6 +42,7 @@ h1{font-size:clamp(30px,5.4vw,46px);line-height:1.15;letter-spacing:-.02em;margi
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 :root[data-theme="dark"] .btn.primary{color:#0b0d12}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn.primary{color:#0b0d12}}
+.free{margin:14px 0 0}
 section{padding:36px 0;border-top:1px solid var(--line)}
 h2{font-size:22px;letter-spacing:-.01em;margin:0 0 14px}
 h3{font-size:16px;margin:22px 0 6px}
@@ -48,19 +51,18 @@ p{margin:0 0 12px}
 .small{font-size:14px}
 pre,code{font-family:var(--mono);font-size:13.5px}
 pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.55;margin:0 0 12px}
-:not(pre)>code{background:var(--accent-soft);padding:1px 5px;border-radius:4px}
+:not(pre)>code{background:var(--accent-soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 .flow{white-space:pre;color:var(--ink-2)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:0 0 14px}
 .card .label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);margin-bottom:6px}
-.turn{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14.5px}
-.turn dt{color:var(--ink-3);font-family:var(--mono);font-size:13px;padding-top:2px}
-.turn dd{margin:0}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 12px}
 table{border-collapse:collapse;width:100%;font-size:14.5px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
 th{font-size:13px;color:var(--ink-2);font-weight:600;background:var(--accent-soft)}
 tr:last-child td{border-bottom:0}
 td.num{font-family:var(--mono);font-size:13px;white-space:nowrap}
+td.row{color:var(--ink-2);font-size:13.5px;min-width:9.5em}
+@media (max-width:640px){th,td{padding:8px 8px;font-size:13.5px} td.num{white-space:normal} td.row{min-width:6.5em}}
 .tag{display:inline-block;font-family:var(--mono);font-size:11.5px;padding:0 6px;border-radius:4px;border:1px solid currentColor;margin-right:4px;white-space:nowrap}
 .tag.code{color:var(--code)} .tag.model{color:var(--model)} .tag.service{color:var(--service)} .tag.notyet{color:var(--notyet)}
 .parts{list-style:none;margin:0;padding:0}
@@ -69,6 +71,16 @@ td.num{font-family:var(--mono);font-size:13px;white-space:nowrap}
 @media (max-width:640px){.cols{grid-template-columns:1fr} header{padding-top:36px}}
 ol,ul{padding-left:1.3em;margin:0 0 12px}
 li{margin:0 0 6px}
+.steps li{margin:0 0 10px}
+.apps .card{display:flex;flex-direction:column;gap:10px;margin:0}
+.apps .card p{margin:0;flex:1}
+.apps .btn{align-self:flex-start}
+.shots{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:start;margin:0 0 14px}
+@media (max-width:640px){.shots{grid-template-columns:1fr 1fr}}
+.shots figure{margin:0}
+.shots a{display:block}
+.shots img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+.shots figcaption{font-size:13px;color:var(--ink-2);margin-top:6px;line-height:1.4}
 .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:12px}
 @media (max-width:640px){.stat{grid-template-columns:1fr}}
 .stat div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
@@ -94,7 +106,7 @@ button.btn{cursor:pointer;padding:6px 14px}
 .rp-real p{margin:0 0 8px}
 #rpStage{min-height:300px}
 #demo{margin:28px 0 0;display:grid;gap:8px}
-#demo video{width:100%;border-radius:10px;border:1px solid var(--line);background:#000;display:block}
+#demo video{width:100%;aspect-ratio:16/9;border-radius:10px;border:1px solid var(--line);background:#000;display:block}
 footer{padding:32px 0 56px;border-top:1px solid var(--line);font-size:14px;color:var(--ink-3)}
 </style>
 </head>
@@ -103,38 +115,115 @@ footer{padding:32px 0 56px;border-top:1px solid var(--line);font-size:14px;color
 
 <header>
   <div class="brand">kuron<span>空論 · “armchair theory”</span></div>
-  <h1>Instead of generating code, an LLM with tools acts as the app.</h1>
-  <p class="lede">Write an idea in one line — even one that would take ~50 hours to build. Within about a minute it is running on minimal screens and you can use it by hand, so you can find out whether it is worth building. Nothing is generated per idea: the LLM sets the system up, then <em>is</em> the system on every action.</p>
+  <h1>Try your idea as a working system with Claude, then let a local model on your Mac build it.</h1>
+  <p class="lede">Claude plays the idea on a stage, so you can use it and change it in words before any code exists. When you say “implement”, a local model writes the code, and kuron keeps only the changes that pass the checks you allowed.</p>
   <div class="cta">
-    <a class="btn primary" href="#demo">Watch the 2-minute demo</a>
-    <a class="btn" href="https://claude.ai/artifact/UMMbf2FcV3ULi6d5WaW1yp">Try it in your browser</a>
+    <a class="btn primary" href="#try">Run kuron for Mac</a>
+    <a class="btn" href="#race">Try the race apps in your browser</a>
     <a class="btn" href="https://github.com/Ag3497120/kuron">Source on GitHub</a>
   </div>
+  <p class="free small muted">Free and open source (MIT). The designer is your own Claude Code; the code is written by a model on <a href="https://ollama.com">Ollama</a>.</p>
   <figure id="demo">
-    <video controls muted playsinline preload="metadata" poster="demo.jpg" src="demo.mp4"></video>
-    <figcaption class="small muted">A real screen recording of the browser version, then the same idea run through Claude Code step by step. Only the waiting is sped up.</figcaption>
+    <video controls muted playsinline preload="none" poster="demo-en.jpg" src="demo-en.mp4"></video>
+    <figcaption class="small muted">Six ideas pasted at once, each running as a whole system on the stage (2 min). <a href="demo-ja.mp4">Japanese version</a>.</figcaption>
   </figure>
 </header>
 
-<section>
+<section id="how">
   <h2>How it works</h2>
-  <pre class="flow">one line ─▶ setup agent (LLM + tools) ─▶ brief · data · screens · timers · checks · reality estimate
-                                               │
-button / timer / camera / mic ─▶ event agent (LLM + tools) ─▶ reads what it needs, changes the world,
-                                               │               speaks, plays sound, draws
-"this should…" ─▶ request agent ─▶ changes its own brief, screens, data, checks
-                                               │
-                               world.json ◀────┘ ─▶ minimal face: website, phone, desktop, IoT panel, watch…</pre>
-  <p>The code is only a set of generic tools exposed over MCP — store and read data, define a screen, notify, look through the camera, listen to the mic, play and shape sound, speak, draw, set timers — plus a minimal renderer. Every tool checks the <em>shape</em> of its input and answers in words; the LLM corrects itself. There is no business logic, no word list, no per-idea exception in the code.</p>
-  <p class="muted">When a prototype behaves wrongly, you don’t patch it: you tell it how it should behave (“urgent patients go first”), and the request agent rewrites its own brief, screens and checks.</p>
+  <ol class="steps">
+    <li><b>Ask roughly.</b> Open a folder in kuron for Mac and say what you want, in any language.</li>
+    <li><b>Use it on the stage.</b> The designer (your Claude Code, running Opus) sets the idea up as a system you can use by hand right away: a screen for each device or role, realistic data and timers. Every press is played by Claude through kuron’s tools, so the screens change the way the system would.</li>
+    <li><b>Change it in words.</b> “The list should stay on the left.” Each round is one short designer turn, about $0.2 to $0.3.</li>
+    <li><b>Say “implement”.</b> kuron writes the approved stage into your folder. The designer splits the work into jobs of about one file each. A job carries the stage pages it implements, the verified catalog parts it uses, what each press did, and tests.</li>
+    <li><b>The local model builds it.</b> A model on Ollama writes each job. kuron runs the checks you allowed for the folder, hands failures back (three tries, then up to three revisions by the designer) and keeps a change only when its check passes.</li>
+  </ol>
+  <pre class="flow">rough request ─▶ designer (cloud) ─▶ stage: screens · data · behaviour, played live
+                     │   parts catalog            ▲   you press, look and say "this should…"
+                     ▼                            │
+                "implement" ─▶ jobs ─▶ local model writes ─▶ your checks ─▶ kept or handed back</pre>
+</section>
+
+<section id="race">
+  <h2>A filmed race: Opus 5.5 alone vs kuron</h2>
+  <p>On 3 December 2026 one AI client drove both sides with the same first message: an iPad app for sharing the handwriting of your own surname. The client was Claude Sonnet 5.5 playing a person who has a finished app in mind and never shows it. After each version it tried the app and named at most three differences. Opus 5.5 alone worked in Claude Code. kuron used Opus 5.5 as the designer, and inkling-2-mini (26.4B) on Ollama on an M1 Max wrote the code. A blind judge, also Sonnet 5.5, then scored both apps against the same 24 checks. It is one run: read it as a direction, not a guarantee.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th></th><th>Opus 5.5 alone</th><th>kuron</th></tr></thead>
+    <tbody>
+      <tr><td class="row">Time to finish</td><td class="num">19 min 14 s</td><td class="num">1 h 11 min 55 s</td></tr>
+      <tr><td class="row">Cloud cost</td><td class="num">$4.19</td><td class="num">$3.51 (84%)</td></tr>
+      <tr><td class="row">Client</td><td>satisfied after 6 rounds</td><td>satisfied with the mock after 5 versions (8 min 58 s, $1.25); first tried the real app at 52 min; not satisfied after 3 fix rounds</td></tr>
+      <tr><td class="row">Judge: met · partly · not met</td><td class="num">11 · 9 · 4</td><td class="num">5 · 17 · 2</td></tr>
+      <tr><td class="row">Biggest gap the judge saw</td><td>the whole share feature missing</td><td>errors shown as toasts instead of pale red bands and cards; the empty state, the delete confirmation, the share link’s format and pen pressure differ</td></tr>
+      <tr><td class="row">Local model</td><td>none</td><td>13 jobs: 11 passed, 2 stopped</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Try both finished apps</h3>
+  <div class="cols apps">
+    <div class="card">
+      <div class="label">Opus 5.5 alone · 19 min</div>
+      <p>The client was satisfied. The judge found the share feature missing.</p>
+      <a class="btn" href="race/opus-alone/" target="_blank" rel="noopener">Open the app</a>
+    </div>
+    <div class="card">
+      <div class="label">kuron · 1 h 12 min</div>
+      <p>Opus designed it and a local model wrote the code. The judge found more checks only partly met.</p>
+      <a class="btn" href="race/kuron/" target="_blank" rel="noopener">Open the app</a>
+    </div>
+  </div>
+  <p class="small muted" style="margin-top:12px">These are exactly the files the judge read. They were made for an iPad in portrait; a mouse works too. What you write stays in this browser unless you share it yourself.</p>
+
+  <h3>The mock the client approved</h3>
+  <p>Before any code existed, Claude played this version on kuron’s stage. The client approved it at 8 min 58 s, for $1.25. Compare it with kuron’s finished app: the difference is where kuron lost points.</p>
+  <div class="shots">
+    <figure><a href="race/mock/write.png"><img src="race/mock/write.png" width="756" height="871" loading="lazy" alt="Mock of the Write screen: a pen pad with thin, medium and thick strokes, a grid switch, fields for age and a note, and a Keep this writing button"></a><figcaption>Write</figcaption></figure>
+    <figure><a href="race/mock/import.png"><img src="race/mock/import.png" width="754" height="376" loading="lazy" alt="Mock of the Import from paper screen: a Choose a photo button; the paper turns white and only the ink stays"></a><figcaption>Import from paper</figcaption></figure>
+    <figure><a href="race/mock/side-by-side.png"><img src="race/mock/side-by-side.png" width="754" height="806" loading="lazy" alt="Mock of the Side by side screen: four handwritten 田中 cards from age 9 to age 58, newest first, each with a Share button"></a><figcaption>Side by side</figcaption></figure>
+    <figure><a href="race/mock/shared-link.png"><img src="race/mock/shared-link.png" width="754" height="781" loading="lazy" alt="Mock of a shared link on another person’s device: the age 58 writing of 田中 with Write my own surname and Save as image buttons"></a><figcaption>A shared link, on the other person’s device</figcaption></figure>
+  </div>
+
+  <h3>What to take from it</h3>
+  <ul>
+    <li>Opus alone won this run on time and on the judge’s count. kuron cost 16% less in cloud usage and took 3.7 times as long.</li>
+    <li>The mock rounds were the cheap part: 5 versions for $1.25. The slow part was the local model, one job at a time.</li>
+    <li>Where kuron lost points, the real app had drifted from the approved mock in details the jobs did not spell out: how errors show, the empty-state wording, pen pressure.</li>
+    <li>The client was satisfied with Opus alone’s app although the share feature was missing. It names only what stands out. The judge also reads the source, which is how it found the gap.</li>
+    <li>The judge is noisy: in an earlier run it read the same Opus app twice and found 5, then 13 of 24 checks met.</li>
+  </ul>
+  <p><a href="https://github.com/Ag3497120/kuron/tree/main/docs/races/2026-12-03-surname">The full record on GitHub</a>: every round with the client’s answers, the judge’s reason for each check, kuron’s 13 local jobs with their tickets, and the spec.</p>
+</section>
+
+<section id="measured">
+  <h2>Other measurements</h2>
+  <p>Each comparison is a single run, so read the numbers as directions, not guarantees. Costs are the cloud model’s usage at list prices; the local model was inkling-2-mini on Ollama.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Work</th><th>Opus 5.5 alone</th><th>kuron</th></tr></thead>
+    <tbody>
+      <tr><td>A rough request refined round by round by a stand-in model that holds a hidden target: a room planner, run with the fixes listed in the README</td><td>10 rounds, $13.12, never satisfied; the judge found 12 of 24 checks met</td><td>8 mock rounds, implementation and 3 fixes: $4.37 (33%); 21 of 24 met</td></tr>
+      <tr><td>Six real fixes in a 78,000-line C runtime</td><td>6 of 6 fixed, $3.21, 8 min</td><td>6 of 6 fixed, $1.46 (45%), 30 min</td></tr>
+      <tr><td>Six small programs from a complete spec</td><td>150 of 150 hidden tests, $2.39</td><td>150 of 150, $3.51 (1.47×)</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <ul>
+    <li>kuron saves where a person looks and changes direction, and on small fixes in a large repository, where the local model does the build-and-test loop.</li>
+    <li>With a complete spec written up front, Opus writing the code itself is cheaper: the jobs cost about as much to write as the code.</li>
+    <li>The time is longer: about 2 to 4 times Opus alone, mostly the local model writing.</li>
+    <li>Earlier runs of the same kind on two other apps came out mixed. They are in the README with the rest of the caveats.</li>
+  </ul>
+  <p class="small"><a href="https://github.com/Ag3497120/kuron#what-we-measured">All measurements in the README</a></p>
 </section>
 
 </div>
 
 <section class="replay" id="replay" aria-label="Recorded run">
   <div class="wrap">
-    <h2>Watch a recorded run</h2>
-    <p>One English idea file for a small clinic: reception tablet, doctor’s PC, stock PC, patient’s phone and waiting-room display. Claude set it up from the idea in <b>65 s with 16 tool calls (about $0.41)</b>, then acted as the system on every button. Each reply below is what it actually did; only the waiting time between steps is shortened.</p>
+    <h2>The stage on its own: a recorded run</h2>
+    <p>kuron’s first version is still in the repository: Claude acts as the whole system, with no build step. This run is one English idea file for a small clinic: reception tablet, doctor’s PC, stock PC, patient’s phone and waiting-room display. Claude set it up from the idea in <b>65 s with 16 tool calls (about $0.41)</b>, then acted as the system on every button. Each reply below is what it actually did; only the waiting time between steps is shortened.</p>
   </div>
   <div class="rp">
     <div class="rp-bar">
@@ -161,7 +250,7 @@ button / timer / camera / mic ─▶ event agent (LLM + tools) ─▶ reads what
 
 <section>
   <h2>“Can this really be built?”</h2>
-  <p>A prototype where the LLM does everything is dangerously convincing. So during setup the LLM also estimates, for every action, how a shippable version would do it — ordinary <span class="tag code">code</span>, a <span class="tag model">model</span>, an outside <span class="tag service">service</span>, or <span class="tag notyet">not yet</span> possible — with an error rate and a delay. Flip <b>Ideal → Existing tech</b> and the system behaves that way: late, sometimes wrong, sound leaking past the earphones.</p>
+  <p>A prototype where the LLM does everything is dangerously convincing. So on the stage the LLM also estimates, for every action, how a shippable version would do it: ordinary <span class="tag code">code</span>, a <span class="tag model">model</span>, an outside <span class="tag service">service</span>, or <span class="tag notyet">not yet</span> possible, with an error rate and a delay. Flip <b>Ideal → Existing tech</b> and the system behaves that way: late, sometimes wrong, sound leaking past the earphones.</p>
   <div class="scroll">
   <table>
     <thead><tr><th>Action (clinic, from the run above)</th><th>How a real version would do it</th><th>Errors</th><th>Delay</th></tr></thead>
@@ -185,30 +274,25 @@ button / timer / camera / mic ─▶ event agent (LLM + tools) ─▶ reads what
     </tbody>
   </table>
   </div>
-  <p class="small muted">After you have tried it, kuron turns what the system actually did into a spec — data, screens, golden examples taken from real tool calls, this table — and an implementation plan for a coding agent.</p>
 </section>
 
-<section>
+<section id="fit">
   <h2>Where it fits</h2>
-  <p>UI and app generators (Lovable, v0, Figma Make…) build the screens and the code behind them, and prototypes usually fake the judgement with fixed data. kuron builds the <em>behaviour</em>: the face stays minimal, while the judgement, the data and the hand-offs between roles really happen.</p>
   <div class="cols">
     <div>
       <h3>Good for</h3>
       <ul>
-        <li>Ideas whose value is a judgement — triage, recommendations, re-planning, estimates, drafted messages</li>
-        <li>Workflows across roles and devices — run a whole clinic day and see where people get stuck</li>
-        <li>Ideas that depend on technology or integrations that don’t exist yet — try the experience first</li>
-        <li>Showing an idea and changing it while you talk</li>
-        <li>Deciding whether to build, and what will be expensive</li>
+        <li>Ideas you need to use before you know what you want. Changing direction on the stage costs one short designer turn, not a rewrite.</li>
+        <li>Ideas whose value is in the behaviour: judgements, hand-offs between roles and devices, timers.</li>
+        <li>Small fixes in a large repository, where the local model does the build-and-test loop.</li>
       </ul>
     </div>
     <div>
       <h3>Not for</h3>
       <ul>
-        <li>Pixel-level UI design — the face is deliberately minimal</li>
-        <li>Production — about 10 s and a few cents per action, and results vary slightly between runs</li>
-        <li>Anything needing an instant reaction (games, fine real-time audio)</li>
-        <li>Bulk, exact data processing</li>
+        <li>Work you can already spec completely. Opus writing the code itself is cheaper.</li>
+        <li>When time matters most. Expect about 2 to 4 times as long as Opus alone.</li>
+        <li>An app that must match the approved mock in every detail. Behaviour the stage did not show can drift.</li>
       </ul>
     </div>
   </div>
@@ -216,20 +300,22 @@ button / timer / camera / mic ─▶ event agent (LLM + tools) ─▶ reads what
 
 <section id="try">
   <h2>Try it</h2>
-  <h3>In your browser</h3>
-  <p><a href="https://claude.ai/artifact/UMMbf2FcV3ULi6d5WaW1yp">Open kuron on claude.ai</a>. It starts with the clinic above already set up; press any button, ask for a change, flip to existing tech, or write your own idea. It runs on your own Claude account (you are asked once), so you need to be signed in to claude.ai. The browser version has no microphone and runs timers when you press them.</p>
-  <h3>On your machine</h3>
-  <p>Needs Node.js 20+ and <a href="https://claude.com/claude-code">Claude Code</a> (logged in). No npm dependencies.</p>
+  <h3 id="mac">kuron for Mac</h3>
+  <p>Three columns: the conversation, the stage, and the local model’s work as kuron checks it (each job’s state, the diff, undo), with a band that shows what each turn cost. The designer is your own logged-in Claude Code; the local model runs on Ollama.</p>
   <pre>git clone https://github.com/Ag3497120/kuron
 cd kuron
-node bin/kuron.js dev examples     # http://127.0.0.1:4870/</pre>
-  <p>Pick an example — a task list, an IoT fridge with a phone app, a sales deal desk, earphones that let only important sounds through — or press <b>+ New</b> and write your own idea in one line. Each example sets itself up the first time you open it (about a minute).</p>
-  <h3>Any LLM</h3>
-  <p><code>--preset local</code> runs everything on <a href="https://ollama.com">Ollama</a> with tool calling instead of Claude. The tools are a plain MCP server, so any MCP client can drive the same system: <code>node bin/kuron.js hands --url http://127.0.0.1:4870</code>.</p>
+./desktop/mac/build.sh      # makes dist/kuron.app
+open dist/kuron.app</pre>
+  <p>You need macOS 13+, the Xcode command line tools, Node.js 20+, a logged-in <a href="https://claude.com/claude-code">Claude Code</a> and <a href="https://ollama.com">Ollama</a> with a model for implementation. The measurements above used inkling-2-mini (26.4B) on an M1 Max with 64 GB. In a browser instead: <code>node bin/kuron.js app --folder &lt;folder&gt;</code>.</p>
+  <h3>From any coding agent</h3>
+  <p>kuron’s MCP server (<code>node bin/kuron.js modules mcp</code>) gives Claude Code or another agent the parts catalog and the <code>delegate_*</code> tools, so it can hand an implementation in a real repository to the local model without the app. kuron runs only the checks a person allowed for that repository. From the command line: <code>node bin/kuron.js delegate start job.json</code>.</p>
+  <p class="small muted">kuron builds itself this way: since 30 November 2026 its own code changes have been written by the local model, 129 jobs so far and 110 passed. Every ticket, test and failure is in <a href="https://github.com/Ag3497120/kuron/tree/main/docs/self-built">docs/self-built</a>.</p>
+  <h3>The stage on its own</h3>
+  <p><code>npx github:Ag3497120/kuron try</code> copies the examples into <code>./kuron-examples</code> and opens the stage at http://127.0.0.1:4870/. It needs Node.js 20+ and one of: a logged-in Claude Code, an API key from a supported provider, or Ollama.</p>
 </section>
 
 <footer>
-  kuron is MIT-licensed · <a href="https://github.com/Ag3497120/kuron">github.com/Ag3497120/kuron</a>
+  kuron is MIT-licensed · <a href="https://github.com/Ag3497120/kuron">github.com/Ag3497120/kuron</a> · README in <a href="https://github.com/Ag3497120/kuron/blob/main/README.ja.md">日本語</a> and <a href="https://github.com/Ag3497120/kuron/blob/main/README.zh.md">中文</a>
 </footer>
 
 </div>

@@ -1,0 +1,41 @@
+# Publishes the kuron live page (live/page/) to GitHub Pages at https://ag3497120.github.io/kuron/live/ .
+# Only the page: the trial's server is the Cloudflare Worker in live/ (deployed with wrangler, not from here).
+# One-time setup: Settings → Pages → Build and deployment → Source: GitHub Actions.
+name: kuron live page
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "live/page/**"
+      - ".github/workflows/live-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}live/
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the page under live/
+        run: |
+          mkdir -p _pages/live
+          cp -R live/page/. _pages/live/
+          printf '<!doctype html>\n<meta charset="utf-8">\n<meta http-equiv="refresh" content="0; url=live/">\n<title>kuron live</title>\n<a href="live/">kuron live</a>\n' > _pages/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _pages
+      - id: deployment
+        uses: actions/deploy-pages@v4

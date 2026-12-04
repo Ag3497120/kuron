@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kuron live · Sonnet 5.5 designs, Gemini Nano builds</title>
+<meta name="description" content="A limited-time trial of kuron: Claude Sonnet 5.5 designs your small app once, then Gemini Nano in your Chrome writes every function on your computer, and only functions that pass their checks are kept.">
+<meta property="og:title" content="kuron live · Sonnet 5.5 designs, Gemini Nano builds">
+<meta property="og:description" content="Describe a small app. Sonnet 5.5 designs it once; Gemini Nano writes the code on your computer, checked function by function.">
+<meta property="og:image" content="https://kuron.pages.dev/demo-en.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- The address of the kuron live API (the Cloudflare Worker in live/worker.js), with no trailing slash. Empty: the page says the trial is not set up. -->
+<meta name="kuron-live-api" content="">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f5bd3'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='16' font-weight='700' fill='white' text-anchor='middle'%3E%E7%A9%BA%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#15171c; --ink-2:#4f5666; --ink-3:#808797; --line:#e1e4ea;
+  --accent:#2f5bd3; --accent-soft:rgba(47,91,211,.08); --ok:#1f7a4d; --warn:#9a6410; --bad:#b4372b;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111318; --panel:#181b22; --ink:#e6e8ee; --ink-2:#a9afbf; --ink-3:#757b8c; --line:#2a2e39;
+  --accent:#7c9cff; --accent-soft:rgba(124,156,255,.1); --ok:#58c48b; --warn:#e2a84d; --bad:#ff7b6e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111318; --panel:#181b22; --ink:#e6e8ee; --ink-2:#a9afbf; --ink-3:#757b8c; --line:#2a2e39;
+  --accent:#7c9cff; --accent-soft:rgba(124,156,255,.1); --ok:#58c48b; --warn:#e2a84d; --bad:#ff7b6e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+.wrap{max-width:820px;margin:0 auto;padding:0 16px}
+header{padding:48px 0 24px}
+.brand{font-family:var(--mono);font-weight:700;font-size:15px;letter-spacing:.04em;color:var(--ink-2);text-decoration:none}
+.brand span{color:var(--ink-3);font-weight:400;margin-left:8px}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.15;letter-spacing:-.02em;margin:14px 0 16px;text-wrap:balance}
+.lede{font-size:clamp(17px,2.2vw,19px);color:var(--ink-2);margin:0}
+h2{font-size:21px;letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance}
+p{margin:0 0 12px}
+.muted{color:var(--ink-2)}
+.small{font-size:14px}
+code,pre,textarea{font-family:var(--mono)}
+:not(pre)>code{background:var(--accent-soft);padding:1px 5px;border-radius:4px;font-size:13.5px}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 22px 10px;margin:8px 0 32px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:8px;font:600 15px/1.2 var(--sans);text-decoration:none;border:1px solid var(--line);color:var(--ink);background:var(--panel);cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+:root[data-theme="dark"] .btn.primary{color:#0b0d12}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn.primary{color:#0b0d12}}
+.btn:disabled{opacity:.55;cursor:default}
+.linkish{background:none;border:0;padding:0;color:var(--accent);font:inherit;text-decoration:underline;cursor:pointer}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.row .grow{flex:1}
+textarea{width:100%;min-height:110px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;resize:vertical;margin:0 0 8px}
+textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+progress{width:100%;height:10px;margin:4px 0 8px;accent-color:var(--accent)}
+.pulse{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--accent);margin-right:8px;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.25}50%{opacity:1}}
+@media (prefers-reduced-motion: reduce){.pulse{animation:none}}
+.tickets{list-style:none;padding:0;margin:0 0 14px;border:1px solid var(--line);border-radius:8px}
+.tickets li{padding:8px 12px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:13.5px;overflow-wrap:anywhere}
+.tickets li:last-child{border-bottom:0}
+.notice{border-left:3px solid var(--warn);padding:6px 12px;background:var(--accent-soft);border-radius:0 6px 6px 0}
+iframe#app{display:block;width:100%;height:540px;border:1px solid var(--line);border-radius:8px;background:#fff;margin:0 0 14px}
+details{margin:0 0 14px}
+summary{cursor:pointer;color:var(--ink-2);font-size:14px}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto;font-size:13px;line-height:1.55;margin:8px 0 0;max-height:420px}
+section.about{padding:28px 0;border-top:1px solid var(--line)}
+section.about h2{font-size:18px}
+ol.steps{padding-left:1.3em;margin:0 0 12px}
+ol.steps li{margin:0 0 8px}
+footer{padding:20px 0 48px;border-top:1px solid var(--line);color:var(--ink-3);font-size:14px}
+@media (max-width:640px){header{padding-top:32px}.stage{padding:18px 16px 8px}iframe#app{height:460px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <a class="brand" href="https://kuron.pages.dev/">kuron<span>live · limited-time trial</span></a>
+  <h1>Sonnet 5.5 designs your app once. Gemini Nano builds it on your computer.</h1>
+  <p class="lede">Describe a small app. Claude Sonnet 5.5 designs the page and splits the code into small tickets, each with checks. Then Gemini Nano, the model built into Chrome, writes every function on your computer, and a function is kept only when its checks pass.</p>
+</header>
+
+<main class="stage" aria-live="polite">
+
+  <section class="panel" id="p-checking">
+    <p><span class="pulse" aria-hidden="true"></span>Checking this browser…</p>
+  </section>
+
+  <section class="panel" id="p-unsupported" hidden>
+    <h2>This browser can't run Gemini Nano</h2>
+    <p>kuron live needs Chrome 148 or later on a desktop computer (Windows 10 or 11, macOS 13 or later, Linux, or a Chromebook Plus) where Gemini Nano is available: at least 22 GB of free disk space, and a GPU with more than 4 GB of memory or 16 GB of RAM. Chrome answered: <code id="unsupported-state">unsupported</code>.</p>
+    <p>Nothing was sent anywhere. You can still see how kuron works on the <a href="https://kuron.pages.dev/">kuron page</a>.</p>
+  </section>
+
+  <section class="panel" id="p-closed" hidden>
+    <h2>The trial is not open right now</h2>
+    <p id="window"></p>
+    <p>kuron itself is free and open source: <a href="https://github.com/Ag3497120/kuron">github.com/Ag3497120/kuron</a>.</p>
+  </section>
+
+  <section class="panel" id="p-budget" hidden>
+    <h2>The trial's budget is used up for now</h2>
+    <p>The kuron project pays for each design, with a daily and a total limit. Please come back after 00:00 UTC. When the total is used up, the trial has ended.</p>
+  </section>
+
+  <section class="panel" id="p-model" hidden>
+    <h2>First, let Chrome download Gemini Nano</h2>
+    <p>Gemini Nano runs on this computer. Chrome downloads it once (a few GB) and keeps it for every site that uses it. While it writes the code, nothing about your idea leaves this computer.</p>
+    <div class="row"><button class="btn primary" id="get-model" type="button">Download Gemini Nano</button></div>
+    <progress id="model-progress" max="1" value="0" hidden></progress>
+    <p class="small muted" id="model-note"></p>
+  </section>
+
+  <section class="panel" id="p-signin" hidden>
+    <h2>Sign in with GitHub to get your one design</h2>
+    <p>Each GitHub account gets one design by Sonnet 5.5 during the trial. The sign-in asks for no permissions: this site only learns your public user id and name, and checks that the account is older than 30 days.</p>
+    <div class="row"><a class="btn primary" id="signin" href="#" data-signin>Sign in with GitHub</a></div>
+  </section>
+
+  <section class="panel" id="p-used" hidden>
+    <h2>You have used your design</h2>
+    <p>Signed in as <b id="who-used"></b>. Each account gets one design by Sonnet 5.5.</p>
+    <p class="muted" id="no-saved">This browser has no copy of the design, so it can't be built again here.</p>
+    <div class="row"><button class="btn primary" id="rebuild" type="button" hidden>Build it again with Gemini Nano</button></div>
+    <p class="small muted">Building again uses only Gemini Nano on this computer. It costs nothing and does not call Sonnet.</p>
+  </section>
+
+  <section class="panel" id="p-compose" hidden>
+    <h2>Describe your app</h2>
+    <p class="small muted">Signed in as <b id="who"></b> · <button class="linkish" id="signout" type="button">sign out</button></p>
+    <label class="small muted" for="idea">Your idea, in English or Japanese (up to 400 characters)</label>
+    <textarea id="idea" maxlength="400" placeholder="For example: a tip splitter for a group dinner, with the tip percentage and the number of people"></textarea>
+    <div class="row"><span class="small muted grow" id="idea-count">0 / 400</span><button class="btn primary" id="send" type="button">Design it with Sonnet 5.5</button></div>
+    <p class="small muted">This uses your one design. Small, self-contained ideas work best: a calculator, a converter, a checklist, a quiz. Your idea is sent once to Anthropic's API.</p>
+  </section>
+
+  <section class="panel" id="p-designing" hidden>
+    <h2>Sonnet 5.5 is designing your app</h2>
+    <p><span class="pulse" aria-hidden="true"></span>It writes the page and the tickets with their checks. This usually takes one to three minutes. <span class="muted" id="elapsed"></span></p>
+    <p class="small muted">Keep this tab open until the design arrives.</p>
+  </section>
+
+  <section class="panel" id="p-building" hidden>
+    <h2 id="b-title"></h2>
+    <p class="muted" id="b-summary"></p>
+    <p><span class="pulse" aria-hidden="true"></span>Gemini Nano is writing the functions on this computer, one ticket at a time. A function is kept only when its checks pass.</p>
+    <ol class="tickets" id="tickets"></ol>
+    <p class="small muted" id="b-note">This can take a few minutes. Keep this tab open.</p>
+  </section>
+
+  <section class="panel" id="p-done" hidden>
+    <h2 id="d-title"></h2>
+    <p id="stats"></p>
+    <p class="small muted" id="cost"></p>
+    <p class="notice" id="start-note" hidden>The start function did not pass its checks, so the page below shows the design but does not respond yet. Building again may get it right.</p>
+    <iframe id="app" sandbox="allow-scripts" title="The app Gemini Nano built"></iframe>
+    <div class="row">
+      <a class="btn primary" id="download" href="#" download="kuron-app.html">Download the app (one HTML file)</a>
+      <button class="btn" id="rebuild-done" type="button">Build it again with Gemini Nano</button>
+    </div>
+    <details><summary>The code Gemini Nano wrote</summary><pre id="code"></pre></details>
+  </section>
+
+  <section class="panel" id="p-error" hidden>
+    <h2>That didn't work</h2>
+    <p data-error="used">This GitHub account has already used its one design.</p>
+    <p data-error="budget">The trial's budget is used up for now. Please come back after 00:00 UTC.</p>
+    <p data-error="closed">The trial is not open right now.</p>
+    <p data-error="signin">Your sign-in has expired. <a href="#" data-signin>Sign in with GitHub</a> again.</p>
+    <p data-error="idea">The idea must be 1 to 400 characters of plain text.</p>
+    <p data-error="upstream">Sonnet could not be reached just now. Your design was not used, so you can try again.</p>
+    <p data-error="refused">Sonnet declined to design this idea. This used your design.</p>
+    <p data-error="too-long">The design came out too long and was cut off. This used your design.</p>
+    <p data-error="stopped empty bad-json bad-design">The design came back in a form this page can't use. This used your design.</p>
+    <p data-error="connection">The connection dropped before the design arrived. If your design was already used, it can't be repeated, sorry.</p>
+    <p data-error="nano">Gemini Nano stopped with an error.</p>
+    <p data-error="denied">GitHub sign-in was cancelled.</p>
+    <p data-error="state">The sign-in took too long or came from another tab. Please start again.</p>
+    <p data-error="github">GitHub sign-in did not work. Please start again.</p>
+    <p data-error="new-account">This trial is open to GitHub accounts older than 30 days.</p>
+    <p data-error="not-configured">This trial is not set up yet.</p>
+    <p data-error="server">The trial's server could not be reached.</p>
+    <p data-error="other">Something went wrong.</p>
+    <p class="small muted" id="error-detail" hidden></p>
+    <div class="row">
+      <button class="btn primary" id="retry" type="button" hidden>Try again</button>
+      <a class="btn" id="again" href="./">Start again</a>
+    </div>
+  </section>
+
+</main>
+
+<section class="about">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><b>Sonnet 5.5 designs once.</b> From your idea it writes the page (HTML and CSS, no code) and 3 to 7 tickets. Each ticket names one small function, says exactly what it does, and comes with checks.</li>
+    <li><b>Gemini Nano writes the code on your computer.</b> For each ticket, Nano writes the function. The checks run in a sealed frame on the page; a function that fails gets the failure back and another try.</li>
+    <li><b>Only checked code is kept.</b> The functions that passed are joined into one HTML file you can use here or download.</li>
+  </ol>
+  <p class="muted">This is the shape of <a href="https://github.com/Ag3497120/kuron">kuron</a>: an expensive model designs and decides what correct means; a small local model does the writing, and the checks decide what stays.</p>
+</section>
+
+<section class="about">
+  <h2>What is sent and kept</h2>
+  <p class="muted">This page is served by GitHub Pages. Your idea goes once to the kuron live server, which sends it to Anthropic's API to make the design, using the kuron project's key. The server keeps only your GitHub user id, when you used your design, whether it worked, and its token count and cost, so that each account gets one design and the budget holds. It does not keep your idea or the design. Your browser keeps your sign-in for a day and a copy of the design, so you can build it again. GitHub sign-in asks for no permissions.</p>
+</section>
+
+<footer>
+  kuron is MIT-licensed · <a href="https://github.com/Ag3497120/kuron">github.com/Ag3497120/kuron</a> · <a href="https://kuron.pages.dev/">kuron page</a>
+</footer>
+
+</div>
+<script type="module">
+import { startApp } from "./app.js";
+startApp();
+</script>
+</body>
+</html>

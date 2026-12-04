@@ -8,7 +8,6 @@ Claude plays the idea on a stage, so you can use it and change it in words befor
 
 [![GitHub stars](https://img.shields.io/github/stars/Ag3497120/kuron?style=for-the-badge)](https://github.com/Ag3497120/kuron/stargazers)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
-[![Try it in your browser](https://img.shields.io/badge/try_it-in_your_browser-6750a4?style=for-the-badge)](https://claude.ai/artifact/UMMbf2FcV3ULi6d5WaW1yp)
 
 **English** · [日本語](README.ja.md) · [中文](README.zh.md)
 
@@ -16,9 +15,9 @@ Claude plays the idea on a stage, so you can use it and change it in words befor
 
 *Six ideas pasted at once, each running as a whole system on the stage. ▶ [Watch the 2-minute video](https://kuron.pages.dev/demo-en.mp4) · [A recorded run with every tool call](https://kuron.pages.dev/#replay)*
 
-### [▶ Open the stage in your browser](https://claude.ai/artifact/UMMbf2FcV3ULi6d5WaW1yp)
+### [▶ Run kuron for Mac](#kuron-for-mac)
 
-No install; it runs on your own claude.ai account. Building with a local model needs the Mac version below.
+Free and open source. The designer is your own Claude Code; a local model on Ollama writes the code.
 
 </div>
 
@@ -193,7 +192,7 @@ wrongly, you tell it how it should behave. See [docs/DESIGN.md](docs/DESIGN.md).
 ## Share an idea
 
 kuron needs more ideas to be tested on, especially ones that break it. Add yours as `examples/<name>.kuron` in a pull
-request, or open an issue with what worked and what broke (the browser version's **Feedback** button does that for you).
+request, or open an issue with what worked and what broke.
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License

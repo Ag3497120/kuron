@@ -31,7 +31,17 @@ node bin/kuron.js delegate allow /path/to/repo unit "node --test" --timeout 120
 node bin/kuron.js delegate allow /path/to/repo build "swift build" --timeout 600
 ```
 
-設定はリポジトリの `.kuron/checks.json` に書かれます。実行中は `.kuron/delegate.lock` で同じリポジトリのジョブを 1 つずつにし、作られた順に走らせます。後の票が前の票のコードを使うときも、順番が入れ替わりません。
+設定はリポジトリの `.kuron/checks.json` に書かれます。実行中のジョブは 1 つずつ `.kuron/delegate-locks/<id>.json` に鍵を置き、同じリポジトリのジョブを 1 つずつ、作られた順に走らせます。後の票が前の票のコードを使うときも、順番が入れ替わりません。消えたプロセスが残した鍵は、次のジョブが見つけたときに消します。（2026-12-04 から。それまでは 1 つの `.kuron/delegate.lock` でした。）
+
+### 同時に走らせる（`parallel: true`）
+
+まだ終わっていない票に頼らず、自分だけのファイルを書く票は、`parallel: true` を付けると同時に走ります。同じ印の付いた票のうち、ファイルが重ならないものとは並んで走り、順番も、前の票の `needs-cloud` も待ちません。印のない票が走っているあいだは待ち、印のない票も、印の付いた票が走っているあいだは待ちます。ファイルが重なる 2 枚は同時には走りません（後の票は、前の票が書いたファイルを見て止まります。同じファイルの続きは、前の票が通ってから作ります）。
+
+### 実装役を Claude にする（`model: "claude-haiku-5-5"` など）
+
+`model` が `claude-` で始まる票は、ローカルモデルの代わりに、この Mac の Claude Code（本人のログイン）で `claude -p` を 1 回ずつ呼んで書かせます。道具はなしで、渡すものはローカルモデルと同じです（作業票の JSON、決まりごと `protocol`、返事の形）。`--effort` は既定で `medium`（`KURON_DELEGATE_EFFORT` で変えられる）、1 回の待ち時間は `KURON_DELEGATE_CALL_MS`（既定 15 分）。1 つのプロセスから同時に呼ぶ `claude` は 10 本までで、`KURON_CLAUDE_PARALLEL` で変えられます。返事 1 回ごとの費用（`total_cost_usd`）を票に足し、状態の `local.cost`（ドル）に出します。ローカルモデルの票は 0 です。
+
+2026-12-04 の試し走りでは、Haiku 5.5 の票 3 枚（足し算・URL 用の slug・範囲への収め）を `parallel: true` で同時に走らせました。3 枚とも同じ瞬間に書き始め、1 回目で通り、合わせて 7 秒、費用は 1 枚 $0.0009〜$0.0038 でした。記録は `~/.kuron/experiments/2026-12-04-haiku/smoke/`。
 
 前の票が設計役の答えを待っている（`needs-cloud`）あいだは、その票が `needs-cloud` になる前に作られた後の票も待ちます。前の票が直されて通るか、`delegate_stop` で止められると、後の票が走ります。`needs-cloud` になったあとで作られた票は待ちません（設計役は失敗を知っていて、その票を置いて新しい票を出すことがあるため）。`needs-cloud` になった時刻は、票の `gap.at` に残ります。（2026-12-02 夜から。それまでは、前の票が `needs-cloud` になると後の票がすぐ走り、使うはずのファイルがないまま落ちていました。また `delegate_stop` は `needs-cloud` の票に効かず、止めたつもりの票が残っていました。記録は `~/.kuron/experiments/2026-12-02-job-order/`。）
 
@@ -62,7 +72,7 @@ Claude Code から使うには、Kuron の MCP サーバーをそのリポジト
 | `delegate_checks` | そのリポジトリで許された確かめ方 |
 | `delegate_start` | 実装を頼む（すぐにジョブの番号が返る）。使う部品（`parts`）と設計役のテスト（`tests`）も渡せる |
 | `delegate_wait` | 終わるまで（最大 600 秒）待って要約を返す |
-| `delegate_update` | 仕様を変える。動いている作業は止まって新しい版で始め直す。`needs-cloud` への答えにも使う。直しでファイルやテストを足せる（足した時点の中身を戻し用に取る）。直しは 3 回まで（4 版目が最後）で、それ以上は断るので、票を止めて人に何が落ちるかを伝える |
+| `delegate_update` | 仕様を変える。動いている作業は止まって新しい版で始め直す。`needs-cloud` への答えにも使う。直しでファイルやテストを足せる（足した時点の中身を戻し用に取る）。読むだけのファイル（context）を渡さない直しは、前の context をそのまま使う（2026-12-04 までは、直すと context が `[object Object]` に化け、ローカルモデルに届かなかった）。直しは 3 回まで（4 版目が最後）で、それ以上は断るので、票を止めて人に何が落ちるかを伝える |
 | `delegate_diff` / `delegate_undo` / `delegate_stop` | 変更を見る / 合格した変更を戻す / 止める（`needs-cloud` の票も止まる） |
 
 コマンドでも同じことができます（`node bin/kuron.js delegate --help`）。ジョブの記録は `~/.kuron/delegate/jobs/<番号>/`（作業票、出来事の記録、元のファイル）にあります。

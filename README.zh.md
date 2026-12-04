@@ -8,7 +8,6 @@ Kuron 只保留通过你所允许的检查的修改。
 
 [![GitHub stars](https://img.shields.io/github/stars/Ag3497120/kuron?style=for-the-badge)](https://github.com/Ag3497120/kuron/stargazers)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
-[![在浏览器中试用](https://img.shields.io/badge/%E5%9C%A8%E6%B5%8F%E8%A7%88%E5%99%A8%E4%B8%AD-%E8%AF%95%E7%94%A8-6750a4?style=for-the-badge)](https://claude.ai/artifact/UMMbf2FcV3ULi6d5WaW1yp)
 
 [English](README.md) · [日本語](README.ja.md) · **中文**
 
@@ -16,9 +15,9 @@ Kuron 只保留通过你所允许的检查的修改。
 
 *同时粘贴六个想法，每一个都在舞台上作为完整系统运行。▶ [观看 2 分钟视频](https://kuron.pages.dev/demo-en.mp4)*
 
-### [▶ 在浏览器中打开舞台](https://claude.ai/artifact/UMMbf2FcV3ULi6d5WaW1yp)
+### [▶ 使用 kuron for Mac](#kuron-for-mac)
 
-无需安装，使用你自己的 claude.ai 账号运行。要让本地模型把它做出来，请使用下面的 Mac 版。
+免费开源。设计者是你自己的 Claude Code，代码由 Ollama 上的本地模型编写。
 
 </div>
 
@@ -160,7 +159,7 @@ API 密钥，或 Ollama。
 ## 分享想法
 
 kuron 还需要更多想法来测试，尤其是能让它出错的想法。欢迎把你的想法作为 `examples/<名字>.kuron` 提交 Pull Request，或在 Issue 中写下哪些好用、
-哪些出了问题（浏览器版的"反馈"按钮也可以）。详见 [CONTRIBUTING.md](CONTRIBUTING.md)（英文）。
+哪些出了问题。详见 [CONTRIBUTING.md](CONTRIBUTING.md)（英文）。
 
 ## 许可证
 

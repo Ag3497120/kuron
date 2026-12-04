@@ -8,7 +8,7 @@ range of ideas it has been tested on, and there are never enough.
 1. Fork the repository.
 2. Write your idea in plain words as `examples/<short-name>.kuron` — one line is enough, a page is fine
    ([docs/IDEAS.md](docs/IDEAS.md)). Any language works.
-3. Try it: `node bin/kuron.js dev examples`, or paste it into the [browser version](https://claude.ai/artifact/UMMbf2FcV3ULi6d5WaW1yp).
+3. Try it: `node bin/kuron.js dev examples`.
 4. Open a pull request. In the description, say what worked and what broke (which button, what Claude replied, what you
    expected). Ideas that break kuron are especially welcome.
 
@@ -17,8 +17,7 @@ roles or devices share one situation, or where the technology does not exist yet
 
 ## Report a result or a problem
 
-Open an issue with the **Idea or result** or **Problem** template. The browser version has a Feedback button that opens
-the same forms and can copy your idea and the last runs for you.
+Open an issue with the **Idea or result** or **Problem** template.
 
 ## Change the code
 

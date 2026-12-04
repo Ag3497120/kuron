@@ -1,0 +1,5 @@
+# For a local run with  npx wrangler dev  (in kuron/live/): copy this file to .dev.vars and fill it in.
+# .dev.vars is ignored by git and must never be committed.
+ANTHROPIC_API_KEY=
+GITHUB_CLIENT_SECRET=
+SESSION_SECRET=

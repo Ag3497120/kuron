@@ -8,7 +8,6 @@ Claude がアイデアを舞台で演じるので、コードができる前か�
 
 [![GitHub stars](https://img.shields.io/github/stars/Ag3497120/kuron?style=for-the-badge)](https://github.com/Ag3497120/kuron/stargazers)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
-[![ブラウザで試す](https://img.shields.io/badge/%E3%83%96%E3%83%A9%E3%82%A6%E3%82%B6%E3%81%A7-%E8%A9%A6%E3%81%99-6750a4?style=for-the-badge)](https://claude.ai/artifact/UMMbf2FcV3ULi6d5WaW1yp)
 
 [English](README.md) · **日本語** · [中文](README.zh.md)
 
@@ -16,9 +15,9 @@ Claude がアイデアを舞台で演じるので、コードができる前か�
 
 *受付ボタンを押すと、AI がシステムとして処理し、ほかの画面にも反映されます（舞台）。▶ [48秒の動画を見る](https://kuron.pages.dev/demo-ja.mp4)*
 
-### [▶ ブラウザで舞台を開く](https://claude.ai/artifact/UMMbf2FcV3ULi6d5WaW1yp)
+### [▶ kuron for Mac を使う](#kuron-for-mac)
 
-インストール不要。あなたの claude.ai のアカウントで動きます。ローカルモデルで作るところまでは、下の Mac 版を使います。
+無料のオープンソースです。設計役はあなたの Claude Code、コードを書くのは Ollama のローカルモデルです。
 
 </div>
 
@@ -194,8 +193,8 @@ UI デザイン、即座の反応が要るもの、大量で厳密なデータ�
 ## アイデアを共有してください
 
 kuron は、試すアイデアがまだ足りていません。特に kuron が壊れるようなアイデアは大歓迎です。`examples/<名前>.kuron` として
-プルリクエストを送るか、うまくいった点・壊れた点を Issue に書いてください（ブラウザ版の「フィードバック」ボタンからも
-送れます）。詳しくは [CONTRIBUTING.md](CONTRIBUTING.md)（英語）を見てください。
+プルリクエストを送るか、うまくいった点・壊れた点を Issue に書いてください。
+詳しくは [CONTRIBUTING.md](CONTRIBUTING.md)（英語）を見てください。
 
 ## ライセンス
 

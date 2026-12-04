@@ -13,3 +13,7 @@ site/demo-*.gif
 site/demo-*.mp4
 
 /dist/
+
+# kuron live (the Cloudflare Worker in live/): local secrets and wrangler state
+.dev.vars
+.wrangler/

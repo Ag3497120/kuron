@@ -1,0 +1,42 @@
+# The Cloudflare Worker of the kuron live trial: GitHub sign-in, one design per account, the budget ledger and the one
+# Sonnet 5.5 call. The page itself is on GitHub Pages (live/page/, published by .github/workflows/live-pages.yml).
+# Deploy from this folder (kuron/live/):  npx wrangler deploy
+# Secrets never go in this file. Set each once with  npx wrangler secret put NAME  (run in this folder):
+#   ANTHROPIC_API_KEY      a key from an Anthropic workspace of its own, with a spend limit set in the Console
+#   GITHUB_CLIENT_SECRET   the client secret of the GitHub OAuth app
+#   SESSION_SECRET         32 or more random characters (signs the sign-in token)
+# Step by step: docs/LIVE.ja.md
+name = "kuron-live"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[vars]
+# The page on GitHub Pages: its origin (the only site whose browser requests are answered) and its address
+# (where the sign-in returns).
+LIVE_ORIGIN = "https://ag3497120.github.io"
+LIVE_PAGE_URL = "https://ag3497120.github.io/kuron/live/"
+# The trial window (UTC). Outside it, nothing calls the model.
+LIVE_START = "2026-12-05T00:00:00Z"
+LIVE_END = "2026-12-19T00:00:00Z"
+# Budget caps in US dollars, counted in this Worker's own ledger (D1). The Anthropic workspace limit is the hard stop.
+LIVE_DAILY_USD = "15"
+LIVE_BUDGET_USD = "200"
+# GitHub accounts younger than this many days are turned away (makes throwaway accounts less useful).
+LIVE_MIN_ACCOUNT_DAYS = "30"
+LIVE_MODEL = "claude-sonnet-5-5"
+LIVE_EFFORT = "medium"
+LIVE_MAX_TOKENS = "12000"
+# Server-side refusal fallbacks stay off: a refused idea would be run again on another model at that model's prices
+# (up to 2.5 times Sonnet's), which the ledger above cannot price. Remove this line to turn them on.
+LIVE_FALLBACKS = "off"
+# The Client ID of the GitHub OAuth app (public; the secret is set with wrangler, above).
+GITHUB_CLIENT_ID = ""
+
+# One run per GitHub account and the budget ledger. Create it with  npx wrangler d1 create kuron-live ,
+# put the id it prints below, then  npx wrangler d1 execute kuron-live --remote --file schema.sql
+[[d1_databases]]
+binding = "DB"
+database_name = "kuron-live"
+database_id = "REPLACE-WITH-THE-ID-FROM-wrangler-d1-create"
