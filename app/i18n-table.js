@@ -519,3 +519,37 @@ window.KuronI18nTable.patterns.push(
   ["^アイデア: (.+)（手を加えた人: (.+)）$", "Idea: $1 (changed by $2)"],
   ["^この舞台のもとのアイデア: (.+)（消せません。あなたの名前は、手を加えた人として加わります）$", "This stage's original idea: $1 (it cannot be removed; your name is added as someone who changed it)"],
 );
+// 2026-12-05 night: what the try site's host in the browser says (pages/try/host.js)
+Object.assign(window.KuronI18nTable.exact, {
+  "サインインしてください": "Please sign in",
+  "試せる期間の外です": "The trial period is not open now",
+  "このサイト全体の今日の上限に達しました。明日またお試しください": "The whole site has reached today's limit. Please come back tomorrow",
+  "今日あなたが使える分を使い切りました。明日またお試しください": "You have used today's share. Please come back tomorrow",
+  "この内容には答えられません（安全のための判定）": "This cannot be answered (a safety check)",
+  "一度に送る内容が大きすぎます": "Too much to send at once",
+  "送り方が正しくありません": "The request was not in the right shape",
+  "試すサイトのサーバーがまだ用意されていません（準備中）": "The try site's server is not set up yet (coming soon)",
+  "サインインし直してください": "Please sign in again",
+  "このブラウザの保存領域がいっぱいです。古い会話を消してください": "This browser's storage is full. Delete some old conversations",
+  "会話がありません": "There is no conversation",
+  "ウェブ版では実装に進めません。舞台を「共有」で kuron 形式に書き出し、kuron for Mac で開くと続けられます": "The web version does not implement. Write the stage as a kuron file with Share and open it in kuron for Mac to go on",
+  "ウェブ版では部品カタログは使えません（kuron for Mac の機能です）": "The parts catalog is not in the web version (it is in kuron for Mac)",
+  "ウェブ版では部品の計算はできません": "Parts are not computed in the web version",
+  "ウェブ版では、ファイルを落とすか、アドレスを貼って開きます": "In the web version, drop a file or paste an address to open it",
+  "https のアドレスを入れてください": "Enter an https address",
+  "kuron のウェブ版（Claude Haiku 5.5）": "kuron on the web (Claude Haiku 5.5)",
+  "サインインしていません": "Not signed in",
+  "設計役も、舞台のボタンを演じる役も Claude Haiku 5.5 です。使える量には、1 人あたりとサイト全体の 1 日の上限があります。会話と舞台は、このブラウザにだけ残ります。": "Both the designer and the model that plays the stage's buttons are Claude Haiku 5.5. There are daily limits per person and for the whole site. Your conversations and stages stay in this browser only.",
+  "上の案内からサインインしてください。": "Sign in from the panel above.",
+  "このブラウザ": "This browser",
+});
+window.KuronI18nTable.patterns.push(
+  ["^サーバーが (\\d+) を返しました$", "The server answered $1"],
+  ["^そのアドレスは (\\d+) を返しました$", "That address answered $1"],
+  ["^サインイン中（(.+)）$", "Signed in ($1)"],
+  ["^フォルダは kuron for Mac の機能です（ウェブ版にはありません）$", "Folders are in kuron for Mac (not in the web version)"],
+  ["^実装は kuron for Mac の機能です（ウェブ版にはありません）$", "Implementing is in kuron for Mac (not in the web version)"],
+  ["^画面の録画は kuron for Mac の機能です（ウェブ版にはありません）$", "The screen recorder is in kuron for Mac (not in the web version)"],
+  ["^部品カタログは kuron for Mac の機能です（ウェブ版にはありません）$", "The parts catalog is in kuron for Mac (not in the web version)"],
+  ["^書き出しました: ダウンロード: (.+)$", "Written: downloaded $1"],
+);

@@ -53,6 +53,10 @@ want.push(
   { name: "web_search", roles: ["web"], description: "Search the web. Returns up to count (default 6, at most 10) results: title, address and a sentence or two from each. Read a page with web_fetch.", input: { type: "object", properties: { query: { type: "string" }, count: { type: "number" } }, required: ["query"] } },
   { name: "web_fetch", roles: ["web"], description: "Read one web page (http or https) as text, at most maxChars characters (default 12000, at most 40000). Pages on this computer or the local network are refused.", input: { type: "object", properties: { url: { type: "string" }, maxChars: { type: "number" } }, required: ["url"] } },
 );
+// 12-05 night: the Mac app's delegate_start can run a job alongside others (parallel), as kuron delegate can.
+const dst = want.find((h) => h.name === "delegate_start");
+dst.input.properties.parallel = { type: "boolean" };
+dst.description = dst.description.replace(" Returns the job id.", " parallel: true lets this job run alongside the others when it shares no file with them (a model that answers quickly, such as a Claude implementer, gains the most). Returns the job id.");
 assert.deepEqual(shape(HANDS), want);
 const ds = HANDS.find((h) => h.name === "delegate_start");
 assert.deepEqual(shapeProblems(ds.input, { goal: "g", spec: "s", files: [{ path: "a" }], check: "c", tests: [{ path: "t.js" }] }), ["input.tests[0].content is missing"]);

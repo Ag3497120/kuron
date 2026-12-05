@@ -20,7 +20,19 @@ Claude Haiku 5.5 です。
 - サインインの前に、サイトの説明と注意（18 歳以上、AI が答えること、Anthropic とは関係ないこと、人の情報を書かないこと、
   会話はブラウザにだけ残ること、上限）を見せ、同意してから GitHub に進みます。
 
-## 本人がすること（順番どおり）
+## 本人がすること（台本でまとめて）
+
+```bash
+bash ~/Downloads/simureal/kuron/live/deploy-try.sh
+```
+
+台本が順に進めます。止まって聞くのは、GitHub の OAuth アプリの Client ID と Client secret、Anthropic の鍵だけです（鍵と秘密の値は画面に出ず、Cloudflare にだけ入ります）。鍵だけを入れ直すときは:
+
+```bash
+cd ~/Downloads/simureal/kuron/live && npx --yes wrangler@4 secret put ANTHROPIC_API_KEY
+```
+
+## 本人がすること（手で一つずつするなら）
 
 鍵はチャットに貼らず、ご自分の端末で入れてください。
 

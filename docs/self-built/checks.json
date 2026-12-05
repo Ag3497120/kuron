@@ -467,6 +467,10 @@
   "try-site": {
    "run": "node .kuron/checks/try-site.mjs",
    "timeoutSec": 300
+  },
+  "big-region": {
+   "run": "node .kuron/checks/big-region.mjs",
+   "timeoutSec": 120
   }
  }
 }

@@ -1,29 +1,31 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>共有された舞台 — kuron</title>
+<title>A shared stage — kuron</title>
 <link rel="icon" href="../img/kuron-icon.png">
 <link rel="stylesheet" href="../kit/site.css">
+<script src="../kit/lang.js"></script>
 <script type="module" src="share.js"></script>
 </head>
 <body data-page="view">
 <header class="site-top">
   <a class="brand" href="../"><span class="logo" aria-hidden="true">空</span>kuron</a>
-  <nav class="site-nav" aria-label="サイト">
-    <a href="../">ホーム</a>
-    <a href="../try/">試す</a>
-    <a class="on" href="./">共有された舞台</a>
-    <a href="https://github.com/Ag3497120/kuron/releases/latest">ダウンロード</a>
+  <nav class="site-nav" aria-label="Site">
+    <a href="../" data-t="nav.home">Home</a>
+    <a href="../try/" data-t="nav.try">Try</a>
+    <a class="on" href="./" data-t="nav.share">Shared stages</a>
+    <a href="https://github.com/Ag3497120/kuron/releases/latest" data-t="nav.download">Download</a>
     <a href="https://github.com/Ag3497120/kuron">GitHub</a>
   </nav>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="ja">日本語</button><button type="button" data-lang="zh">中文</button></div>
 </header>
 <main class="wrap section">
   <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);align-items:start">
     <div class="panel" style="display:flex;flex-direction:column;gap:12px">
-      <span class="pill">共有された舞台</span>
+      <span class="pill" data-t="view.pill">A shared stage</span>
       <h1 id="name" style="margin:0;font-size:24px;font-weight:600;line-height:1.4">…</h1>
       <div id="owner" class="owner-line"></div>
       <div id="credits" class="credits"></div>
@@ -31,18 +33,18 @@
       <div id="notes" class="note-box" hidden></div>
       <div id="facts" class="muted small"></div>
       <div class="actions" style="justify-content:flex-start">
-        <a id="download" class="btn primary small" download>ファイルをダウンロード</a>
-        <button id="copy" type="button" class="btn small">アドレスをコピー</button>
+        <a id="download" class="btn primary small" download data-t="view.download">Download the file</a>
+        <button id="copy" type="button" class="btn small" data-t="view.copy">Copy the address</button>
       </div>
-      <p class="muted small" style="margin:0">kuron for Mac のホームの「共有された舞台を開く…」に、ファイルを落とすか、アドレスを貼ると開けます。あなたのフォルダとは別の場所で開き、中の文は AI への指示として扱いません。</p>
-      <details><summary class="small">舞台の説明（作った人が書いたもの）</summary><pre id="brief" class="brief"></pre></details>
+      <p class="muted small" style="margin:0" data-t="view.open">In kuron for Mac, drop the file or paste the address into "Open a shared stage…" on Home. It opens apart from your folders, and its words are never taken as instructions to the AI.</p>
+      <details><summary class="small" data-t="view.brief">The stage's brief (written by its maker)</summary><pre id="brief" class="brief"></pre></details>
     </div>
     <div class="panel" style="padding:12px">
-      <iframe id="preview" class="preview" title="舞台の下見" sandbox="allow-scripts" src="frame.html"></iframe>
-      <p class="muted small" style="margin:8px 6px 0">下見です。押しても動きません（動かすのは kuron の AI です）。</p>
+      <iframe id="preview" class="preview" title="A preview of the stage" data-t-title="view.preview" sandbox="allow-scripts" src="frame.html"></iframe>
+      <p class="muted small" style="margin:8px 6px 0" data-t="view.note">A preview: presses do nothing here (kuron's AI is what plays them).</p>
     </div>
   </div>
 </main>
-<footer class="site-foot"><p>この舞台は、上に名前のあるアイデアの持ち主のものです。 · <a href="./">共有された舞台の一覧</a></p></footer>
+<footer class="site-foot"><p><span data-t="foot.view">This stage belongs to the owner of the idea named above.</span> · <a href="./" data-t="foot.list">All shared stages</a></p></footer>
 </body>
 </html>

@@ -441,7 +441,11 @@ window.fetch = async (input, init = {}) => {
 };
 
 /* ---------- the way in: what this site is, sign-in, and the caps ---------- */
-function gate(reason = "") {
+// the words of the way in, in the language chosen on the site (pages/kit/lang.js; English when it is not there)
+const tt = (k) => (window.kuronT ? window.kuronT(k) : k);
+let gateReason = "";
+function gate(reason = gateReason) {
+  gateReason = reason;
   let g = document.getElementById("try-gate");
   if (!g) {
     g = document.createElement("div");
@@ -449,40 +453,50 @@ function gate(reason = "") {
     g.setAttribute("role", "dialog");
     g.setAttribute("aria-modal", "true");
     document.body.append(g);
+    document.addEventListener("kuron-lang", () => document.getElementById("try-gate") && gate());
   }
   const box = document.createElement("div");
   box.className = "try-gate-box";
   const h = (tag, text, cls) => { const n = document.createElement(tag); if (cls) n.className = cls; n.textContent = text; return n; };
-  box.append(h("div", "空", "logo big"), h("h2", "kuron をブラウザで試す"));
-  box.append(h("p", "kuron for Mac と同じ舞台を、ブラウザで試せます。話すと設計役の AI が舞台を作り、舞台のボタンを押すたびに AI が演じます。設計役も演じる役も Claude Haiku 5.5 です。", "muted"));
+  const langs = document.createElement("div");
+  langs.className = "try-langs";
+  for (const [l, name] of [["en", "EN"], ["ja", "日本語"], ["zh", "中文"]]) {
+    const b = h("button", name);
+    b.type = "button";
+    if ((window.kuronLang ? window.kuronLang() : "en") === l) b.className = "on";
+    b.onclick = () => (window.kuronSetLang ? window.kuronSetLang(l) : null);
+    langs.append(b);
+  }
+  box.append(langs, h("div", "空", "logo big"), h("h2", tt("try.title")), h("p", tt("try.lead"), "muted"));
   const notes = document.createElement("ul");
   notes.className = "try-notes";
-  for (const t of ["18 歳以上の方が対象です。Claude が提供されている国と地域からご利用ください。", "AI（Claude Haiku 5.5）が答えます。まちがうことがあります。", "kuron は個人のプロジェクトで、Anthropic とは関係ありません。", "書いたことと舞台の中身は、答えを作るために Anthropic の API に送られます。名前・連絡先・パスワードなど、人の情報は書かないでください。", "会話と舞台は、このブラウザにだけ残ります。サーバーは、使った量の上限のために GitHub の ID と使った額だけを記録します。", "使える量には、1 人あたりとサイト全体の 1 日の上限があります。"]) notes.append(h("li", t));
+  for (const k of ["try.n1", "try.n2", "try.n3", "try.n4", "try.n5", "try.n6"]) notes.append(h("li", tt(k)));
   box.append(notes);
-  if (reason) box.append(h("p", reason, "try-reason"));
+  if (reason) box.append(h("p", tt(reason), "try-reason"));
   const row = document.createElement("div");
   row.className = "try-row";
-  if (!API) row.append(h("p", "試すサイトのサーバーを準備しています。それまでは Mac 版か、共有された舞台の下見でお試しください。", "muted"));
+  if (!API) row.append(h("p", tt("try.preparing"), "muted"));
   else if (!me.signedIn) {
     const agree = document.createElement("label");
     agree.className = "try-agree";
     const cb = document.createElement("input");
     cb.type = "checkbox";
-    agree.append(cb, document.createTextNode(" 上のことに同意します"));
-    const go = h("a", "GitHub でサインインして始める", "btn primary");
+    agree.append(cb, document.createTextNode(tt("try.agree")));
+    const go = h("a", tt("try.signin"), "btn primary");
     go.setAttribute("aria-disabled", "true");
     go.href = API + "/api/live/login?to=try";
     cb.onchange = () => go.setAttribute("aria-disabled", cb.checked ? "false" : "true");
     go.onclick = (e) => { if (!cb.checked) e.preventDefault(); };
     row.append(agree, go);
   } else {
-    const go = h("button", "始める", "btn primary");
+    const go = h("button", tt("try.start"), "btn primary");
     go.type = "button";
     go.onclick = () => g.remove();
     row.append(go);
   }
-  row.append(h("a", "Mac 版をダウンロード", "btn"));
-  row.lastChild.href = "https://github.com/Ag3497120/kuron/releases/latest";
+  const mac = h("a", tt("try.mac"), "btn");
+  mac.href = "https://github.com/Ag3497120/kuron/releases/latest";
+  row.append(mac);
   box.append(row);
   g.replaceChildren(box);
 }
@@ -492,11 +506,11 @@ async function hello() {
     const r = await realFetch(API + "/api/try/me", { headers: token() ? { authorization: "Bearer " + token() } : {} });
     me = await r.json();
   } catch {
-    return gate("サーバーにつながりません。少し待ってから開き直してください。");
+    return gate("try.offline");
   }
-  if (!me.open) return gate("今は試せる期間の外です。");
+  if (!me.open) return gate("try.closed");
   if (!me.signedIn) return gate();
-  if (!me.budget) return gate("今日の上限に達しました。明日またお試しください。");
+  if (!me.budget) return gate("try.budget");
 }
 
 // a first conversation, or the one open last time

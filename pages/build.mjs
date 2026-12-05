@@ -36,7 +36,8 @@ if (api && !/^https:\/\/[\w.-]+(:\d+)?$|^http:\/\/(127\.0\.0\.1|localhost):\d+$/
 const csp = `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'${api ? " " + api : ""}; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'`;
 let page = readFileSync(join(ROOT, "app", "index.html"), "utf8");
 page = page.replace('<html lang="ja">', '<html lang="ja" data-site="try">')
-  .replace("<title>kuron</title>", `<title>kuron を試す</title>\n<meta http-equiv="Content-Security-Policy" content="${csp}">\n<meta name="kuron-try-api" content="${api}">\n<link rel="icon" href="../img/kuron-icon.png">`)
+  .replace("<title>kuron</title>", `<title>Try kuron in your browser</title>\n<meta name="description" content="kuron for Mac's stage in your browser: describe an idea, the AI builds it and plays every press. Claude Haiku 5.5, free within daily limits.">\n<meta http-equiv="Content-Security-Policy" content="${csp}">\n<meta name="kuron-try-api" content="${api}">\n<link rel="icon" href="../img/kuron-icon.png">`)
+  .replace('<script src="app/i18n-table.js"></script>', '<script src="../kit/lang.js"></script>\n<script src="app/i18n-table.js"></script>')
   .replace('<script type="module" src="app/app.js"></script>', '<script type="module" src="host.js"></script>\n<script type="module" src="app/app.js"></script>');
 if (!page.includes('src="host.js"') || !page.includes('data-site="try"')) throw Error("app/index.html changed: the try site could not be made from it");
 writeFileSync(join(OUT, "try", "index.html"), page);

@@ -1,33 +1,36 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>共有された舞台 — kuron</title>
+<title>Shared stages — kuron</title>
+<meta name="description" content="Ideas shaped with kuron, shared as stages you can preview and open in kuron.">
 <link rel="icon" href="../img/kuron-icon.png">
 <link rel="stylesheet" href="../kit/site.css">
+<script src="../kit/lang.js"></script>
 <script type="module" src="share.js"></script>
 </head>
 <body data-page="gallery">
 <header class="site-top">
   <a class="brand" href="../"><span class="logo" aria-hidden="true">空</span>kuron</a>
-  <nav class="site-nav" aria-label="サイト">
-    <a href="../">ホーム</a>
-    <a href="../try/">試す</a>
-    <a class="on" href="./">共有された舞台</a>
-    <a href="https://github.com/Ag3497120/kuron/releases/latest">ダウンロード</a>
+  <nav class="site-nav" aria-label="Site">
+    <a href="../" data-t="nav.home">Home</a>
+    <a href="../try/" data-t="nav.try">Try</a>
+    <a class="on" href="./" data-t="nav.share">Shared stages</a>
+    <a href="https://github.com/Ag3497120/kuron/releases/latest" data-t="nav.download">Download</a>
     <a href="https://github.com/Ag3497120/kuron">GitHub</a>
   </nav>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="ja">日本語</button><button type="button" data-lang="zh">中文</button></div>
 </header>
 <main class="wrap">
   <section class="hero" style="padding-bottom:28px">
-    <h1>共有された舞台</h1>
-    <p>kuron で形にされたアイデアです。開くと、kuron と同じ部品で下見できます。kuron for Mac で開くと、押すたびに AI が演じます。カードの名前は、そのアイデアの持ち主です。</p>
-    <div class="actions"><a class="btn primary" href="submit.html">舞台を共有するには</a></div>
+    <h1 data-t="share.title">Shared stages</h1>
+    <p data-t="share.lead">Ideas shaped with kuron. Open one to preview it with the same parts kuron draws with; open it in kuron for Mac and the AI plays every press. The name on a card is the idea's owner.</p>
+    <div class="actions"><a class="btn primary" href="submit.html" data-t="share.how">How to share a stage</a></div>
   </section>
-  <div id="stages" class="grid" aria-live="polite"><p class="muted">読み込んでいます…</p></div>
+  <div id="stages" class="grid" aria-live="polite"><p class="muted" data-t="share.loading">Loading…</p></div>
 </main>
-<footer class="site-foot"><p>共有された舞台は、それぞれのアイデアの持ち主のものです。 · <a href="https://github.com/Ag3497120/kuron">GitHub</a></p></footer>
+<footer class="site-foot"><p><span data-t="foot.share">Each shared stage belongs to the owner of its idea.</span> · <a href="https://github.com/Ag3497120/kuron">GitHub</a></p></footer>
 </body>
 </html>

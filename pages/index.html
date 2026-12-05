@@ -1,83 +1,89 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>kuron — 机上の空論を、まず舞台に</title>
-<meta name="description" content="kuron は、思いついたことを AI が演じる舞台にして、触って確かめ、そのまま実装まで運ぶアプリです。">
+<title>kuron — try your idea as a working system first</title>
+<meta name="description" content="kuron turns an idea into a stage the AI plays: use it by hand, change it by touching it, then build it. Free and open source.">
+<meta property="og:title" content="kuron — try your idea as a working system first">
+<meta property="og:description" content="Describe an idea; the AI sets it up as a working system you can use by hand, and plays every press. Change it by touching it, then build it.">
+<meta property="og:image" content="https://ag3497120.github.io/kuron/img/stage.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/kuron-icon.png">
 <link rel="stylesheet" href="kit/site.css">
+<script src="kit/lang.js"></script>
 </head>
 <body>
 <header class="site-top">
   <a class="brand" href="./"><span class="logo" aria-hidden="true">空</span>kuron</a>
-  <nav class="site-nav" aria-label="サイト">
-    <a class="on" href="./">ホーム</a>
-    <a href="try/">試す</a>
-    <a href="share/">共有された舞台</a>
-    <a href="https://github.com/Ag3497120/kuron/releases/latest">ダウンロード</a>
+  <nav class="site-nav" aria-label="Site">
+    <a class="on" href="./" data-t="nav.home">Home</a>
+    <a href="try/" data-t="nav.try">Try</a>
+    <a href="share/" data-t="nav.share">Shared stages</a>
+    <a href="https://github.com/Ag3497120/kuron/releases/latest" data-t="nav.download">Download</a>
     <a href="https://github.com/Ag3497120/kuron">GitHub</a>
   </nav>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="ja">日本語</button><button type="button" data-lang="zh">中文</button></div>
 </header>
 
 <main>
   <section class="hero wrap">
-    <img src="img/kuron-icon.png" alt="kuron のアイコン" width="112" height="112">
-    <h1>机上の空論を、まず舞台に。</h1>
-    <p>kuron は、思いついたことを AI が演じる「舞台」にして、触って確かめ、そのまま実装まで運ぶアプリです。ボタンを押すたびに AI が判断して画面が動くので、コードを書く前に、使い心地を確かめられます。</p>
+    <img src="img/kuron-icon.png" alt="kuron" width="112" height="112">
+    <h1 data-t="top.title">Try your idea as a working system first.</h1>
+    <p data-t="top.lead">kuron turns what you think of into a stage the AI plays: you use it by hand, check it, and carry it all the way to the code. Every press is judged by the AI and the screen changes, so you feel how it works before any code is written.</p>
     <div class="actions">
-      <a class="btn primary" href="https://github.com/Ag3497120/kuron/releases/latest">Mac 版をダウンロード</a>
-      <a class="btn" href="try/">ブラウザで試す</a>
-      <a class="btn" href="share/">共有された舞台を見る</a>
+      <a class="btn primary" href="https://github.com/Ag3497120/kuron/releases/latest" data-t="top.download">Download for Mac</a>
+      <a class="btn" href="try/" data-t="top.try">Try it in your browser</a>
+      <a class="btn" href="share/" data-t="top.shared">See shared stages</a>
     </div>
-    <p class="small">Mac 版は署名と Apple の公証つきです。Node.js 20 以上と、Claude Code（Pro・Max・Team のサブスク）か Ollama が要ります。</p>
+    <p class="small" data-t="top.needs">The Mac app is signed and notarized by Apple. It needs Node.js 20+ and Claude Code (a Pro, Max or Team plan) or Ollama.</p>
   </section>
 
   <section class="section">
     <div class="wrap">
-      <h2>話すと、舞台ができる</h2>
-      <p class="lead">左で要望を話すと、設計役の AI が真ん中の舞台に画面を作ります。舞台のボタンを押すと、演じる AI がそのたびに判断して画面を動かします。決まった画面の絵ではなく、触れる試作です。</p>
-      <figure class="shot panel"><img src="img/stage.png" alt="会話と舞台が並んだ kuron for Mac の画面" loading="lazy"><figcaption><b>会話と舞台</b>要望を書くと設計役が舞台を作り、押すと演じる AI が動かします。</figcaption></figure>
+      <h2 data-t="top.s1.h">Talk, and a stage appears</h2>
+      <p class="lead" data-t="top.s1.p">Say what you want on the left; the designer AI builds the screens on the stage in the middle. Each button you press there is judged by the AI playing the system, and the screen changes. It is not a picture of screens: it is a prototype you can use.</p>
+      <figure class="shot panel"><img src="img/stage.png" alt="kuron for Mac: the conversation and the stage" loading="lazy"><figcaption data-t="top.s1.cap"><b>The conversation and the stage</b>Write a request and the designer builds the stage; press and the AI plays it.</figcaption></figure>
     </div>
   </section>
 
   <section class="section">
     <div class="wrap">
-      <h2>触って直す</h2>
-      <p class="lead">「編集」を押すと、舞台そのものが直す場所になります。動かす・広げる・文字を直す・印を付けて頼む。直したことは、送るボタンを押したときだけ設計役に届きます。</p>
+      <h2 data-t="top.s2.h">Change it by touching it</h2>
+      <p class="lead" data-t="top.s2.p">Press Edit and the stage itself becomes the place to change it: move, resize, retype, or mark something and ask. What you change by hand reaches the designer only when you press to send it.</p>
       <div class="grid">
-        <figure class="shot panel"><img src="img/edit.gif" alt="編集モードで要素を選び、引っ張って広げる様子" loading="lazy"><figcaption><b>編集モード</b>要素を選んで動かし、角を引っ張って広げます。</figcaption></figure>
-        <figure class="shot panel"><img src="img/microscope.gif" alt="顕微鏡で画面の重なりを立体の断面にして回す様子" loading="lazy"><figcaption><b>顕微鏡</b>画面の重なりを立体の断面にして、角度を変えて見られます。</figcaption></figure>
-        <figure class="shot panel"><img src="img/devices.png" alt="iPhone やパソコンの実際の大きさで並べた舞台" loading="lazy"><figcaption><b>実機の大きさ</b>iPhone・Android・パソコンのブラウザなど、本物の画面の大きさで見られます。</figcaption></figure>
+        <figure class="shot panel"><img src="img/edit.gif" alt="Edit mode: an element chosen and pulled wider" loading="lazy"><figcaption data-t="top.s2.c1"><b>Edit mode</b>Choose an element, move it, pull its corner to make it wider.</figcaption></figure>
+        <figure class="shot panel"><img src="img/microscope.gif" alt="The microscope: the screen's layers in 3D" loading="lazy"><figcaption data-t="top.s2.c2"><b>The microscope</b>See how the screen's layers overlap as a 3D section, from any angle.</figcaption></figure>
+        <figure class="shot panel"><img src="img/devices.png" alt="Devices at their real sizes on the stage" loading="lazy"><figcaption data-t="top.s2.c3"><b>Real device sizes</b>iPhone, Android, laptops in Chrome or Edge, drawn at their real screen sizes.</figcaption></figure>
       </div>
     </div>
   </section>
 
   <section class="section">
     <div class="wrap">
-      <h2>形にしたものは、ホームに並ぶ</h2>
-      <p class="lead">ホーム「机上の空論」に、舞台にしたアイデアと実装まで進めたものが並びます。カードにマウスを乗せると、書き出す・共有するボタンが出ます。</p>
-      <figure class="shot panel"><img src="img/home.png" alt="ホーム「机上の空論」のカードの一覧" loading="lazy"><figcaption><b>ホーム</b>アイデアごとのカード。共有された舞台には、アイデアの持ち主の名前が付きます。</figcaption></figure>
+      <h2 data-t="top.s3.h">Everything you shaped, on Home</h2>
+      <p class="lead" data-t="top.s3.p">Home lists the ideas you put on a stage and the ones you built. Hover a card for the buttons to write it to a file or share it.</p>
+      <figure class="shot panel"><img src="img/home.png" alt="Home: a card for each idea" loading="lazy"><figcaption data-t="top.s3.cap"><b>Home</b>A card for each idea. A shared stage carries the name of the idea's owner.</figcaption></figure>
     </div>
   </section>
 
   <section class="section">
     <div class="wrap">
-      <h2>舞台を共有する</h2>
-      <p class="lead">舞台は kuron 形式のファイル（.kuron.json）に書き出して、共有サイトに載せられます。誰のアイデアかはファイルに残り、手を加えて共有し直しても、もとの持ち主の名前は消えません。</p>
+      <h2 data-t="top.s4.h">Share a stage</h2>
+      <p class="lead" data-t="top.s4.p">A stage can be written as a kuron file (.kuron.json) and put on the sharing site. Whose idea it is stays in the file: change it and share it again, and the original owner's name is never removed.</p>
       <div class="grid">
-        <div class="panel"><b>開くときは、別の場所で</b><p class="muted small">他の人の舞台は、あなたのフォルダとは別の場所で開きます。中の文や画面は AI への指示として扱わず、ファイルを読む・実装する・ウェブで調べることもしません。</p></div>
-        <div class="panel"><b>ページの中のスクリプトは動かない</b><p class="muted small">舞台のページは、スクリプトや外への読み込みを取り除いてから描き、さらにページ全体で kuron 自身のスクリプト以外を動かさない設定にしています。</p></div>
-        <div class="panel"><b>古い舞台も開ける</b><p class="muted small">前の版の kuron で作った舞台も、新しい版で作った舞台も、読める部分を壊さずに開きます。</p></div>
+        <div class="panel" data-t="top.s4.b1"><b>Opened apart</b><p class="muted small">Someone else's stage opens apart from your folders. Its words and screens are never taken as instructions to the AI, and nothing reads files, implements or searches the web there.</p></div>
+        <div class="panel" data-t="top.s4.b2"><b>No script in a page runs</b><p class="muted small">A stage's pages are drawn with scripts and outside loads removed, and the whole page runs only kuron's own scripts.</p></div>
+        <div class="panel" data-t="top.s4.b3"><b>Older stages still open</b><p class="muted small">Stages made by an older or a newer kuron open without breaking what can be read.</p></div>
       </div>
-      <p class="actions" style="margin-top:22px"><a class="btn primary" href="share/">共有された舞台を見る</a><a class="btn" href="share/submit.html">舞台を共有するには</a></p>
+      <p class="actions" style="margin-top:22px"><a class="btn primary" href="share/" data-t="top.shared">See shared stages</a><a class="btn" href="share/submit.html" data-t="top.s4.how">How to share a stage</a></p>
     </div>
   </section>
 </main>
 
 <footer class="site-foot">
-  <p>kuron は MIT ライセンスの個人プロジェクトです。Anthropic やその他の会社とは関係ありません。 · <a href="https://github.com/Ag3497120/kuron">GitHub</a></p>
+  <p><span data-t="foot.top">kuron is a personal project under the MIT license, not affiliated with Anthropic or any other company.</span> · <a href="https://github.com/Ag3497120/kuron">GitHub</a></p>
 </footer>
 </body>
 </html>

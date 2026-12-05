@@ -67,6 +67,9 @@ execFileSync(process.execPath, [join(root, "pages/build.mjs"), site], { env: { .
 
 const c = await chrome({ size: "1500,1000" });
 try {
+  // 0. the site's language: Japanese chosen here (the checks below read Japanese; English and Chinese are checked last)
+  await c.open(ORIGIN + "/kuron/", 600);
+  await c.evaluate(`localStorage.setItem("kuron.site.lang", "ja"); localStorage.setItem("kuron.lang", "ja")`);
   // 1. no sign-in: what the site is, consent first, then GitHub (back to the try page)
   await c.open(ORIGIN + "/kuron/try/");
   await until(() => c.evaluate(`!!document.getElementById("try-gate")`), 10000, "the way in");
@@ -124,6 +127,23 @@ try {
   assert.equal(await c.evaluate(`document.getElementById("preview").getAttribute("sandbox")`), "allow-scripts", "the preview has no origin of its own");
   await c.open(ORIGIN + "/kuron/", 800);
   assert.ok(await c.evaluate(`!!document.querySelector('a[href="try/"]') && !!document.querySelector('a[href="share/"]')`), "the top page leads to both");
+
+  // 7. English and Chinese: the switch at the top changes the page's words and is remembered; the try page's way in follows
+  assert.equal(await c.evaluate(`document.querySelector("h1").textContent`), "机上の空論を、まず舞台に。");
+  await c.evaluate(`document.querySelector('[data-lang="en"]').click()`);
+  assert.equal(await c.evaluate(`document.querySelector("h1").textContent`), "Try your idea as a working system first.");
+  assert.equal(await c.evaluate(`document.documentElement.lang`), "en");
+  await c.evaluate(`document.querySelector('[data-lang="zh"]').click()`);
+  assert.equal(await c.evaluate(`document.querySelector("h1").textContent`), "先把空想放上舞台。");
+  assert.equal(await c.evaluate(`localStorage.getItem("kuron.site.lang") + "/" + localStorage.getItem("kuron.lang")`), "zh/en", "Chinese for the site, English for the app's own page");
+  await c.open(ORIGIN + "/kuron/share/", 1200);
+  assert.match(await until(() => c.evaluate(`document.querySelector("#stages .card")?.textContent`), 5000, "the cards in Chinese"), /想法：kuron（見本）/);
+  await c.evaluate(`localStorage.setItem("kuron.site.lang", "en"); localStorage.setItem("kuron.lang", "en"); localStorage.removeItem("kuron.try.token")`);
+  await c.open(ORIGIN + "/kuron/try/index.html?en=1", 1500);
+  await until(() => c.evaluate(`!!document.getElementById("try-gate")`), 10000, "the way in, in English");
+  const en = await c.evaluate(`document.getElementById("try-gate").textContent`);
+  for (const w of ["aged 18 or over", "not affiliated with Anthropic", "Sign in with GitHub to start"]) assert.ok(en.includes(w), "the way in in English says: " + w);
+  assert.equal(await c.evaluate(`document.getElementById("send").textContent.trim()`), "Send", "the app's own page in English");
   assert.deepEqual(c.errors.filter((x) => !/favicon|Failed to load resource/.test(x)), [], "no errors on the site");
   console.log("try-site: ok");
 } finally {

@@ -90,3 +90,9 @@ code { font-family: var(--mono); font-size: .92em; background: var(--glass-2); b
 
 /* whose idea it is stays readable on the night sky (after the rules it overrides) */
 @media (prefers-color-scheme: dark) { .card .owner, .owner-line { color: #93c5fd; } }
+
+/* the language switch at the top of every page */
+.lang { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--glass-2); border: 1px solid var(--line2); }
+.lang button { font: inherit; font-size: 12px; border: 0; background: transparent; color: var(--muted); padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+.lang button.on { background: var(--panel); color: var(--accent-ink); font-weight: 600; box-shadow: 0 2px 8px rgba(91, 63, 208, .12); }
+@media (max-width: 760px) { .site-top { flex-wrap: wrap; } .site-nav { margin-left: 0; order: 3; width: 100%; } }

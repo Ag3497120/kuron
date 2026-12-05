@@ -588,3 +588,7 @@ html[data-site="try"] #settings h3:has(+ #checks) { display: none; }
 .try-row .btn[aria-disabled="true"] { opacity: .5; pointer-events: none; }
 /* the microscope: dragging turns and moves the layers, and selects no text */
 .k3-noselect, .k3-noselect * { -webkit-user-select: none !important; user-select: none !important; }
+/* the try site's way in: its language switch */
+.try-langs { align-self: flex-end; display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line2); }
+.try-langs button { font: inherit; font-size: 12px; border: 0; background: transparent; color: var(--muted); padding: 3px 10px; border-radius: 999px; cursor: pointer; }
+.try-langs button.on { background: var(--panel); color: var(--accent-ink); font-weight: 600; }
