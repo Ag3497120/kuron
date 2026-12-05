@@ -27,7 +27,7 @@ try {
   await c.evaluate(`localStorage.setItem("kuron.lang", "en")`);
   await c.open(app.url, 2500);
   const got = await c.evaluate(`(() => { const $ = (id) => document.getElementById(id); return { lang: window.KuronI18n && window.KuronI18n.lang, send: $("send") && $("send").textContent.trim(), implement: $("implement") && $("implement").textContent.trim(), ask: $("ask") && $("ask").placeholder, select: $("lang-select") && $("lang-select").value }; })()`);
-  assert.deepEqual(got, { lang: "en", send: "Send", implement: "Implement this", ask: "Ask for something or a change (Enter to send, Shift+Enter for a new line)", select: "en" });
+  assert.deepEqual(got, { lang: "en", send: "Send", implement: "Implement", ask: "Ask for something or a change (Enter to send, Shift+Enter for a new line)", select: "en" });
   assert.deepEqual(c.errors, [], "no errors on the page");
   console.log("i18n-app: ok");
 } finally {

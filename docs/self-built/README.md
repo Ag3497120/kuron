@@ -23,3 +23,11 @@ were copied into the tree after every check had passed again there.
 Not everything in git came this way. The documents (this file included), the READMEs and the experiment harnesses were
 written by Claude directly, and most of the parts catalog was generated in bulk by the factory in
 [danger-zone/](../../danger-zone/README.md).
+
+2026-12-05: seven more jobs went through delegate with qwen4:35b-a3b, each passing on its first attempt (kuron for
+Mac's stage: presses on written pages, timers and one press at a time, drawing in place, the stage's look, the cover on
+page presses, the playing model's picker, the record of every press). The same day, other changes were written by
+Claude directly, not through delegate, because they were new modules whose tickets would have been as long as the code:
+edit mode (`web/edit.js`, `web/edit-scan.js`) and its microscope, the device list (`web/devices.js`), hand edits sent by
+a press, Implement in the top bar, the fast mode (`lib/app/fast.js`, `tools/d1/server.py`), the stale-host mark and the
+new look. The jobs of 2026-12-03 and 2026-12-04 are not in this record yet.

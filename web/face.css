@@ -120,3 +120,6 @@
 .kface .stg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 .kface .stg video[hidden]{display:none}
 .kface .stg-note{position:absolute;left:8px;bottom:6px;line-height:1.3;color:#fff}
+
+/* a model's real screen size (edit mode's device list): the screen as large as on the device, the device scaled to fit */
+.kface .w-sized{width:auto;max-width:100%}.kface .devfit{position:relative;width:100%}.kface .w-sized .devfit{width:auto}.kface .dev.sized{height:auto;width:max-content}.kface .dev.sized .sc{max-width:none}

@@ -85,6 +85,7 @@ function render() {
 
 /* ---------- top bar ---------- */
 function renderTop() {
+  $("stale").hidden = !S.stale;
   $("folder-name").textContent = S.folder ? S.folder.name : "フォルダを開く";
   $("folder-btn").title = S.folder ? S.folder.path : "";
   const sel = $("convs");
@@ -154,8 +155,25 @@ function messageNode(m) {
     const implement = /^IMPLEMENT\b/.test(m.text);
     const b = el("div", "msg user");
     if (implement) b.append(el("div", "msg-tag", "これで実装して"));
-    b.append(md(m.text.replace(/^IMPLEMENT\s*/, "").replace(/\n\n\[画面の様子[\s\S]*$/, "")));
+    b.append(md(m.text.replace(/^IMPLEMENT\s*/, "").replace(/\n\n\[kuron\] The person changed the stage by hand[\s\S]*$/, "").replace(/\n\n\[画面の様子[\s\S]*$/, "").replace(/\n\n\[舞台で印を付けたところ\][\s\S]*$/, "")));
     if (/\[画面の様子/.test(m.text)) b.append(el("div", "msg-note", "画面の様子（ローカルの説明）を添えました"));
+    const marks = /\[舞台で印を付けたところ\]\n([\s\S]*?)(\n\n|$)/.exec(m.text);
+    if (marks) b.append(el("div", "msg-note", "舞台で印を付けたところ " + marks[1].split("\n").filter((l) => l.startsWith("- ")).length + " 件を添えました"));
+    if (/\[kuron\] The person changed the stage by hand/.test(m.text)) b.append(el("div", "msg-note", "手で直したことを添えました"));
+    return b;
+  }
+  if (m.role === "ask") {
+    const b = el("div", "msg ask");
+    b.append(el("div", "msg-tag", "Opus からの質問"), md(m.text));
+    const row = el("div", "ask-options");
+    for (const o of m.options || []) {
+      const btn = el("button", "btn", o);
+      btn.type = "button";
+      btn.disabled = !!m.answered;
+      btn.onclick = () => answerAsk(m, o);
+      row.append(btn);
+    }
+    b.append(row, el("div", "muted small", m.answered ? "答えました" : "押すとその答えを送ります。ほかの答えは下の欄に書いて送れます"));
     return b;
   }
   if (m.role === "kuron") {
@@ -186,12 +204,21 @@ function renderChat() {
   list.textContent = "";
   const msgs = S.conversation?.messages || [];
   if (!msgs.length) list.append(el("div", "chat-empty", "作りたいもの、確かめたいこと、読みたい論文の実験などを書いてください。AI はまず舞台の上で演じて見せ、あなたが「これで実装して」と言うまでコードは作りません。"));
-  for (const m of msgs) list.append(messageNode(m));
+  msgs.forEach((m, k) => {
+    if (m.role === "ask") m.answered = msgs.slice(k + 1).some((x) => x.role === "user");
+    list.append(messageNode(m));
+  });
   const busy = !!(S.conversation?.busy || streaming);
   if (busy) list.append(streamNode());
   $("busy").hidden = !busy;
-  $("send").disabled = busy;
-  $("implement").disabled = busy;
+  // hand edits not sent yet: the conversation waits until the person sends them (one turn for all of them)
+  const pending = S.conversation?.handEdits || [];
+  renderPending(pending, busy);
+  $("ask").disabled = pending.length > 0;
+  $("ask").placeholder = pending.length ? "先に、手で直したことを送ってください" : "要望・直してほしいところ（Enter で送る、Shift+Enter で改行）";
+  $("composer").classList.toggle("locked", pending.length > 0);
+  $("send").disabled = busy || pending.length > 0;
+  $("implement").disabled = busy || pending.length > 0;
   list.scrollTop = list.scrollHeight;
   renderAttachLine();
 }
@@ -240,8 +267,54 @@ async function sendMessage(implement = false) {
     renderChat();
   }
 }
+// the bar over the request box while hand edits wait: what they are, a word to add, and the one press that sends them
+function renderPending(pending, busy) {
+  const box = $("pending");
+  box.hidden = !pending.length;
+  if (!pending.length) {
+    box.textContent = "";
+    return;
+  }
+  if (box.dataset.n === String(pending.length) && box.dataset.busy === String(busy) && box.firstChild) return;
+  box.dataset.n = String(pending.length);
+  box.dataset.busy = String(busy);
+  const said = box.querySelector(".pending-note")?.value || "";
+  box.textContent = "";
+  const head = el("div", "pending-head");
+  head.append(el("b", "", `手で直したこと ${pending.length} 件が、まだ AI に届いていません`));
+  const list = el("details", "pending-list");
+  list.append(el("summary", "", "中身を見る"));
+  const ol = el("ol");
+  for (const n of pending) ol.append(el("li", "", n.replace(/^\[[^\]]*\]\s*/, "")));
+  list.append(ol);
+  const note = el("input", "pending-note");
+  note.placeholder = "ひとこと添える（任意。例: ボタンを上にしたので順番も直して）";
+  note.value = said;
+  const go = el("button", "btn primary", "これまでの編集を送る");
+  go.type = "button";
+  go.disabled = busy;
+  go.onclick = () => tellEdits(note.value);
+  note.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) {
+      e.preventDefault();
+      if (!go.disabled) tellEdits(note.value);
+    }
+  });
+  const row = el("div", "pending-row");
+  row.append(note, go);
+  box.append(head, list, row, el("div", "muted small", busy ? "返答が終わってから送れます" : "まとめて 1 回で送ります（設計役 1 ターン分）。送るまで、会話の欄と「実装に進む」は止まります。"));
+}
+async function answerAsk(m, option) {
+  try {
+    await api("/api/app/send", { text: `「${m.text.length > 80 ? m.text.slice(0, 79) + "…" : m.text}」への答え: ${option}` });
+    await refresh();
+  } catch (e) {
+    toast(e.message);
+  }
+}
 async function newConversation() {
   if (!S?.folder) return;
+  if (editingOpen) await closeEdit();
   await api("/api/app/conversations/new", {});
   streaming = null;
   await refresh();
@@ -257,6 +330,7 @@ function stageViews() {
 function renderStage() {
   const views = stageViews();
   $("scene-title").textContent = S.scene?.title || S.world?.data?.name || "舞台";
+  $("edit-btn").disabled = !S.world?.data?.screens?.length && !editingOpen;
   $("scene-sub").textContent = views.length ? "AI が部品を組み合わせて演じている舞台 · 型は場面ごとに AI が選ぶ" : "";
   const tabs = $("view-tabs");
   tabs.textContent = "";
@@ -285,14 +359,26 @@ function renderStage() {
     flow.append(n);
   });
   const area = $("view-area");
-  area.textContent = "";
-  if (!views.length) {
-    area.append(el("div", "stage-empty", "まだ舞台は空です。左の会話で作りたいものを伝えると、AI が部品を組み合わせてここで演じます。アプリの画面だけでなく、AI の内部・通信・状態・構造・波形・空間なども、それぞれに合う型で表示します。"));
+  const shown = views[view];
+  const conv = S.conversation?.id || "";
+
+  // screens already on the stage are drawn again in place when the world changes, as the browser version does (face.set);
+  // building them anew would jump the stage back to the top and drop what is being typed in a page.
+  if (shown?.type === "screen" && area.firstElementChild?.classList.contains("screens") && area.firstElementChild.dataset.conv === conv) {
+    face.set({ ir: window.KuronFace.faceIR(S.world.data), state: S.world.view });
   } else {
-    const v = views[view];
-    if (v.type === "screen") renderScreens(area);
-    else renderView(area, v);
-    if (v.computed) area.append(el("div", "v-computed", "このデータは部品から kuron が計算しています（判断を替えてもクラウドは呼びません）"));
+    area.textContent = "";
+    if (!views.length) {
+      area.append(el("div", "stage-empty", "まだ舞台は空です。左の会話で作りたいものを伝えると、AI が部品を組み合わせてここで演じます。アプリの画面だけでなく、AI の内部・通信・状態・構造・波形・空間なども、それぞれに合う型で表示します。"));
+    } else {
+      if (shown.type === "screen") {
+        renderScreens(area);
+        if (area.firstElementChild) area.firstElementChild.dataset.conv = conv;
+      } else {
+        renderView(area, shown);
+      }
+      if (shown.computed) area.append(el("div", "v-computed", "このデータは部品から kuron が計算しています（判断を替えてもクラウドは呼びません）"));
+    }
   }
   const chips = $("parts-strip");
   chips.textContent = "";
@@ -308,7 +394,7 @@ function renderStage() {
   }
 }
 function renderScreens(area) {
-  const box = el("div", "screens");
+  const box = el("div", "screens kface");
   area.append(box);
   if (!window.KuronFace) return box.append(el("div", "v-error", "画面の描画部品を読み込めませんでした"));
   const { createFace, faceIR } = window.KuronFace;
@@ -317,15 +403,26 @@ function renderScreens(area) {
     T: (k) => (window.KuronI18n ? window.KuronI18n.t(k) : k),
     onPress: async (ev) => {
       try {
-        await api("/api/app/event", ev);
+        const r = await api("/api/app/event", ev);
+        if (r?.fast) toast(`d1-3B が判断（${r.fast.way}・確からしさ ${r.fast.confidence}・${((r.ms || 0) / 1000).toFixed(1)} 秒）`);
       } catch (e) {
         toast(e.message);
       }
       return null;
     },
+    // A press on a page the designer wrote, or on a moving stage, comes here (the face drops it when there is no onLive).
+    onLive: async (ev) => {
+      try {
+        const r = await api("/api/app/event", ev);
+        if (r?.fast) toast(`d1-3B が判断（${r.fast.way}・確からしさ ${r.fast.confidence}・${((r.ms || 0) / 1000).toFixed(1)} 秒）`);
+        return r;
+      } catch (e) {
+        toast(e.message);
+      }
+    },
     onError: (e) => toast(e.message),
   });
-  face.set({ ir: faceIR(S.world.data), state: S.world.view });
+  face.set({ ir: faceIR(S.world.data), state: S.world.view, ...(editor?.tool ? { editing: editor.tool } : {}) });
 }
 async function openAxes(ref) {
   const d = $("axes");
@@ -374,8 +471,11 @@ function renderMonitor() {
   for (const b of document.querySelectorAll("#mon-tabs .tab")) b.classList.toggle("on", b.dataset.tab === tab);
   $("jobs-pane").hidden = tab !== "jobs";
   $("vision-pane").hidden = tab !== "vision";
+  $("design-pane").hidden = tab !== "design";
+  document.querySelector('#mon-tabs [data-tab="design"]').hidden = !editingOpen;
   renderJobs();
   renderVision();
+  if (tab === "design") renderDesign();
 }
 function renderJobs() {
   const jobs = S.jobs || [];
@@ -532,6 +632,7 @@ async function openSettings() {
   f.cloudEffort.value = st.cloudEffort;
   f.eventModel.value = st.eventModel;
   f.autoEscalate.checked = !!st.autoEscalate;
+  f.fastMode.checked = !!st.fastMode;
   try {
     const m = await api("/api/app/models");
     for (const name of ["localModel", "visionModel"]) {
@@ -539,6 +640,8 @@ async function openSettings() {
       sel.textContent = "";
       for (const x of new Set([st[name], ...m.local])) sel.append(new Option(x, x, false, x === st[name]));
     }
+    // the model that plays the presses: Claude, Haiku 5.5 by default, or a local model; still free text
+    const ev = $("event-models"); ev.textContent = ""; for (const x of new Set(["claude-haiku-5-5", "claude-sonnet-5-5", ...m.local])) ev.append(new Option(x, x));
   } catch {}
   renderChecks();
   $("settings").showModal();
@@ -553,6 +656,254 @@ function renderChecks() {
     row.append(el("b", "", name), el("code", "", v.run), el("span", "muted", v.timeoutSec + " 秒まで"));
     box.append(row);
   }
+}
+
+/* ---------- edit mode: touching the stage changes it (web/edit.js) ---------- */
+const FORM_FRAME = { web: "website", phone: "phone", desktop: "desktop", iot: "iot", term: "terminal", watch: "watch", panel: "panel" };
+let editor = null,
+  editingOpen = false;
+function editLayer() {
+  if (editor || !window.KuronEdit) return editor;
+  editor = window.KuronEdit({
+    area: $("view-area"),
+    getWorld: () => S?.world,
+    devices: () => face?.devices() || [],
+    apply: async (edit) => {
+      await api("/api/app/edit", edit);
+      await refresh();
+    },
+    ask: async (text) => {
+      await api("/api/app/send", { text });
+      await refresh();
+    },
+    onTool: (t) => {
+      face?.set({ editing: t });
+      renderEditBar();
+    },
+    onChange: (hint) => renderDesign(hint),
+    toast,
+    // the microscope takes the whole width (the conversation steps aside); closing it draws the stage again
+    onView: (on) => {
+      $("chat").hidden = on;
+      $("edit-3d").classList.toggle("on", on);
+      if (!on) face?.set({ only: null });
+    },
+    // the microscope shows one device (and one of its screens) at a time
+    onOnly: (key, screen) => face?.set({ only: key ? [key] : null, ...(key && screen ? { screens: { [key]: screen } } : {}) }),
+  });
+  return editor;
+}
+function openEdit() {
+  const E = editLayer();
+  // an older host does not serve the edit mode's scripts (and does not say whether it is stale)
+  if (!E) return toast(S?.stale === false ? "編集の部品を読み込めませんでした（⌘R で読み込み直してください）" : "kuron の土台が古いままです。⌘Q で終了してから、もう一度起動してください");
+  if (!S?.world?.data?.screens?.length) return toast("まだ画面がありません。先に会話で作りたいものを伝えてください");
+  editingOpen = true;
+  const i = stageViews().findIndex((v) => v.type === "screen");
+  if (i >= 0 && i !== view) {
+    view = i;
+    renderStage();
+  }
+  $("edit-bar").hidden = false;
+  $("edit-btn").classList.add("on");
+  tab = "design";
+  renderMonitor();
+  E.setTool("move");
+}
+async function closeEdit() {
+  if (!editor) return;
+  editor.close();
+  editingOpen = false;
+  $("edit-bar").hidden = true;
+  $("edit-btn").classList.remove("on");
+  if (tab === "design") tab = "jobs";
+  renderMonitor();
+}
+// sent only by the person's press: all the hand edits so far, in one turn, with their words when they wrote some
+async function tellEdits(text = "") {
+  try {
+    const r = await api("/api/app/edit/tell", { text: String(text || "") });
+    if (r.told) {
+      toast(`手で直したこと ${r.told} 件を AI に送りました`);
+      editor?.forget();
+    }
+    await refresh();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+function renderEditBar() {
+  for (const b of document.querySelectorAll("#edit-bar [data-tool]")) b.classList.toggle("on", editor?.tool === b.dataset.tool);
+}
+function field(label, value, save, ph) {
+  const w = el("label", "d-field");
+  w.append(el("span", "", label));
+  const i = el("input");
+  i.value = value ?? "";
+  if (ph) i.placeholder = ph;
+  let last = i.value;
+  const go = () => {
+    if (i.value === last) return;
+    last = i.value;
+    save(i.value);
+  };
+  i.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) {
+      e.preventDefault();
+      go();
+    }
+  });
+  i.addEventListener("change", go);
+  w.append(i);
+  return w;
+}
+function partsFinder(i) {
+  const w = el("div", "d-parts");
+  w.append(el("span", "", "動きに使える kuron の部品（押すとこの要素に添えます）"));
+  if (i.parts.length) w.append(el("div", "d-chips", i.parts.join("  ")));
+  const q = el("input");
+  q.placeholder = "部品を探す（例: 期限 延長、日付 足す）";
+  const out = el("div", "d-results");
+  q.addEventListener("keydown", async (e) => {
+    if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
+    e.preventDefault();
+    out.textContent = "探しています…";
+    try {
+      const r = await api("/api/app/parts/search?q=" + encodeURIComponent(q.value));
+      out.textContent = "";
+      const lines = String(r.text || "").split("\n").filter((l) => /@\d/.test(l)).slice(0, 8);
+      if (!lines.length) out.textContent = "見つかりませんでした";
+      for (const l of lines) {
+        const b = el("button", "d-result", l.length > 140 ? l.slice(0, 139) + "…" : l);
+        b.type = "button";
+        b.onclick = () => editor.act("part", l.trim().split(/[\s(]/)[0]);
+        out.append(b);
+      }
+    } catch (err) {
+      out.textContent = err.message;
+    }
+  });
+  w.append(q, out);
+  return w;
+}
+function renderDesign(hint) {
+  if (!editor || !S) return;
+  renderEditBar();
+  const box = $("d-sel");
+  // a refresh (a timer, a press) must not take away what the person is typing in the panel
+  const typing = document.activeElement && box.contains(document.activeElement);
+  if (!typing || hint) {
+    box.textContent = "";
+    const i = editor.info();
+    if (!i) box.append(el("p", "muted small", editor.tool === "move" ? "舞台の要素を押すと選べます。ドラッグで動かし、枠のつまみで広げます。Delete で消す、⌘D で複製、⌘Z で元に戻す。" : editor.tool ? "舞台を触ると、この道具で直せます。" : "帯の ↖ を押している間だけ編集できます（押していない間は、舞台はふだんどおり動きます）。"));
+    else {
+      const head = el("div", "d-what");
+      head.append(el("b", "", i.kind === "page" ? "<" + i.tag + ">" : i.part.kind), el("span", "muted small", i.kind === "page" ? "ページ " + i.name : "画面 " + i.screen));
+      if (i.count > 1) head.append(el("span", "d-many", `一覧の ${i.count} 行に同じ形で出ています（直すと全部が変わります）`));
+      box.append(head);
+      if (i.kind === "page") box.append(el("code", "d-tag", i.startTag.length > 160 ? i.startTag.slice(0, 159) + "…" : i.startTag));
+      if (i.words !== null) box.append(field("文字", i.words, (v) => editor.act("words", v), "値は {名前} のまま"));
+      if (i.kind === "page") {
+        const row = el("div", "d-size");
+        row.append(field("幅", i.style.width || (i.width != null ? i.width + "px" : ""), (v) => editor.act("size", { width: v.trim() }), "例 240px・50%"), field("高さ", i.style.height || "", (v) => editor.act("size", { height: v.trim() }), "例 48px"));
+        box.append(row);
+      }
+      const intent = field("押したら", i.intent || "", (v) => editor.act("intent", v.trim()), "押したら何が起きるか（言葉で。AI が仕様に入れます）");
+      box.append(intent);
+      if (hint && hint.ask === "intent") setTimeout(() => intent.querySelector("input")?.select(), 0);
+      box.append(partsFinder(i));
+      const acts = el("div", "d-row");
+      const moves = [["外側を選ぶ", "outer"], ["前へ", "earlier"], ["後ろへ", "later"], ["複製", "duplicate"], ["消す", "remove"]];
+      if (i.kind === "page") moves.splice(3, 0, ["手前へ", "front"], ["奥へ", "back"]);
+      for (const [label, name] of moves) {
+        const b = el("button", "btn small-btn", label);
+        b.type = "button";
+        b.onclick = () => (name === "front" ? editor.act("layer", 1) : name === "back" ? editor.act("layer", -1) : editor.act(name));
+        if (name === "front" || name === "back") b.title = "重なりの順（z-index）を変える。立体で見るとその分だけ浮く";
+        acts.append(b);
+      }
+      box.append(acts);
+    }
+  }
+  // the chosen element among the ones it sits in and the ones inside it
+  const lay = $("d-layers");
+  lay.textContent = "";
+  const rows = editor.layers();
+  if (!rows.length) lay.append(el("p", "muted small", "要素を選ぶと、それが入っている要素と中の要素が並びます。"));
+  for (const r of rows) {
+    const b = el("button", "d-layer" + (r.current ? " on" : ""), r.label);
+    b.type = "button";
+    b.style.paddingLeft = 8 + Math.min(r.depth, 12) * 10 + "px";
+    b.onclick = () => editor.select(r.target);
+    lay.append(b);
+  }
+  const q = $("d-find").value.trim().toLowerCase(),
+    list = $("d-blocks");
+  list.textContent = "";
+  for (const B of editor.BLOCKS.filter((b) => !q || (b.label + " " + b.words).toLowerCase().includes(q))) {
+    const b = el("button", "d-block", B.label);
+    b.type = "button";
+    b.draggable = true;
+    b.ondragstart = (e) => {
+      e.dataTransfer.setData("text/x-kuron-block", B.id);
+      e.dataTransfer.effectAllowed = "copy";
+    };
+    b.onclick = () => editor.putBlock(B.id);
+    list.append(b);
+  }
+  const dv = $("d-devices"), KD = window.KuronDevices;
+  if (KD && !(document.activeElement && dv.contains(document.activeElement))) {
+    dv.textContent = "";
+    for (const d of face?.devices() || []) {
+      const row = el("div", "d-device");
+      row.append(el("span", "", d.label || d.form));
+      const pick = el("select"), browse = el("select", "d-browser"), now = KD.parse(d.platform);
+      const cur = KD.list.findIndex((x) => x.name === now.model);
+      if (cur < 0) pick.append(new Option(`AI が決めた形（${FORM_FRAME[d.form] || d.form}${d.platform ? "・" + d.platform : ""}）`, "", true, true));
+      let group = null, og = null;
+      KD.list.forEach((x, k) => {
+        if (x.group !== group) {
+          group = x.group;
+          og = el("optgroup");
+          og.label = group;
+          pick.append(og);
+        }
+        og.append(new Option(x.name + (x.viewport ? `　${x.viewport.w}×${x.viewport.h}` : ""), String(k), false, k === cur));
+      });
+      KD.BROWSERS.forEach((b) => browse.append(new Option(b, b, false, b === (now.browser || "Chrome"))));
+      const showBrowse = (x) => (browse.hidden = !(x && x.frame === "website"));
+      showBrowse(KD.list[cur]);
+      const send = async () => {
+        const x = KD.list[+pick.value];
+        if (!x) return;
+        const platform = x.name + (x.frame === "website" ? " · " + browse.value : "");
+        const before = { frame: FORM_FRAME[d.form] || d.form, platform: d.platform || "", viewport: d.viewport || null };
+        const note = `端末: 「${d.label}」を ${platform}${x.viewport ? `（${x.viewport.w}×${x.viewport.h}）` : ""} に（前は ${before.frame}${before.platform ? "・" + before.platform : ""}）`;
+        try {
+          await api("/api/app/edit", { kind: "device", device: d.key, frame: x.frame, platform, viewport: x.viewport, note });
+          editor.record(note, { kind: "device", device: d.key, frame: x.frame, platform, viewport: x.viewport }, { kind: "device", device: d.key, ...before });
+          await refresh();
+        } catch (e) {
+          toast(e.message);
+        }
+      };
+      pick.onchange = () => {
+        showBrowse(KD.list[+pick.value]);
+        send();
+      };
+      browse.onchange = send;
+      row.append(pick, browse);
+      dv.append(row);
+    }
+  }
+  // what will be sent (kept by the host until the person sends it)
+  const ed = $("d-edits"),
+    notes = (S.conversation?.handEdits || []).map((n) => n.replace(/^\[[^\]]*\]\s*/, ""));
+  ed.textContent = "";
+  for (const n of notes) ed.append(el("li", "", n));
+  if (!notes.length) ed.append(el("li", "muted", "まだありません"));
+  $("d-tell").disabled = !notes.length || !!S.conversation?.busy;
+  $("d-undo").disabled = !editor.edits().length;
 }
 
 /* ---------- small things ---------- */
@@ -607,6 +958,13 @@ function listen() {
       S.vision = e.stats;
       renderVision();
     }
+    // the fast mode: the playbook being written, the decision model waking up, or what went wrong
+    if (e.type === "fast") {
+      if (e.phase === "writing") toast(`高速モード: 演じ方の候補を書いています（${S?.settings?.eventModel || "演じるモデル"}、1 回）`);
+      if (e.phase === "playbook") toast(`高速モード: 候補を書きました（単純な動き ${e.ui}・照合が要る ${e.exact}、${e.seconds} 秒）`);
+      if (e.phase === "ready") toast(`高速モード: d1-3B が起きました（${e.seconds} 秒）`);
+      if (e.phase === "error") toast("高速モード: " + e.error);
+    }
     // A part the local model added to the catalog (or could not): the chat shows the call, this says how it ended.
     if (e.type === "extend") {
       if (e.phase === "start") toast("ローカルモデルが部品の選択肢を書いています: " + e.axis + "=" + e.option);
@@ -625,12 +983,24 @@ $("folder-btn").onclick = pickFolder;
 $("open-folder").onclick = pickFolder;
 $("new-conv").onclick = newConversation;
 $("convs").onchange = async (e) => {
+  if (editingOpen) await closeEdit();
   await api("/api/app/conversations/open", { id: e.target.value });
   streaming = null;
   await refresh();
 };
 $("send").onclick = () => sendMessage(false);
-$("implement").onclick = () => sendMessage(true);
+// "Implement" is far from 送る and asks first, so a slip of the hand does not start the work
+$("implement").onclick = () => {
+  if ($("implement").disabled) return;
+  $("implement-note").value = $("ask").value;
+  $("implement-dlg").showModal();
+};
+$("implement-cancel").onclick = () => $("implement-dlg").close();
+$("implement-go").onclick = async () => {
+  $("implement-dlg").close();
+  $("ask").value = $("implement-note").value;
+  await sendMessage(true);
+};
 $("stop").onclick = () => api("/api/app/stop", {}).catch((e) => toast(e.message));
 $("ask").addEventListener("keydown", (e) => {
   // Enter sends; Shift+Enter starts a new line; nothing is sent while Japanese input is still being composed.
@@ -644,7 +1014,7 @@ $("settings-form").onsubmit = async (e) => {
   e.preventDefault();
   const f = e.target;
   try {
-    await api("/api/app/settings", { cloudModel: f.cloudModel.value, cloudEffort: f.cloudEffort.value, eventModel: f.eventModel.value, localModel: f.localModel.value, visionModel: f.visionModel.value, autoEscalate: f.autoEscalate.checked });
+    await api("/api/app/settings", { cloudModel: f.cloudModel.value, cloudEffort: f.cloudEffort.value, eventModel: f.eventModel.value, localModel: f.localModel.value, visionModel: f.visionModel.value, autoEscalate: f.autoEscalate.checked, fastMode: f.fastMode.checked });
     $("settings").close();
     await refresh();
   } catch (err) {
@@ -671,6 +1041,14 @@ for (const b of document.querySelectorAll("#mon-tabs .tab"))
     renderMonitor();
   };
 $("vis-start").onclick = startVision;
+$("edit-btn").onclick = () => (editingOpen ? closeEdit() : openEdit());
+for (const b of document.querySelectorAll("#edit-bar [data-tool]")) b.onclick = () => editor?.setTool(editor.tool === b.dataset.tool ? null : b.dataset.tool);
+$("edit-undo").onclick = () => editor?.undo();
+$("edit-3d").onclick = () => editor?.view3d(!editor.is3d);
+$("edit-close").onclick = closeEdit;
+$("d-undo").onclick = () => editor?.undo();
+$("d-tell").onclick = () => tellEdits("");
+$("d-find").oninput = () => renderDesign();
 $("vis-stop").onclick = async () => {
   S.vision = await api("/api/app/vision/stop", {});
   renderVision();

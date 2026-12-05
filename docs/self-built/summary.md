@@ -133,3 +133,10 @@ first: 2026-11-30T08:42:34.999Z · last: 2026-12-02T14:00:10.830Z
 | 2026-12-02 13:56 | passed | 1/3 | 1 | The Mac app does not quit when its menus are built again |
 | 2026-12-02 13:59 | passed | 1/3 | 1 | The translator knows which parts of the stage are the frame's own words |
 | 2026-12-02 14:00 | passed | 1/3 | 1 | The frame's own words inside the stage are translated, the designer's are not |
+| 2026-12-05 09:40 | passed | 1/3 | 1 | kuron for Mac: presses on pages the designer wrote, and on moving stages, reach the host |
+| 2026-12-05 09:42 | passed | 1/3 | 1 | kuron for Mac: play presses and the stage timers one at a time, as kuron dev does; timers only while the stage is in use |
+| 2026-12-05 09:56 | passed | 1/3 | 1 | kuron for Mac: draw the screens again in place when the world changes, instead of building them anew |
+| 2026-12-05 10:23 | passed | 1/3 | 1 | kuron for Mac: the face styles apply on the stage, a page press sinks, and device screens keep their scroll |
+| 2026-12-05 10:24 | passed | 1/3 | 1 | kuron for Mac: a press on a page shows the busy cover and the reply, as a press of an ordinary button does |
+| 2026-12-05 11:01 | passed | 1/3 | 1 | kuron for Mac: the model that plays the presses can be picked among Claude models and the local models |
+| 2026-12-05 11:12 | passed | 1/3 | 1 | kuron for Mac: every press the event model plays is kept with the world's state before and after it |

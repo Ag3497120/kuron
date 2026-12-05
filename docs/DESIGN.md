@@ -79,6 +79,24 @@ inputs on the screen and the row item.
 Unchanged: the estimate lives in the world; the face adds latency and leakage to sound, and the runtime agent is told to
 behave like the shippable implementation (late, coarse, sometimes wrong) while the switch is on.
 
+## Changing the stage by hand (kuron for Mac)
+
+Edit mode lets the person change the stage directly: choose, drag before or after another element, widen, reword (values
+in braces stay names), duplicate, remove, put plain building blocks, switch a device to a real model (its screen drawn at
+the model's CSS size and scaled to fit), and look at a screen as layers in 3D (the microscope). A page is changed in its
+HTML text only inside the edited element (`web/edit-scan.js`), a screen of ordinary parts in its list of parts; both pass
+the same checks as the designer's hands. Kuron decides nothing about what an edit means: the edits wait in the
+conversation and reach the designer only when the person presses to send them (one turn), and the designer brings the
+brief in line or asks the person (`ask_person`).
+
+## The fast mode (kuron for Mac, off by default)
+
+Once per brief the event model writes a playbook: for each intent, the ways a press can go when the brief fully decides a
+plain change (each with its `apply` changes), or that it needs exactness. On a press the local decision model (Liquid AI
+d1-3B, `tools/d1/server.py`) chooses the way, or none; the chosen way goes through `apply`. Everything else (no playbook,
+an exact intent, low confidence, a change the hand refuses) is played by the event model as before. Every press is still
+judged by a model, and the playbook is the model's own data.
+
 ## Any LLM
 
 - **Claude** (default): `claude -p` with the hands as an MCP server (`--mcp-config`, only `mcp__kuron__*` allowed).

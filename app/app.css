@@ -269,3 +269,216 @@ dialog h3 { margin: 16px 0 8px; font-size: 14px; }
 .opt { display: flex; align-items: baseline; gap: 6px; padding: 4px; border-radius: 6px; font-size: 13px; cursor: pointer; }
 .opt.on { background: var(--accent-soft); }
 #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--text); color: var(--panel); padding: 9px 16px; border-radius: 10px; font-size: 13px; max-width: 80vw; z-index: 10; }
+
+/* edit mode: the bar of tools under the stage, and what is drawn over the stage (web/edit.js) */
+#stage { position: relative; }
+.edit-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; }
+.edit-btn.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.edit-bar { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px 8px; background: #1f1f22; border-radius: 16px; box-shadow: 0 10px 28px rgba(0, 0, 0, .35); z-index: 30; }
+.edit-bar button { width: 40px; height: 40px; border: 0; border-radius: 11px; background: transparent; color: #f1f1f3; display: grid; place-items: center; cursor: pointer; }
+.edit-bar button:hover { background: #34343a; }
+.edit-bar button.on { background: #4b74ff; color: #fff; }
+.edit-bar .sep { width: 1px; height: 24px; background: #45454c; margin: 0 4px; }
+.view-area.editing { padding-bottom: 96px; }
+.view-area[data-tool="pen"], .view-area[data-tool="box"] { cursor: crosshair; }
+.view-area[data-tool="text"] { cursor: text; }
+.ked-layer { position: fixed; pointer-events: none; overflow: hidden; z-index: 25; }
+.ked-box { position: absolute; border: 2px solid #4b74ff; border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .8); }
+.ked-box.more { border-style: dashed; opacity: .75; }
+.ked-hover { position: absolute; border: 1px dashed #4b74ff; background: rgba(75, 116, 255, .07); border-radius: 3px; }
+.ked-line { position: absolute; background: #ff5a1f; border-radius: 2px; box-shadow: 0 0 0 1px #fff; }
+.ked-ghost { position: absolute; border: 2px dashed #4b74ff; background: rgba(75, 116, 255, .12); border-radius: 4px; }
+.ked-handle { position: absolute; width: 12px; height: 12px; background: #fff; border: 2px solid #4b74ff; border-radius: 3px; pointer-events: auto; }
+.ked-e { cursor: ew-resize; } .ked-s { cursor: ns-resize; } .ked-se { cursor: nwse-resize; }
+.ked-ink { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ked-ink path, .ked-ink rect { fill: none; stroke: #ff5a1f; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ked-ink rect { fill: rgba(255, 90, 31, .08); }
+.ked-editor { position: fixed; z-index: 40; padding: 4px 6px; border: 2px solid #4b74ff; border-radius: 5px; background: #fff; color: #111; resize: none; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); line-height: 1.4; }
+.ked-ask { position: fixed; z-index: 40; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 420px; max-width: calc(100vw - 16px); padding: 10px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+.ked-ask-what { flex-basis: 100%; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ked-ask input { flex: 1 1 200px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+.ked-x { border: 0; background: transparent; cursor: pointer; color: var(--muted); font-size: 16px; }
+
+/* the design panel */
+#design-pane { flex: 1 1 auto; overflow-y: auto; min-height: 0; }
+.design section { padding: 10px 0; border-bottom: 1px solid var(--line2); }
+.design section:last-child { border-bottom: 0; }
+.design h4 { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+.d-what { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.d-many { font-size: 11px; color: var(--writing); }
+.d-tag { display: block; margin: 6px 0; padding: 6px 8px; background: var(--bg); border-radius: 6px; font-size: 11px; overflow-wrap: anywhere; }
+.d-field { display: flex; flex-direction: column; gap: 3px; margin: 8px 0; font-size: 12px; color: var(--muted); }
+.d-field input, .d-find, .d-parts input, .d-device select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--text); font: inherit; font-size: 13px; }
+.d-size { display: flex; gap: 8px; }
+.d-size .d-field { flex: 1 1 0; min-width: 0; }
+.d-parts { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; font-size: 12px; color: var(--muted); }
+.d-chips { font-family: var(--mono); font-size: 11px; color: var(--text); overflow-wrap: anywhere; }
+.d-results { display: flex; flex-direction: column; gap: 3px; }
+.d-result { text-align: left; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); cursor: pointer; font-family: var(--mono); font-size: 11px; }
+.d-result:hover { border-color: var(--accent); }
+.d-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.small-btn { padding: 4px 9px; font-size: 12px; }
+.d-find { width: 100%; margin-bottom: 8px; }
+.d-blocks { display: flex; flex-wrap: wrap; gap: 6px; }
+.d-block { padding: 7px 11px; border: 1px dashed var(--muted); border-radius: 8px; background: var(--panel); cursor: grab; font-size: 13px; }
+.d-block:hover { border-color: var(--accent); border-style: solid; }
+.d-devices { display: flex; flex-direction: column; gap: 8px; }
+.d-device { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.d-edits { margin: 0; padding-left: 20px; font-size: 12px; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+
+/* a question from the designer, answered by pressing */
+.msg.ask { border: 1px solid var(--accent); border-left-width: 3px; background: var(--accent-soft); border-radius: 10px; padding: 8px 12px; }
+.ask-options { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+
+/* the host runs older code than the files: the app must be started again */
+.stale { font-size: 12px; font-weight: 600; color: var(--blocked); background: var(--blocked-soft); border: 1px solid var(--blocked); border-radius: 999px; padding: 3px 10px; }
+
+/* the microscope (edit mode): the screens as a stack of layers in 3D (web/edit.js) */
+.view-area.ked-3d { overflow: hidden; cursor: grab; background: radial-gradient(circle at 50% 28%, rgba(75, 116, 255, .12), transparent 62%), var(--bg); }
+.view-area.ked-3d .screens { perspective: 2200px; perspective-origin: 50% 22%; transform-style: preserve-3d; }
+.view-area.ked-3d figure[data-dev] { transform-style: preserve-3d; transform-origin: 50% 30%; }
+.view-area.ked-3d .devfit, .view-area.ked-3d .dev, .view-area.ked-3d .scr, .view-area.ked-3d .sc, .view-area.ked-3d .sc * { transform-style: preserve-3d; }
+.view-area.ked-3d .dev, .view-area.ked-3d .scr, .view-area.ked-3d .sc { overflow: visible !important; }
+.view-area.ked-3d .sc > *, .view-area.ked-3d .sc li { box-shadow: 0 0 0 1px rgba(75, 116, 255, .28); }
+.view-area.ked-3d [data-k3sel] { outline: 2px solid #4b74ff !important; outline-offset: 1px; }
+.view-area.ked-3d [data-k3hov] { outline: 1px dashed #4b74ff !important; outline-offset: 1px; }
+.k3-ctl { position: absolute; left: 12px; top: 12px; pointer-events: auto; display: flex; flex-direction: column; gap: 6px; width: 250px; padding: 10px 12px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .2); font-size: 12px; }
+.k3-row { display: flex; align-items: center; gap: 6px; }
+.k3-row > span:first-child { flex: none; width: 34px; color: var(--muted); }
+.k3-row button { padding: 3px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--text); cursor: pointer; font-size: 12px; }
+.k3-row button:hover { border-color: #4b74ff; }
+.k3-row input[type="range"] { flex: 1; min-width: 0; }
+.k3-out { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.k3-hint { color: var(--muted); font-size: 11px; line-height: 1.45; }
+.d-layers { display: flex; flex-direction: column; gap: 2px; }
+.d-layer { text-align: left; padding: 4px 8px; border: 1px solid transparent; border-radius: 6px; background: transparent; cursor: pointer; font-family: var(--mono); font-size: 11px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-layer:hover { border-color: var(--line); }
+.d-layer.on { border-color: #4b74ff; background: rgba(75, 116, 255, .1); font-weight: 600; }
+
+/* the microscope: one device at a time (top), how the layers lie, which level can be touched (bottom right) */
+.view-area.ked-3d [data-k3on] { box-shadow: 0 0 0 2px rgba(255, 159, 28, .9) !important; }
+.k3-modes { display: flex; gap: 4px; }
+.k3-row button.on { border-color: #4b74ff; background: rgba(75, 116, 255, .14); font-weight: 600; }
+.k3-devs { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); pointer-events: auto; display: flex; gap: 4px; max-width: calc(100% - 560px); overflow-x: auto; padding: 5px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .2); }
+.k3-dev { flex: none; max-width: 220px; padding: 6px 12px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k3-dev:hover { border-color: var(--line); }
+.k3-dev.on { background: #4b74ff; color: #fff; font-weight: 600; }
+.k3-mon { position: absolute; right: 12px; bottom: 12px; pointer-events: auto; display: flex; flex-direction: column; gap: 6px; width: 220px; max-height: calc(100% - 24px); padding: 10px 12px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .2); font-size: 12px; }
+.k3-mon-title { font-weight: 700; color: var(--muted); }
+.k3-stack { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; min-height: 0; }
+.k3-lv { display: flex; align-items: center; gap: 8px; padding: 2px 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text); cursor: pointer; font-size: 11px; }
+.k3-lv:hover { border-color: var(--line); }
+.k3-lv b { width: 14px; text-align: right; color: var(--muted); font-weight: 600; }
+.k3-lv i { display: block; height: 8px; border-radius: 2px; transform: skewX(-38deg); background: linear-gradient(90deg, rgba(75, 116, 255, .55), rgba(75, 116, 255, .25)); }
+.k3-lv small { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.k3-lv.on { border-color: rgba(255, 159, 28, .9); background: rgba(255, 159, 28, .12); }
+.k3-lv.on i { background: linear-gradient(90deg, rgba(255, 159, 28, .95), rgba(255, 159, 28, .45)); }
+.k3-lv.here b { color: #4b74ff; }
+.k3-lv.here b::after { content: "●"; font-size: 8px; margin-left: 1px; vertical-align: 2px; }
+.k3-all { padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--text); cursor: pointer; font-size: 11px; }
+.k3-all.on { border-color: rgba(255, 159, 28, .9); background: rgba(255, 159, 28, .12); font-weight: 600; }
+.k3-ctl, .k3-devs, .k3-mon { transition: opacity .18s ease; }
+.k3-fade { opacity: 0; }
+
+/* the microscope's view controls (bottom left) and moving the view */
+.k3-nav { position: absolute; left: 12px; bottom: 12px; pointer-events: auto; display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 64px; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .2); transition: opacity .18s ease; }
+.k3-nav button { padding: 7px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); cursor: pointer; font-size: 13px; font-weight: 600; }
+.k3-nav button:hover { border-color: #4b74ff; }
+.k3-nav .k3-fit { background: #4b74ff; border-color: #4b74ff; color: #fff; }
+.k3-zoom { text-align: center; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.view-area.ked-3d.k3-pan { cursor: grab; }
+.view-area.ked-3d.k3-panning { cursor: grabbing; }
+
+/* ───── ふわっと: the whole frame in the spirit of the 空 mark ─────
+   Its violet (from the icon's #5B3FD0, softened into lavender and sky), its letters (Hiragino Sans: W6 for names as on
+   the mark, W3–W4 for the rest, with a little air between the letters), air between things, soft round shapes (the
+   mark's 18% corners), and frosted panels floating on a sky instead of boxes drawn with lines. */
+:root {
+  --bg: #f6f5fc; --panel: #ffffff; --text: #23213a; --muted: #6d6a86;
+  --accent: #6a52e3; --accent-ink: #4b36b8; --accent-soft: #efebff;
+  --line: rgba(91, 63, 208, .13); --line2: rgba(91, 63, 208, .07);
+  --glass: rgba(255, 255, 255, .7); --glass-2: rgba(255, 255, 255, .52); --rim: rgba(255, 255, 255, .75);
+  --lift: 0 1px 0 rgba(255, 255, 255, .85) inset, 0 14px 40px rgba(91, 63, 208, .10), 0 2px 6px rgba(35, 30, 80, .05);
+  --sky: radial-gradient(1100px 640px at 6% -14%, rgba(169, 155, 247, .30), transparent 60%), radial-gradient(900px 560px at 98% -10%, rgba(147, 197, 253, .26), transparent 58%), radial-gradient(900px 640px at 50% 118%, rgba(196, 181, 253, .22), transparent 62%), linear-gradient(180deg, #f8f7ff, #eef0fb);
+  --grad: linear-gradient(140deg, #8b74f6 0%, #6a52e3 48%, #5236c4 100%);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", -apple-system, BlinkMacSystemFont, "Noto Sans JP", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15141f; --panel: #211f30; --text: #ecebf5; --muted: #a6a3bd;
+    --accent: #a99bf7; --accent-ink: #dcd5ff; --accent-soft: rgba(169, 155, 247, .16);
+    --line: rgba(190, 180, 255, .13); --line2: rgba(190, 180, 255, .07);
+    --glass: rgba(33, 31, 50, .66); --glass-2: rgba(46, 43, 68, .5); --rim: rgba(255, 255, 255, .07);
+    --lift: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 18px 48px rgba(0, 0, 0, .38);
+    --sky: radial-gradient(1100px 640px at 6% -14%, rgba(124, 104, 240, .26), transparent 60%), radial-gradient(900px 560px at 98% -10%, rgba(59, 130, 246, .15), transparent 58%), radial-gradient(900px 640px at 50% 118%, rgba(139, 92, 246, .14), transparent 62%), linear-gradient(180deg, #13121d, #191729);
+  }
+}
+html { background: var(--bg); }
+body { font-family: var(--font); font-weight: 400; letter-spacing: .01em; background: var(--sky); background-attachment: fixed; -webkit-font-smoothing: antialiased; }
+#top { background: transparent; border-bottom: 0; padding: 12px 18px 8px; }
+.logo { background: var(--grad); border-radius: 9px; font-weight: 600; box-shadow: 0 6px 16px rgba(91, 63, 208, .32), inset 0 1px 0 rgba(255, 255, 255, .3); }
+.logo.big { border-radius: 16px; box-shadow: 0 16px 40px rgba(91, 63, 208, .35), inset 0 1px 0 rgba(255, 255, 255, .3); }
+.brand-name { font-weight: 600; letter-spacing: .06em; }
+.folder, .conv-pick select, .icon, .usage span { border-radius: 999px; background: var(--glass-2); border: 1px solid var(--line); }
+#phase span { background: var(--glass-2); }
+#panes { gap: 14px; padding: 4px 16px 16px; }
+#panes > section { background: var(--glass); border: 1px solid var(--rim); border-radius: 22px; box-shadow: var(--lift); backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%); }
+.btn { border-radius: 999px; padding: 7px 16px; background: var(--glass-2); border: 1px solid var(--line); transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease, background .16s ease; }
+.btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(91, 63, 208, .14); border-color: rgba(124, 104, 240, .35); }
+.btn:active:not(:disabled) { transform: translateY(0) scale(.98); }
+.btn.primary { background: var(--grad); border-color: transparent; color: #fff; box-shadow: 0 8px 22px rgba(91, 63, 208, .3), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.btn.primary:hover:not(:disabled) { box-shadow: 0 10px 26px rgba(91, 63, 208, .38), inset 0 1px 0 rgba(255, 255, 255, .25); }
+:is(.btn, .tab, input, textarea, select):focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(124, 104, 240, .24); }
+.tab { border-radius: 999px; border-color: transparent; background: transparent; color: var(--muted); transition: background .16s ease, color .16s ease; }
+.tab:hover { background: var(--line2); }
+.tab.on { background: var(--accent-soft); border-color: transparent; color: var(--accent-ink); }
+.stage-head { border-bottom: 1px solid var(--line2); padding: 12px 18px; }
+.mon-tabs { border-bottom: 1px solid var(--line2); }
+.parts-box, .flow-strip, .attach-line { border-color: var(--line2); }
+#scene-title { font-weight: 600; letter-spacing: .02em; }
+.job, .part-chip, .flow-step, .recent { border-radius: 14px; }
+.job-detail { border-radius: 16px; }
+/* the conversation: soft bubbles, air between them */
+#messages { padding: 18px 16px; gap: 14px; }
+.msg { line-height: 1.75; }
+.msg.user { background: linear-gradient(140deg, rgba(124, 104, 240, .16), rgba(147, 197, 253, .14)); border-radius: 18px 18px 6px 18px; padding: 10px 14px; }
+.msg.assistant { padding: 2px 4px; }
+.msg.kuron, .msg.ask { border: 1px solid var(--line); border-left-width: 1px; border-radius: 16px; padding: 10px 14px; box-shadow: 0 6px 18px rgba(91, 63, 208, .06); }
+.msg.kuron { background: var(--blocked-soft); }
+.msg.ask { background: var(--accent-soft); }
+#composer { border-top: 1px solid var(--line2); padding: 12px; gap: 10px; }
+#ask { border-radius: 16px; padding: 12px 14px; background: var(--glass-2); border: 1px solid var(--line); transition: box-shadow .16s ease, border-color .16s ease, opacity .16s ease; }
+#ask:focus { outline: none; border-color: rgba(124, 104, 240, .45); box-shadow: 0 0 0 4px rgba(124, 104, 240, .16); }
+#composer.locked #ask { opacity: .5; filter: grayscale(.7); cursor: not-allowed; }
+.send-btn { padding: 8px 24px; }
+/* Implement: in the top bar, away from 送る, quiet until wanted */
+.implement-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; font-size: 12.5px; color: var(--accent-ink); background: var(--accent-soft); border-color: rgba(124, 104, 240, .32); }
+/* the bar over the request box while hand edits wait to be sent */
+.pending { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 16px; background: linear-gradient(140deg, rgba(124, 104, 240, .15), rgba(147, 197, 253, .12)); border: 1px solid rgba(124, 104, 240, .28); }
+.pending-head b { font-weight: 600; font-size: 13px; }
+.pending-list summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+.pending-list ol { margin: 6px 0 0; padding-left: 20px; font-size: 12px; display: flex; flex-direction: column; gap: 3px; max-height: 140px; overflow: auto; }
+.pending-row { display: flex; gap: 8px; }
+.pending-note { flex: 1; min-width: 0; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--glass); color: var(--text); font: inherit; font-size: 12.5px; }
+/* dialogs and the toast */
+dialog { border: 1px solid var(--rim); border-radius: 22px; background: var(--panel); box-shadow: 0 30px 80px rgba(20, 10, 60, .28); padding: 22px 24px; }
+dialog::backdrop { background: rgba(30, 20, 70, .28); backdrop-filter: blur(6px); }
+dialog h2 { font-weight: 600; letter-spacing: .02em; }
+.implement-dlg { width: min(520px, calc(100vw - 32px)); }
+.implement-dlg p { line-height: 1.7; margin: 0 0 12px; }
+.impl-note { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+.impl-note textarea { padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
+#settings-form input:not([type="checkbox"]), #settings-form select, .check-form input { border-radius: 12px; }
+#toast { border-radius: 999px; padding: 10px 18px; background: rgba(35, 33, 58, .92); color: #fff; box-shadow: 0 12px 30px rgba(20, 10, 60, .28); }
+.welcome-card h1 { font-weight: 600; letter-spacing: .06em; }
+/* edit mode's floating panels share the same softness */
+.edit-bar { border-radius: 18px; background: rgba(31, 29, 46, .92); backdrop-filter: blur(14px); }
+.edit-bar button.on { background: var(--grad); }
+.k3-ctl, .k3-devs, .k3-mon, .k3-nav { border-radius: 16px; background: var(--glass); border-color: var(--rim); backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%); }
+.k3-dev.on, .k3-nav .k3-fit { background: var(--grad); }
+.d-block { border-radius: 999px; }
+.d-field input, .d-find, .d-parts input, .d-device select { border-radius: 12px; background: var(--glass-2); }
+.d-browser { margin-top: 4px; }
+.stale { border-radius: 999px; }
+.pending-row { flex-wrap: wrap; justify-content: flex-end; }
+.pending-note { flex: 1 1 100%; }

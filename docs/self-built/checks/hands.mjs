@@ -38,6 +38,12 @@ const walk = (o) => {
 };
 for (const h of want) walk(h.input);
 want.splice(want.indexOf(wp) + 1, 0, { name: "edit_page", roles: wp.roles, description: EDIT_PAGE, input: EDIT_PAGE_INPUT });
+// 12-05 (edit mode): define_screen keeps the platform the person chose; the designer can ask the person (ask_person),
+// right before delegate_checks.
+const dsc = want.find((h) => h.name === "define_screen");
+const dp = dsc.input.properties, dpk = Object.keys(dp), at = dpk.indexOf("frame") + 1;
+dsc.input.properties = Object.fromEntries([...dpk.slice(0, at).map((k) => [k, dp[k]]), ["platform", { type: "string", description: "what it runs on, as the person chose it in edit mode (e.g. iPhone, Windows・Chrome); leave it out to keep it" }], ...dpk.slice(at).map((k) => [k, dp[k]])]);
+want.splice(want.findIndex((h) => h.name === "delegate_checks"), 0, { name: "ask_person", roles: ["chat"], description: "Ask the person one question with 2 to 4 short answers they can press (they may also write their own). Use it when a change the person made by hand in edit mode, or a request, leaves a decision that changes what the system does or who uses it. Your turn ends after you ask: the answer comes back as the person's next message.", input: { type: "object", properties: { question: { type: "string" }, options: { type: "array", items: { type: "string" } } }, required: ["question", "options"] } });
 assert.deepEqual(shape(HANDS), want);
 const ds = HANDS.find((h) => h.name === "delegate_start");
 assert.deepEqual(shapeProblems(ds.input, { goal: "g", spec: "s", files: [{ path: "a" }], check: "c", tests: [{ path: "t.js" }] }), ["input.tests[0].content is missing"]);

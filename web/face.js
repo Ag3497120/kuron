@@ -20,7 +20,7 @@
     return q;
   }
   const faceIR = d => ({ name: d.name, lang: d.lang, reality: d.reality,
-    screens: (d.screens || []).map(s => ({ name: s.name, form: FRAME[s.frame] || "panel", formLabel: s.device, view: (s.parts || []).map(facePart) })) });
+    screens: (d.screens || []).map(s => ({ name: s.name, form: FRAME[s.frame] || "panel", formLabel: s.device, platform: s.platform || "", viewport: s.viewport || null, view: (s.parts || []).map(facePart) })) });
 
   const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n };
   const get = (obj, path) => String(path).split(".").reduce((o, k) => (o == null ? o : o[k]), obj);
@@ -29,10 +29,29 @@
   const matches = (v, want) => { const s = String(want ?? "").trim(); if (!s) return true; if (typeof v === "boolean") return v === (s.toLowerCase() === "true"); return String(v ?? "") === s };
 
   function createFace({ root, T, onPress = null, onLive = null, onError = () => { } }) {
-    let ir = null, state = null, busy = {}, highlight = null, readOnly = !onPress, R = null, only = null;
+    // editing: the edit-mode tool that is on (web/edit.js); while one is on, touching the stage edits it instead of pressing it
+    let ir = null, state = null, busy = {}, highlight = null, readOnly = !onPress, R = null, only = null, editing = null;
     const cur = {}, forms = {}, toastT = {};
     // pages the LLM wrote and stages it declared (ui/parts.js, shared with the dev UI; absent where only a replay is shown)
-    const parts = !window.KuronParts ? null : window.KuronParts({ tpl, rows: listOf, getState: () => state, T, readOnly, send: (key, intent, payload) => onLive ? onLive({ intent, ...payload }) : Promise.resolve() });
+    // a press on a page shows what a press of an ordinary button shows (press below): the device is covered with
+    // thinking and the press and the seconds until the system has played it, then its one-line reply; a moving stage
+    // sends many presses a second and is left uncovered.
+    const livePress = async (key, intent, payload) => {
+      if (!onLive || editing) return;
+      const d = devices().find((x) => cur[x.key] === payload.screen);
+      if (!d || root.querySelector(`[data-dev="${CSS.escape(d.key)}"] .stg`)) return onLive({ intent, ...payload });
+      const t0 = Date.now(); busy[d.key] = { t0, action: intent }; renderDevice(d.key);
+      const tick = setInterval(() => { const n = root.querySelector(`[data-dev="${CSS.escape(d.key)}"] .cpubusy em`); if (n) n.textContent = ((Date.now() - t0) / 1000).toFixed(1) + " s" }, 100);
+      try {
+        const r = await onLive({ intent, ...payload });
+        if (r && (r.notice || r.text)) setTimeout(() => toast(d.key, r.notice || r.text), 0);
+        return r;
+      } catch (e) { toast(d.key, T("error") + ": " + (e.message || e)) }
+      finally { clearInterval(tick); delete busy[d.key]; render() }
+    };
+    // the designer's parts, if any
+    const parts = !window.KuronParts ? null : window.KuronParts({ tpl, rows: listOf, getState: () => state, T, readOnly, send: livePress,
+      mark: (name, html) => (editing && window.KuronEditScan ? window.KuronEditScan.mark(html, name) : html) });
 
     function tpl(text, row) {
       return String(text || "").replace(/\{([^{}]+)\}/g, (_, k) => {
@@ -120,7 +139,7 @@
             if (highlight && highlight.id && r.item && r.item.id === highlight.id && highlight.dev === ctx.dev) li.classList.add("hit");
             // no row parts defined: show the item as it is (every property but its id)
             if (!(c.row || []).length) li.append(el("span", "c-text", r.item && typeof r.item === "object" ? Object.entries(r.item).filter(([k]) => k !== "id").map(([k, v]) => k + ": " + show(v)).join(" · ") : show(r.item)));
-            else li.append(...c.row.map(x => comp(x, { ...ctx, row: r, list: c.source })).filter(Boolean));
+            else li.append(...c.row.map((x, j) => { const n = comp(x, { ...ctx, row: r, list: c.source }); if (n) tag(n, ctx.screen + "|" + ctx.index + "." + j); return n }).filter(Boolean));
             ul.append(li);
           });
           return ul;
@@ -135,7 +154,7 @@
     }
 
     async function press(c, ctx) {
-      if (readOnly) return;
+      if (readOnly || editing) return;
       if (!c.action) { if (c.goto) go(ctx.dev, c.goto); return }
       const f = forms[ctx.screen] || {}, inputs = { ...f };
       const item = ctx.row && ctx.row.item && typeof ctx.row.item === "object" ? { collection: ctx.list, ...ctx.row.item } : null;
@@ -157,7 +176,7 @@
 
     function devices() {
       const out = []; if (!ir) return out;
-      for (const s of ir.screens) { const key = s.formLabel || s.form; let d = out.find(x => x.key === key); if (!d) out.push(d = { key, form: s.form, label: s.formLabel, screens: [] }); d.screens.push(s) }
+      for (const s of ir.screens) { const key = s.formLabel || s.form; let d = out.find(x => x.key === key); if (!d) out.push(d = { key, form: s.form, label: s.formLabel, platform: "", viewport: null, screens: [] }); if (!d.platform && s.platform) d.platform = s.platform; if (!d.viewport && s.viewport) d.viewport = s.viewport; d.screens.push(s) }
       out.forEach(d => { if (!cur[d.key] || !d.screens.some(s => s.name === cur[d.key])) cur[d.key] = d.screens[0].name });
       return out;
     }
@@ -165,6 +184,8 @@
       const f = d.form, fig = el("figure", "devw w-" + f); fig.dataset.dev = d.key;
       if (highlight && highlight.dev === d.key) fig.classList.add("active");
       const dev = el("div", "dev f-" + f), scr = el("div", "scr"), sc = el("div", "sc");
+      // a model's real screen size: the screen is drawn that size and the device is scaled down to fit (fitSized)
+      if (d.viewport) { dev.classList.add("sized"); fig.classList.add("w-sized"); scr.style.width = d.viewport.w + "px"; scr.style.height = d.viewport.h + "px" }
       const navBtns = host => d.screens.length > 1 && d.screens.forEach(s => { const b = el("button", "", s.name); b.type = "button"; b.setAttribute("aria-current", String(s.name === cur[d.key])); b.onclick = () => go(d.key, s.name); host.append(b) });
       if (f === "phone") { const sb = el("div", "sbar"); sb.append(el("span", "", "9:41"), el("span", "", "●●● 5G")); scr.append(sb, el("div", "abar", cur[d.key])) }
       else if (f === "web" || f === "desktop") { const bar = el("div", "wbar"); bar.append(el("span", "dots"), el("span", "addr", (f === "web" ? "https://" : "") + (ir.name || "") + (f === "web" ? "/" + cur[d.key] : ""))); const nav = el("nav", "nav"); navBtns(nav); dev.append(bar, nav) }
@@ -176,21 +197,45 @@
       if (f !== "web" && f !== "desktop" && f !== "phone" && d.screens.length > 1) { const nav = el("nav", "nav"); navBtns(nav); scr.prepend(nav) }
       const t = el("div", "toast"); t.hidden = true; t.setAttribute("role", "status"); scr.append(t);
       if (busy[d.key]) { const b = el("div", "cpubusy"); b.append(el("i"), el("span", "", T("thinking") + " · " + busy[d.key].action), el("em", "", busy[d.key].label || "")); scr.append(b) }
-      dev.append(scr); fig.append(dev, el("figcaption", "", (d.label || f) + " · " + cur[d.key]));
+      dev.append(scr);
+      const box = el("div", "devfit"); box.append(dev);
+      fig.append(box, el("figcaption", "", (d.label || f) + (d.platform ? "（" + d.platform + "）" : "") + " · " + cur[d.key]));
       const screen = d.screens.find(s => s.name === cur[d.key]);
-      if (screen && state) screen.view.forEach((c, index) => { const n = comp(c, { dev: d.key, screen: screen.name, index }); if (n) sc.append(n) });
+      if (screen && state) screen.view.forEach((c, index) => { const n = comp(c, { dev: d.key, screen: screen.name, index }); if (n) { tag(n, screen.name + "|" + index); sc.append(n) } });
       return fig;
     }
+    // in edit mode each part carries where it is in its screen's list of parts ("screen|3", a row's part "screen|3.1")
+    const tag = (n, where) => { if (editing) n.dataset.kpart = where; else delete n.dataset.kpart };
+    // keep scroll position across re-renders
+    const scrolled = {};
+    const keepScroll = fig => { const n = fig && fig.querySelector(".sc"); if (n) scrolled[fig.dataset.dev + "|" + cur[fig.dataset.dev]] = n.scrollTop };
+    const putScroll = fig => { const n = fig && fig.querySelector(".sc"), t = n && scrolled[fig.dataset.dev + "|" + cur[fig.dataset.dev]]; if (t) n.scrollTop = t };
     function renderDevice(key) {
       const d = devices().find(x => x.key === key), old = root.querySelector(`[data-dev="${CSS.escape(key)}"]`);
       if (!d || !old) return render();
       const focus = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.name;
-      old.replaceWith(frame(d)); restoreFocus(focus);
+      keepScroll(old); const fresh = frame(d); old.replaceWith(fresh); fitSized(fresh); putScroll(fresh); restoreFocus(focus);
     }
     function render() {
       const focus = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.name;
-      root.textContent = ""; devices().filter(d => !only || only.includes(d.key)).forEach(d => root.append(frame(d))); restoreFocus(focus);
+      root.querySelectorAll("[data-dev]").forEach(keepScroll);
+      root.textContent = ""; devices().filter(d => !only || only.includes(d.key)).forEach(d => root.append(frame(d)));
+      root.querySelectorAll("figure[data-dev]").forEach(fitSized);
+      root.querySelectorAll("[data-dev]").forEach(putScroll);
+      restoreFocus(focus);
     }
+    // a device drawn at its real size is scaled down to the stage's width (never up); its box keeps the scaled size
+    function fitSized(fig) {
+      const dev = fig && fig.querySelector(".dev.sized"), box = dev && dev.parentElement;
+      if (!dev || !box) return;
+      dev.style.transform = ""; box.style.width = box.style.height = "";
+      const W = dev.offsetWidth, H = dev.offsetHeight, room = Math.max(160, (root.clientWidth || W) - 8), k = Math.min(1, room / (W || 1));
+      fig.dataset.fit = String(Math.round(k * 1000) / 1000);
+      if (k >= 1) return;
+      dev.style.transformOrigin = "0 0"; dev.style.transform = `scale(${k})`;
+      box.style.width = Math.floor(W * k) + "px"; box.style.height = Math.floor(H * k) + "px";
+    }
+    if (window.ResizeObserver) new ResizeObserver(() => root.querySelectorAll("figure[data-dev]").forEach(fitSized)).observe(root);
     function restoreFocus(name) { if (!name) return; const n = root.querySelector(`[data-name="${CSS.escape(name)}"]`); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(n.value.length, n.value.length) } catch { } } }
 
     /* ---------- real-world parts: test sounds, sound shaping, speech, drawings, pictures ---------- */
@@ -418,6 +463,7 @@
         if ("ir" in next) ir = next.ir; if ("state" in next) state = next.state;
         if ("busy" in next) busy = next.busy || {}; if ("highlight" in next) highlight = next.highlight;
         if ("screens" in next) Object.assign(cur, next.screens);
+        if ("editing" in next) editing = next.editing || null;
         if ("only" in next) only = next.only;
         if (next.forms) for (const [screen, values] of Object.entries(next.forms)) forms[screen] = { ...(forms[screen] || {}), ...values };
         render();
@@ -426,7 +472,7 @@
       label(text) { for (const k of Object.keys(busy)) busy[k].label = text; render() },
       setReality(r) { R = r; live.setReality() },
       reset() { live.reset(); Object.keys(cur).forEach(k => delete cur[k]); Object.keys(forms).forEach(k => delete forms[k]) },
-      devices: () => devices().map(d => ({ key: d.key, label: d.label, form: d.form, screen: cur[d.key] })),
+      devices: () => devices().map(d => ({ key: d.key, label: d.label, form: d.form, platform: d.platform, viewport: d.viewport, screen: cur[d.key], screens: d.screens.map(s => s.name) })),
     };
   }
 

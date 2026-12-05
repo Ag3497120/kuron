@@ -5,7 +5,7 @@
 (function () {
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n };
   const shadows = new Set(), stages = new Set(), held = new Set();
-  const NOT_INPUT = ["intent", "key", "point", "ahead", "drag", "dropIntent"];
+  const NOT_INPUT = ["intent", "key", "point", "ahead", "drag", "dropIntent", "kuronAt"];
   const plain = ds => { const d = { ...ds }; NOT_INPUT.forEach(k => delete d[k]); return d };
   const typing = e => { const t = e.composedPath ? e.composedPath()[0] : e.target; return t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) };
   const sameKey = (want, e) => want === e.key || want === e.code || String(want).toLowerCase() === String(e.key).toLowerCase() || (want === "Space" && e.key === " ");
@@ -80,7 +80,8 @@
     root.querySelectorAll("style").forEach(s => s.textContent = s.textContent.replace(/@import[^;]*;?/gi, "").replace(/url\s*\(\s*['"]?(?!data:image\/|#)[^)]*\)/gi, "none"));
   }
 
-  window.KuronParts = function ({ send, tpl, rows, getState, T = k => k, readOnly = false }) {
+  // mark(name, html): in edit mode, the HTML of a page as it is drawn with where each element is in its text
+  window.KuronParts = function ({ send, tpl, rows, getState, T = k => k, readOnly = false, mark = null }) {
     const reg = {};
     const fire = (key, intent, payload) => {
       const r = reg[key]; if (!intent || readOnly) return Promise.resolve();
@@ -99,7 +100,7 @@
     function page(c, key, ctx) {
       const r = reg[key] ||= { box: el("div", "pg"), values: {} };
       if (!r.root) { r.root = r.box.attachShadow({ mode: "open" }); shadows.add(r.root); r.root.addEventListener("submit", e => e.preventDefault()) }
-      const html = String((getState() || {})[c.field] || ""), active = r.root.activeElement, focus = active && active.getAttribute("name");
+      const src = String((getState() || {})[c.field] || ""), html = mark ? mark(c.field, src) : src, active = r.root.activeElement, focus = active && active.getAttribute("name");
       r.root.textContent = "";
       if (!html.trim()) { r.root.append(el("small", "", T("lvNoDrawing"))); return r.box }
       const doc = new DOMParser().parseFromString(html, "text/html"), body = doc.body;
@@ -110,7 +111,7 @@
         for (const element of els) {
           const v = (getState() || {})[element.getAttribute("data-include")];
           if (typeof v === "string") {
-            const d = new DOMParser().parseFromString(v, "text/html");
+            const d = new DOMParser().parseFromString(mark ? mark(element.getAttribute("data-include"), v) : v, "text/html");
             element.replaceWith(...d.head.querySelectorAll("style, template"), ...d.body.childNodes);
           } else {
             element.remove();
@@ -144,7 +145,7 @@
         n.replaceChildren(doc.importNode(r, true));
       });
       clean(body);
-      const base = el("style"); base.textContent = ":host{display:block;contain:layout paint}[data-intent]:not(input):not(select):not(textarea){cursor:pointer}[data-drag]{cursor:grab}";
+      const base = el("style"); base.textContent = ":host{display:block;contain:layout paint}[data-intent]:not(input):not(select):not(textarea){cursor:pointer;transition:transform .06s}[data-intent]:not(input):not(select):not(textarea):active{transform:translateY(1px) scale(.97);filter:brightness(.92)}[data-drag]{cursor:grab}";
       r.root.append(base, ...[...body.childNodes].map(n => document.adoptNode(n)));
       const fields = [...r.root.querySelectorAll("input[name],select[name],textarea[name]")], val = f => f.type === "checkbox" ? f.checked : f.value;
       fields.forEach(f => {
