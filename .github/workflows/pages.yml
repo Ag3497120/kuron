@@ -1,0 +1,47 @@
+# Publishes kuron's one site to GitHub Pages at https://ag3497120.github.io/kuron/ : the top page, the sharing site
+# (/share/, whose list is made from the shared .kuron.json files at build time), the try site (/try/) and the kuron live
+# trial page (/live/). pages/build.mjs assembles it; the servers behind the try site and the live trial are Cloudflare
+# Workers (deployed with wrangler, not from here).
+name: kuron site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "pages/**"
+      - "live/page/**"
+      - "docs/images/**"
+      - "ui/parts.js"
+      - "web/**"
+      - "app/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Assemble the site
+        run: node pages/build.mjs _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,40 @@
+// Assembles kuron's one site for GitHub Pages (https://ag3497120.github.io/kuron/) into a folder (default _site):
+//   /            pages/index.html, the top page
+//   /share/      the sharing site; share/stages/index.json is made here from the .kuron.json files beside it, read
+//                with web/stage-format.js (a file that is not a kuron stage is left out and named)
+//   /try/        the try site (pages/try/)
+//   /live/       the kuron live trial page (live/page/)
+//   /kit/        the sites' shared look;  /img/  the pictures in docs/images
+//   /ui/, /web/, /app/   the parts kuron for Mac draws its stage with, so the sites draw a stage exactly as the app does
+// Used by .github/workflows/pages.yml and to look at the site on this computer:  node pages/build.mjs [_site]
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { readStage, summary, ownerOf } from "../web/stage-format.js";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const OUT = resolve(ROOT, process.argv[2] || "_site");
+rmSync(OUT, { recursive: true, force: true });
+mkdirSync(OUT, { recursive: true });
+const copy = (from, to) => existsSync(join(ROOT, from)) && cpSync(join(ROOT, from), join(OUT, to), { recursive: true });
+
+copy("pages", ".");
+rmSync(join(OUT, "build.mjs"), { force: true });
+copy("live/page", "live");
+copy("docs/images", "img");
+for (const f of ["ui/parts.js", "web/face.js", "web/face.css", "web/devices.js", "web/stage-format.js", "web/edit.js", "web/edit-scan.js"]) copy(f, f);
+copy("app", "app");
+
+// the list of shared stages, made from the files themselves (a contributor adds only the .kuron.json)
+const dir = join(OUT, "share", "stages"), list = [], skipped = [];
+for (const f of existsSync(dir) ? readdirSync(dir).filter((x) => x.endsWith(".kuron.json")).sort() : []) {
+  const r = readStage(readFileSync(join(dir, f), "utf8"));
+  if (!r.stage) { skipped.push(f + ": " + r.problems.join("; ")); continue; }
+  const s = summary(r.stage);
+  list.push({ file: f, name: r.stage.name, owner: ownerOf(r.meta), by: r.meta.by, credits: r.meta.credits, note: r.meta.note, made: r.meta.made, app: r.meta.app, version: r.meta.version, devices: s.devices, screens: s.screens, pages: s.pages.length });
+}
+list.sort((a, b) => String(b.made).localeCompare(String(a.made)));
+writeFileSync(join(dir, "index.json"), JSON.stringify({ stages: list, skipped }, null, 1));
+// GitHub Pages serves the folder as it is
+writeFileSync(join(OUT, ".nojekyll"), "");
+console.log(`site in ${OUT}: ${list.length} shared stage(s)${skipped.length ? ", left out: " + skipped.join(" / ") : ""}`);

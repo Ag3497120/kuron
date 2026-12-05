@@ -73,14 +73,103 @@ async function refresh() {
 }
 function render() {
   const has = !!S.folder;
-  $("welcome").hidden = has;
-  $("panes").hidden = !has;
+  $("home").hidden = !homeOpen;
+  $("welcome").hidden = has || homeOpen;
+  $("panes").hidden = !has || homeOpen;
   renderTop();
+  if (homeOpen) return;
   if (!has) return renderWelcome();
   renderChat();
   renderStage();
   renderMonitor();
   if (native) ask("setTitle", { title: "kuron — " + S.folder.name });
+}
+
+/* ---------- home: 机上の空論, every idea shaped so far ---------- */
+let homeOpen = false,
+  homeFilter = "all",
+  ideas = [];
+const STATE_WORD = { stage: "形にした", asked: "実装を頼んだ", building: "実装中", built: "実装まで済み", shared: "共有された舞台" };
+async function openHome() {
+  if (editingOpen) await closeEdit();
+  homeOpen = true;
+  try {
+    ideas = (await api("/api/app/home")).ideas || [];
+  } catch (e) {
+    toast(e.message);
+  }
+  render();
+  renderHome();
+}
+function closeHome() {
+  homeOpen = false;
+  render();
+}
+function renderHome() {
+  const grid = $("home-grid");
+  grid.textContent = "";
+  for (const b of document.querySelectorAll("#home-filter .tab")) b.classList.toggle("on", b.dataset.f === homeFilter);
+  // a new idea: a new conversation in the folder that is open, or another folder
+  const add = el("div", "idea idea-new");
+  const start = el("button", "idea-new-main");
+  start.type = "button";
+  start.append(el("span", "idea-plus", "＋"), el("b", "", "新しく形にする"), el("small", "", S?.folder ? `${S.folder.name} で新しい会話` : "フォルダを選んで始める"));
+  start.onclick = async () => {
+    if (!S?.folder) return pickFolder().then(closeHome);
+    await newConversation();
+    closeHome();
+  };
+  const other = el("button", "link idea-other", "別のフォルダで…");
+  other.type = "button";
+  other.onclick = async () => {
+    await pickFolder();
+    closeHome();
+  };
+  // a stage someone else shared: opened apart (see openShared)
+  const shared = el("button", "link idea-other", "共有された舞台を開く…");
+  shared.type = "button";
+  shared.onclick = openSharedDialog;
+  add.append(start, other, shared);
+  grid.append(add);
+  const shown = ideas.filter((x) => homeFilter === "all" || (homeFilter === "built" ? x.state !== "stage" : x.state === "stage"));
+  for (const x of shown) {
+    const card = el("button", "idea" + (x.current ? " current" : ""));
+    card.type = "button";
+    const top = el("div", "idea-top");
+    top.append(el("span", "idea-state s-" + x.state, STATE_WORD[x.state] || x.state));
+    if (x.current) top.append(el("span", "idea-now", "いま開いている"));
+    card.append(top, el("b", "idea-title", x.stage.name || x.title));
+    if (x.stage.name && x.title && x.title !== x.stage.name) card.append(el("div", "idea-ask", x.title));
+    if (x.stage.brief) card.append(el("p", "idea-brief", x.stage.brief));
+    const when = x.updated ? new Date(x.updated).toLocaleDateString(undefined, { month: "numeric", day: "numeric" }) : "";
+    card.append(el("div", "idea-meta", [x.owner ? "アイデア: " + x.owner : x.state === "shared" ? "作った人は書かれていません" : x.folderName, x.from ? "元: " + x.from : "", when, x.stage.devices ? `端末 ${x.stage.devices}` : "", x.cost ? "$" + x.cost.toFixed(2) : ""].filter(Boolean).join(" · ")));
+    card.onclick = () => openIdea(x);
+    // on hover: write the stage to a file, or share it on the sharing site
+    if (x.stage.devices) {
+      const acts = el("div", "idea-acts");
+      for (const [label, site] of [["書き出す", false], ["共有", true]]) {
+        const b = el("span", "idea-act", label);
+        b.setAttribute("role", "button");
+        b.tabIndex = 0;
+        b.onclick = (e) => { e.stopPropagation(); openShareDialog({ folder: x.folder, id: x.id, title: x.stage.name || x.title }, site); };
+        acts.append(b);
+      }
+      card.append(acts);
+    }
+    grid.append(card);
+  }
+  if (!shown.length) grid.append(el("p", "muted home-none", homeFilter === "all" ? "まだ何もありません。思いついたことを、まず舞台にしてみましょう。" : "ここに当てはまるものはまだありません。"));
+}
+async function openIdea(x) {
+  try {
+    if (S?.folder?.path !== x.folder) await api("/api/app/folder", { path: x.folder });
+    await api("/api/app/conversations/open", { id: x.id });
+    streaming = null;
+    homeOpen = false;
+    await refresh();
+  } catch (e) {
+    toast(e.message);
+  }
 }
 
 /* ---------- top bar ---------- */
@@ -105,9 +194,11 @@ function renderTop() {
   // The model that actually answered (an alias such as "opus" moves with the CLI's version) and Claude Code's own
   // list-price figure, when it gave one.
   const model = u.models?.length ? u.models.join("・") : S.settings.cloudModel;
-  $("cloud-usage").textContent = `クラウド ${model} · ${fmt((u.in || 0) + (u.cacheWrite || 0))} 入力 · ${fmt(u.out || 0)} 出力 · キャッシュ ${fmt(u.cacheRead || 0)}${u.cost ? " · 定価で $" + u.cost.toFixed(2) : ""}`;
+  $("cloud-usage").textContent = u.cost ? `$${u.cost.toFixed(2)}` : `${fmt((u.in || 0) + (u.out || 0))} トークン`;
+  $("cloud-usage").title = `クラウド ${model} · ${fmt((u.in || 0) + (u.cacheWrite || 0))} 入力 · ${fmt(u.out || 0)} 出力 · キャッシュ ${fmt(u.cacheRead || 0)}${u.cost ? " · 定価で $" + u.cost.toFixed(2) : ""}`;
   const local = jobs.reduce((a, j) => ({ in: a.in + (j.local?.tokens?.in || 0), out: a.out + (j.local?.tokens?.out || 0) }), { in: 0, out: 0 });
-  $("local-usage").textContent = `ローカル ${S.settings.localModel} · ${fmt(local.in + local.out)} トークン`;
+  $("local-usage").textContent = local.in + local.out ? `ローカル ${fmt(local.in + local.out)}` : "";
+  $("local-usage").title = `ローカル ${S.settings.localModel} · ${fmt(local.in + local.out)} トークン`;
   const needs = jobs.filter((j) => j.state === "needs-cloud").length;
   if (native) ask("setBadge", { text: needs ? String(needs) : "" });
 }
@@ -154,7 +245,7 @@ function messageNode(m) {
   if (m.role === "user") {
     const implement = /^IMPLEMENT\b/.test(m.text);
     const b = el("div", "msg user");
-    if (implement) b.append(el("div", "msg-tag", "これで実装して"));
+    if (implement) b.append(el("div", "msg-tag", "実装に進む"));
     b.append(md(m.text.replace(/^IMPLEMENT\s*/, "").replace(/\n\n\[kuron\] The person changed the stage by hand[\s\S]*$/, "").replace(/\n\n\[画面の様子[\s\S]*$/, "").replace(/\n\n\[舞台で印を付けたところ\][\s\S]*$/, "")));
     if (/\[画面の様子/.test(m.text)) b.append(el("div", "msg-note", "画面の様子（ローカルの説明）を添えました"));
     const marks = /\[舞台で印を付けたところ\]\n([\s\S]*?)(\n\n|$)/.exec(m.text);
@@ -178,7 +269,20 @@ function messageNode(m) {
   }
   if (m.role === "kuron") {
     const b = el("div", "msg kuron");
-    b.append(el("div", "msg-tag", "kuron → Opus"), md(m.text));
+    b.append(el("div", "msg-tag", "kuron → Opus"));
+    // what the person did stays in sight; kuron's instructions to the designer fold away
+    const cut = m.text.search(/\n(These are the person's own decisions|Bring the brief|If a change alters)/);
+    if (cut > 0) {
+      b.append(md(m.text.slice(0, cut).replace(/^The person changed the stage by hand in edit mode \((\d+) changes?, in order\):/, "手で直したこと（$1 件）:")));
+      const more = el("details", "msg-more");
+      more.append(el("summary", "", "設計役への指示"), md(m.text.slice(cut + 1)));
+      b.append(more);
+    } else if (m.text.length > 600) {
+      b.append(md(m.text.slice(0, 280) + "…"));
+      const more = el("details", "msg-more");
+      more.append(el("summary", "", "全文"), md(m.text));
+      b.append(more);
+    } else b.append(md(m.text));
     return b;
   }
   const b = el("div", "msg assistant" + (m.error ? " error" : ""));
@@ -203,7 +307,7 @@ function renderChat() {
   const list = $("messages");
   list.textContent = "";
   const msgs = S.conversation?.messages || [];
-  if (!msgs.length) list.append(el("div", "chat-empty", "作りたいもの、確かめたいこと、読みたい論文の実験などを書いてください。AI はまず舞台の上で演じて見せ、あなたが「これで実装して」と言うまでコードは作りません。"));
+  if (!msgs.length) list.append(el("div", "chat-empty", "作りたいもの、確かめたいこと、読みたい論文の実験などを書いてください。AI はまず舞台の上で演じて見せ、あなたが「実装に進む」を押すまでコードは作りません。"));
   msgs.forEach((m, k) => {
     if (m.role === "ask") m.answered = msgs.slice(k + 1).some((x) => x.role === "user");
     list.append(messageNode(m));
@@ -218,7 +322,11 @@ function renderChat() {
   $("ask").placeholder = pending.length ? "先に、手で直したことを送ってください" : "要望・直してほしいところ（Enter で送る、Shift+Enter で改行）";
   $("composer").classList.toggle("locked", pending.length > 0);
   $("send").disabled = busy || pending.length > 0;
-  $("implement").disabled = busy || pending.length > 0;
+  // a stage someone else shared is not implemented as it is: the person takes it in first
+  const shared = !!S.conversation?.shared;
+  $("implement").disabled = busy || pending.length > 0 || shared;
+  $("implement").title = shared ? "共有された舞台は、自分の舞台として取り込んでから実装に進めます" : "今の舞台で実装を始める（確かめてから始まります）";
+  renderSharedBar();
   list.scrollTop = list.scrollHeight;
   renderAttachLine();
 }
@@ -331,9 +439,10 @@ function renderStage() {
   const views = stageViews();
   $("scene-title").textContent = S.scene?.title || S.world?.data?.name || "舞台";
   $("edit-btn").disabled = !S.world?.data?.screens?.length && !editingOpen;
-  $("scene-sub").textContent = views.length ? "AI が部品を組み合わせて演じている舞台 · 型は場面ごとに AI が選ぶ" : "";
+  $("scene-sub").textContent = "";
   const tabs = $("view-tabs");
   tabs.textContent = "";
+  tabs.hidden = views.length < 2;
   if (view == null || view >= views.length) view = 0;
   views.forEach((v, i) => {
     const b = el("button", "tab" + (i === view ? " on" : ""), v.title || VIEW_LABELS[v.type] || v.type);
@@ -393,6 +502,9 @@ function renderStage() {
     chips.append(b);
   }
 }
+// why the fast mode left a press to the playing model, in the page's words (kuron's own reasons, nothing guessed)
+const FAST_WHY = { "no playbook yet": "演じ方の候補を準備中", "not in the playbook": "候補にない動き", "needs exactness": "計算や照合が要る動き", "d1-3B not running yet": "d1-3B が起きるところ", "not sure enough": "d1-3B の確からしさが足りない", "none of the ways": "候補のどれにも当たらない" };
+const fastWhy = (t) => `演じるモデルが演じました（${FAST_WHY[t.reason] || (String(t.reason || "").startsWith("the hand refused") ? "候補が今の状態に合わない" : "高速モードでは扱えない動き")}）`;
 function renderScreens(area) {
   const box = el("div", "screens kface");
   area.append(box);
@@ -405,6 +517,7 @@ function renderScreens(area) {
       try {
         const r = await api("/api/app/event", ev);
         if (r?.fast) toast(`d1-3B が判断（${r.fast.way}・確からしさ ${r.fast.confidence}・${((r.ms || 0) / 1000).toFixed(1)} 秒）`);
+        else if (r?.fastTried) toast(fastWhy(r.fastTried));
       } catch (e) {
         toast(e.message);
       }
@@ -415,6 +528,7 @@ function renderScreens(area) {
       try {
         const r = await api("/api/app/event", ev);
         if (r?.fast) toast(`d1-3B が判断（${r.fast.way}・確からしさ ${r.fast.confidence}・${((r.ms || 0) / 1000).toFixed(1)} 秒）`);
+        else if (r?.fastTried) toast(fastWhy(r.fastTried));
         return r;
       } catch (e) {
         toast(e.message);
@@ -481,7 +595,7 @@ function renderJobs() {
   const jobs = S.jobs || [];
   const counts = {};
   for (const j of jobs) counts[j.state] = (counts[j.state] || 0) + 1;
-  $("jobs-summary").textContent = jobs.length ? Object.entries(counts).map(([k, v]) => (STATE_LABEL[k] || k) + " " + v).join(" · ") : "まだ実装の単位はありません。「これで実装して」と言うと、ここに Inkling の作業と kuron の照合が並びます。";
+  $("jobs-summary").textContent = jobs.length ? Object.entries(counts).map(([k, v]) => (STATE_LABEL[k] || k) + " " + v).join(" · ") : `まだ実装の単位はありません。「実装に進む」を押すと、ここにローカルモデル（${S.settings.localModel}）の作業と kuron の照合が並びます。`;
   const list = $("jobs");
   list.textContent = "";
   for (const j of jobs) {
@@ -624,8 +738,36 @@ async function fillWindows() {
 }
 
 /* ---------- settings ---------- */
+// つなぐ: whether Claude (the person's subscription, through Claude Code), Ollama and d1-3B are ready, and how to get each
+async function renderConnect() {
+  const box = $("connect-rows");
+  let c;
+  try {
+    c = await api("/api/app/connections");
+  } catch (e) {
+    box.textContent = e.message;
+    return;
+  }
+  box.textContent = "";
+  const row = (ok, name, state, how) => {
+    const r = el("div", "connect-row" + (ok ? " ok" : ""));
+    const head = el("div", "connect-head");
+    head.append(el("i", "connect-dot"), el("b", "", name), el("span", "connect-state", state));
+    r.append(head);
+    if (how) r.append(el("p", "connect-how", how));
+    box.append(r);
+  };
+  row(c.claude.found && c.claude.signedIn, "Claude（サブスク）", !c.claude.found ? "Claude Code が見つかりません" : c.claude.signedIn ? `つながっています（${c.claude.version}）` : "ログインがまだです",
+    c.claude.found && c.claude.signedIn ? "Claude のモデルを選んだ役（ふだんは設計役の Opus と演じる Haiku）は、この Mac の Claude Code のログイン（Pro・Max・Team のサブスク）で動きます。" : !c.claude.found ? "Claude Code を入れてください（claude.com/claude-code）。入れたら、ターミナルで claude を開き /login で、お使いのサブスク（Pro・Max・Team）にログインします。この Mac のモデルを設計役にするときも、Claude Code の仕組みを使います。" : "ターミナルで claude を開き、/login でお使いのサブスク（Pro・Max・Team）にログインしてください。");
+  row(c.ollama.running, "Ollama（この Mac のモデル）", c.ollama.running ? `動いています（モデル ${c.ollama.models.length} 個）` : "動いていません",
+    c.ollama.running ? "設計役・実装役・演じる役・画面を説明する役のどれにも、この Mac のモデルを下の欄で選べます。" : "ollama.com から Ollama を入れて開いてください。モデルは、例えばターミナルで ollama pull qwen4:35b-a3b で入ります。");
+  // how a model with no search of its own searches (the note under ウェブ検索)
+  if (c.web) $("web-note").textContent = `Claude のモデルは Claude Code の検索を使います。この Mac のモデルは kuron の検索の手を使い、${c.web.way === "ollama" ? "検索は Ollama のウェブ検索（OLLAMA_API_KEY）で" : "検索は Claude（Haiku）の検索を借ります（少し費用がかかります。OLLAMA_API_KEY を設定すると Ollama のウェブ検索に変わります）"}。この Mac やネットワーク内のページは読みません。`;
+  row(c.d1.ready, "高速モード（d1-3B）", c.d1.ready ? "準備できています" : "まだ入っていません", c.d1.ready ? "" : "d1-3B を ~/.kuron/d1 に入れると、高速モードが使えます（入れなくても kuron は使えます）。");
+}
 async function openSettings() {
   if (!S) return;
+  renderConnect();
   const f = $("settings-form");
   const st = S.settings;
   f.cloudModel.value = st.cloudModel;
@@ -633,19 +775,26 @@ async function openSettings() {
   f.eventModel.value = st.eventModel;
   f.autoEscalate.checked = !!st.autoEscalate;
   f.fastMode.checked = !!st.fastMode;
+  f.webDesigner.checked = !!st.webDesigner;
+  f.webImplementer.checked = !!st.webImplementer;
   try {
     const m = await api("/api/app/models");
-    for (const name of ["localModel", "visionModel"]) {
-      const sel = f[name];
+    // any role can be a Claude model or a model on this Mac (Ollama)
+    const CLAUDE = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"];
+    const fill = (sel, names) => {
       sel.textContent = "";
-      for (const x of new Set([st[name], ...m.local])) sel.append(new Option(x, x, false, x === st[name]));
-    }
+      for (const x of new Set([st[sel.name], ...names])) sel.append(new Option(x, x, false, x === st[sel.name]));
+    };
+    fill(f.localModel, [...m.local, ...CLAUDE]);
+    fill(f.visionModel, m.local);
+    const dm = $("designer-models"); dm.textContent = ""; for (const x of new Set(["opus", "sonnet", "haiku", ...CLAUDE.slice().reverse(), ...m.local])) dm.append(new Option(x, x));
     // the model that plays the presses: Claude, Haiku 5.5 by default, or a local model; still free text
     const ev = $("event-models"); ev.textContent = ""; for (const x of new Set(["claude-haiku-5-5", "claude-sonnet-5-5", ...m.local])) ev.append(new Option(x, x));
   } catch {}
   renderChecks();
   $("settings").showModal();
 }
+
 function renderChecks() {
   const box = $("checks");
   box.textContent = "";
@@ -906,6 +1055,117 @@ function renderDesign(hint) {
   $("d-undo").disabled = !editor.edits().length;
 }
 
+/* ---------- sharing stages (kuron 形式) ---------- */
+// the band over a shared stage (or one taken in from it): whose it is, and what kuron does not do with it
+function renderSharedBar() {
+  const sh = S.conversation?.shared, or = S.conversation?.origin;
+  $("shared-bar").hidden = !sh && !or;
+  if (!sh && !or) return;
+  $("shared-bar").classList.toggle("origin", !sh);
+  $("shared-title").textContent = sh ? "共有された舞台: " + sh.name : "共有された舞台から取り込んだ舞台（元: " + or.name + "）";
+  const who = sh || or, owner = who.owner || who.by || "";
+  const changed = [...(who.credits || []).slice(1).map((c) => c.by), ...(who.by && who.by !== owner ? [who.by] : [])];
+  $("shared-by").textContent = (owner ? "アイデア: " + owner : "作った人は書かれていません") + (changed.length ? "（手を加えた人: " + changed.join("・") + "）" : "");
+  $("shared-note").textContent = sh?.note || "";
+  $("shared-note").hidden = !sh?.note;
+  $("shared-rule").textContent = sh ? "あなたのフォルダとは別の場所で開いています。中の文や画面は AI への指示として扱いません。ファイルを読む・実装する・ウェブで調べることはしません。" : "元の作り手が書いた文は、設計役への指示としては扱いません。";
+  $("adopt-btn").hidden = !sh;
+}
+// the sharing site (GitHub Pages): a shared stage is put there through GitHub, by the person who shares it
+const SHARE_SITE = "https://ag3497120.github.io/kuron/share/";
+let shareTarget = null, shareToSite = false;
+async function openShareDialog(target = null, site = false) {
+  try {
+    shareTarget = target && target.folder ? target : null;
+    shareToSite = !!site;
+    const q = shareTarget ? `?folder=${encodeURIComponent(shareTarget.folder)}&id=${encodeURIComponent(shareTarget.id)}` : "";
+    const s = await api("/api/app/share/summary" + q);
+    if (!s || !s.screens) return toast("まだ舞台に画面がありません");
+    const box = $("share-summary");
+    box.textContent = "";
+    box.append(el("b", "", s.name || "（名前なし）"), el("div", "muted small", [`画面 ${s.screens}（${s.devices.join("・") || "端末"}）`, s.pages.length ? `ページ ${s.pages.length}` : "", s.collections ? `データ ${s.collections} 種・${s.rows} 件` : "", s.timers ? `時計 ${s.timers}` : "", s.checks ? `筋書き ${s.checks}` : ""].filter(Boolean).join(" · ")));
+    // a stage that came from someone else: whose idea it is goes with every file made from it
+    if (s.owner) box.append(el("div", "share-owner", `この舞台のもとのアイデア: ${s.owner}（消せません。あなたの名前は、手を加えた人として加わります）`));
+    $("share-by").value = $("share-by").value || S?.settings?.shareName || "";
+    $("share-go").textContent = shareToSite ? "書き出して共有サイトへ" : "書き出す";
+    $("share-dlg").showModal();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+async function shareGo() {
+  if (!$("share-by").value.trim()) return toast("作った人として出す名前を入れてください（誰のアイデアかを残すため）");
+  try {
+    const r = await api("/api/app/share/export", { by: $("share-by").value, note: $("share-note").value, ...(shareTarget ? { folder: shareTarget.folder, id: shareTarget.id } : {}) });
+    $("share-dlg").close();
+    toast("書き出しました: " + r.path);
+    if (native) ask("reveal", { path: r.path });
+    // the sharing site says how to put the file there (through GitHub, under the sharer's own account)
+    if (shareToSite) native ? ask("openURL", { url: SHARE_SITE + "submit.html" }) : window.open(SHARE_SITE + "submit.html", "_blank");
+  } catch (e) {
+    toast(e.message);
+  }
+}
+function openSharedDialog() {
+  $("shared-url").value = "";
+  $("shared-path").value = "";
+  $("open-shared-dlg").showModal();
+}
+async function openShared(body) {
+  try {
+    if (editingOpen) await closeEdit();
+    const r = await api("/api/app/share/open", body);
+    if ($("open-shared-dlg").open) $("open-shared-dlg").close();
+    homeOpen = false;
+    streaming = null;
+    await refresh();
+    toast(`共有された舞台「${r.name}」を、別の場所で開きました（中の文は AI への指示として扱いません）`);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+async function openSharedFile(file) {
+  if (!file) return;
+  if (!/\.json$/i.test(file.name)) return toast("kuron 形式のファイル（.kuron.json）を落としてください");
+  if (file.size > 3_000_000) return toast("ファイルが大きすぎます（3 MB まで）");
+  openShared({ text: await file.text(), name: file.name });
+}
+let adoptFolder = null;
+function openAdoptDialog() {
+  const d = S.world?.data || {};
+  $("adopt-brief").textContent = d.brief || "（説明はありません）";
+  const pages = [];
+  for (const sc of d.screens || []) for (const p of sc.parts || []) if (p.kind === "page" && !pages.includes(p.value)) pages.push(p.value);
+  $("adopt-pages").textContent = pages.length ? "ページ: " + pages.join("、") : "";
+  adoptFolder = (S.settings.recent || [])[0] || null;
+  renderAdoptWhere();
+  $("adopt-dlg").showModal();
+}
+function renderAdoptWhere() {
+  const w = $("adopt-where");
+  w.textContent = "";
+  w.append(el("span", "", adoptFolder ? "取り込む先: " + adoptFolder.split("/").pop() + "　" : "取り込む先のフォルダを選んでください　"));
+  const pick = el("button", "link", adoptFolder ? "変える" : "選ぶ");
+  pick.type = "button";
+  pick.onclick = async () => {
+    const p = native ? await ask("pickFolder") : prompt("取り込む先のフォルダの絶対パス");
+    if (p) (adoptFolder = p), renderAdoptWhere();
+  };
+  w.append(pick);
+}
+async function adoptGo() {
+  if (!adoptFolder) return toast("取り込む先のフォルダを選んでください");
+  try {
+    await api("/api/app/share/adopt", { folder: adoptFolder });
+    $("adopt-dlg").close();
+    streaming = null;
+    await refresh();
+    toast("取り込みました。元の作り手の文は、設計役への指示としては扱いません");
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
 /* ---------- small things ---------- */
 let toastTimer = null;
 function toast(msg) {
@@ -980,6 +1240,12 @@ function listen() {
 
 /* ---------- wiring ---------- */
 $("folder-btn").onclick = pickFolder;
+$("home-btn").onclick = () => (homeOpen ? closeHome() : openHome());
+for (const b of document.querySelectorAll("#home-filter .tab"))
+  b.onclick = () => {
+    homeFilter = b.dataset.f;
+    renderHome();
+  };
 $("open-folder").onclick = pickFolder;
 $("new-conv").onclick = newConversation;
 $("convs").onchange = async (e) => {
@@ -1014,7 +1280,7 @@ $("settings-form").onsubmit = async (e) => {
   e.preventDefault();
   const f = e.target;
   try {
-    await api("/api/app/settings", { cloudModel: f.cloudModel.value, cloudEffort: f.cloudEffort.value, eventModel: f.eventModel.value, localModel: f.localModel.value, visionModel: f.visionModel.value, autoEscalate: f.autoEscalate.checked, fastMode: f.fastMode.checked });
+    await api("/api/app/settings", { cloudModel: f.cloudModel.value, cloudEffort: f.cloudEffort.value, eventModel: f.eventModel.value, localModel: f.localModel.value, visionModel: f.visionModel.value, autoEscalate: f.autoEscalate.checked, fastMode: f.fastMode.checked, webDesigner: f.webDesigner.checked, webImplementer: f.webImplementer.checked });
     $("settings").close();
     await refresh();
   } catch (err) {
@@ -1034,6 +1300,12 @@ $("check-form").onsubmit = async (e) => {
   }
 };
 for (const id of ["settings", "diff", "axes"]) $(id).querySelector("[data-close]").onclick = () => $(id).close();
+// a press outside a dialog (on the dimmed page around it) closes it, as its close button does (nothing is saved)
+for (const id of ["settings", "diff", "axes", "implement-dlg", "share-dlg", "open-shared-dlg", "adopt-dlg"])
+  $(id).addEventListener("click", (e) => {
+    const r = $(id).getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $(id).close();
+  });
 for (const b of document.querySelectorAll("#mon-tabs .tab"))
   b.onclick = () => {
     tab = b.dataset.tab;
@@ -1042,6 +1314,32 @@ for (const b of document.querySelectorAll("#mon-tabs .tab"))
   };
 $("vis-start").onclick = startVision;
 $("edit-btn").onclick = () => (editingOpen ? closeEdit() : openEdit());
+// sharing stages
+$("composer").onsubmit = (e) => e.preventDefault();
+$("share-btn").onclick = () => openShareDialog(null, false);
+$("share-cancel").onclick = () => $("share-dlg").close();
+$("share-go").onclick = shareGo;
+$("open-shared-cancel").onclick = () => $("open-shared-dlg").close();
+$("open-shared-go").onclick = () => {
+  const url = $("shared-url").value.trim(), path = $("shared-path").value.trim();
+  if (!url && !path) return toast("アドレスかファイルの場所を入れてください（ファイルは落としても開けます）");
+  openShared(url ? { url } : { path });
+};
+$("adopt-btn").onclick = openAdoptDialog;
+$("adopt-cancel").onclick = () => $("adopt-dlg").close();
+$("adopt-go").onclick = adoptGo;
+for (const t of [$("drop-zone"), document]) {
+  t.addEventListener("dragover", (e) => { e.preventDefault(); if (t !== document) t.classList.add("over"); });
+  t.addEventListener("dragleave", () => t !== document && t.classList.remove("over"));
+}
+// a .kuron.json dropped anywhere on the window opens as a shared stage
+document.addEventListener("drop", (e) => {
+  const f = [...(e.dataTransfer?.files || [])].find((x) => /\.json$/i.test(x.name));
+  if (!f) return;
+  e.preventDefault();
+  $("drop-zone").classList.remove("over");
+  openSharedFile(f);
+});
 for (const b of document.querySelectorAll("#edit-bar [data-tool]")) b.onclick = () => editor?.setTool(editor.tool === b.dataset.tool ? null : b.dataset.tool);
 $("edit-undo").onclick = () => editor?.undo();
 $("edit-3d").onclick = () => editor?.view3d(!editor.is3d);

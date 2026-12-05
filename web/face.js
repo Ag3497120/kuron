@@ -394,7 +394,8 @@
         const doc = new DOMParser().parseFromString(svg, "image/svg+xml"), r = doc.documentElement;
         if (r.nodeName !== "svg") { box.append(el("small", "lv-status", T("lvNoDrawing"))); return box }
         r.querySelectorAll("script,foreignObject,iframe,image,use").forEach(n => n.remove());
-        r.querySelectorAll("*").forEach(n => [...n.attributes].forEach(a => { if (/^on/i.test(a.name) || /javascript:|url\(/i.test(a.value) || /href$/i.test(a.name)) n.removeAttribute(a.name) }));
+        // the picture's own <svg> too: an attribute such as onmouseover on it would run when the pointer passes
+        [r, ...r.querySelectorAll("*")].forEach(n => [...n.attributes].forEach(a => { if (/^on/i.test(a.name) || /javascript:|url\(/i.test(a.value) || /href$/i.test(a.name)) n.removeAttribute(a.name) }));
         r.removeAttribute("width"); r.removeAttribute("height"); const node = document.importNode(r, true);
         // Whatever in the picture carries data-intent can be touched: the intent goes to the LLM in its own words,
         // with the element's other data-* attributes. Text in the picture may name values in braces, like any text part.

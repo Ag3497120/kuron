@@ -482,3 +482,92 @@ dialog h2 { font-weight: 600; letter-spacing: .02em; }
 .stale { border-radius: 999px; }
 .pending-row { flex-wrap: wrap; justify-content: flex-end; }
 .pending-note { flex: 1 1 100%; }
+
+.msg-more { margin-top: 6px; font-size: 12px; color: var(--muted); }
+.msg-more summary { cursor: pointer; }
+
+/* home: 机上の空論 — ideas as notes floating over the sky, the new one first */
+.brand { border: 0; background: transparent; padding: 2px 6px 2px 2px; border-radius: 12px; cursor: pointer; color: var(--text); }
+.brand:hover { background: var(--line2); }
+.home { flex: 1 1 auto; overflow-y: auto; padding: 18px 28px 40px; }
+.home-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; max-width: 1180px; margin: 10px auto 22px; }
+.home-title h1 { margin: 0; font-size: 30px; font-weight: 600; letter-spacing: .14em; }
+.home-title p { margin: 6px 0 0; color: var(--muted); letter-spacing: .04em; }
+.home-filter { display: flex; gap: 6px; }
+.home-grid { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.idea { position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 172px; padding: 16px 18px; text-align: left; color: var(--text); background: var(--glass); border: 1px solid var(--rim); border-radius: 20px; box-shadow: var(--lift); backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%); cursor: pointer; font: inherit; transition: transform .18s ease, box-shadow .18s ease; }
+.idea:hover { transform: translateY(-3px); box-shadow: 0 1px 0 rgba(255, 255, 255, .6) inset, 0 20px 46px rgba(91, 63, 208, .16); }
+.idea.current { border-color: rgba(124, 104, 240, .45); }
+.idea-top { display: flex; align-items: center; gap: 8px; }
+.idea-state { font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); }
+.idea-state.s-built { background: var(--ok-soft); color: var(--ok); }
+.idea-state.s-building, .idea-state.s-asked { background: var(--writing-soft); color: var(--writing); }
+.idea-now { font-size: 11px; color: var(--muted); }
+.idea-title { font-size: 15px; font-weight: 600; line-height: 1.5; }
+.idea-ask { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.idea-brief { margin: 0; font-size: 12.5px; line-height: 1.7; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.idea-meta { margin-top: auto; font-size: 11.5px; color: var(--muted); }
+.idea-new { cursor: default; border-style: dashed; border-color: rgba(124, 104, 240, .35); background: var(--glass-2); align-items: stretch; }
+.idea-new:hover { transform: none; }
+.idea-new-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 0; background: transparent; color: var(--text); cursor: pointer; font: inherit; border-radius: 14px; }
+.idea-new-main:hover { background: var(--line2); }
+.idea-plus { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; font-size: 22px; color: #fff; background: var(--grad); box-shadow: 0 8px 20px rgba(91, 63, 208, .3); }
+.idea-new-main small { color: var(--muted); }
+.idea-other { align-self: center; font-size: 12px; }
+.home-none { grid-column: 1 / -1; text-align: center; padding: 30px; }
+
+/* fewer things at once: the top bar on one line, the spend as one short pill, empty pills gone */
+#top { flex-wrap: nowrap; gap: 10px; }
+#top .usage span:empty { display: none; }
+#top .usage span { cursor: default; }
+.conv-pick select { max-width: 200px; }
+.folder { max-width: 180px; }
+#phase { gap: 4px; }
+.stage-head { gap: 8px; }
+#scene-sub:empty { display: none; }
+@media (max-width: 1180px) { #phase { display: none; } }
+
+/* つなぐ (in the settings): one line per way kuron reaches models, a green dot when it is ready, how to get it when not */
+.connect { margin: 0 0 6px; }
+.connect h3, #settings-form > h3 { margin: 8px 0 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.connect-rows { display: flex; flex-direction: column; gap: 8px; }
+.connect-row { padding: 10px 12px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line2); }
+.connect-head { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.connect-dot { width: 9px; height: 9px; border-radius: 999px; background: var(--diff); flex: none; }
+.connect-row.ok .connect-dot { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+.connect-state { margin-left: auto; font-size: 12px; color: var(--muted); }
+.connect-how { margin: 6px 0 0 17px; font-size: 12px; line-height: 1.6; color: var(--muted); }
+
+/* ───── the settings' notes ───── */
+.field-note { margin: -4px 0 10px; line-height: 1.6; }
+
+/* ───── sharing stages (kuron 形式) ───── */
+.share-btn { margin-right: 6px; }
+.share-summary { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line2); margin: 8px 0; }
+.share-warn { font-size: 12.5px; line-height: 1.6; color: #9a4a12; background: rgba(255, 196, 120, .18); border-radius: 12px; padding: 8px 10px; }
+.drop-zone { margin: 10px 0; padding: 22px 14px; text-align: center; font-size: 13px; color: var(--muted); border: 1.5px dashed rgba(124, 104, 240, .45); border-radius: 16px; background: var(--glass-2, var(--bg)); }
+.drop-zone.over { background: var(--accent-soft); color: var(--accent-ink); }
+.adopt-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 8px; }
+.adopt-brief { max-height: 220px; overflow: auto; white-space: pre-wrap; font: 12.5px/1.6 var(--font); background: var(--bg); border: 1px solid var(--line2); border-radius: 12px; padding: 10px 12px; margin: 4px 0 8px; }
+.shared-bar { margin: 10px 12px 0; padding: 10px 12px; border-radius: 16px; border: 1px solid rgba(59, 130, 246, .3); background: linear-gradient(135deg, rgba(219, 234, 254, .8), rgba(236, 232, 255, .75)); display: flex; flex-direction: column; gap: 6px; }
+.shared-bar.origin { border-color: var(--line2); background: var(--glass-2, var(--bg)); }
+.shared-head { display: flex; align-items: center; gap: 8px; font-size: 13px; flex-wrap: wrap; }
+.shared-mark { width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center; color: #fff; font-size: 13px; background: linear-gradient(135deg, #3b82f6, #7c68f0); flex: none; }
+.shared-by { font-size: 12px; color: var(--muted); }
+.shared-note { margin: 0; font-size: 12.5px; color: var(--text); line-height: 1.6; }
+.shared-row { display: flex; align-items: center; gap: 10px; }
+.shared-rule { flex: 1; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.shared-row .btn { padding: 5px 12px; font-size: 12.5px; flex: none; }
+.idea-state.s-shared { background: rgba(59, 130, 246, .14); color: #1d4ed8; }
+@media (prefers-color-scheme: dark) {
+  .shared-bar { background: linear-gradient(135deg, rgba(30, 58, 138, .35), rgba(44, 37, 71, .6)); }
+  .share-warn { color: #ffcf99; background: rgba(255, 160, 60, .12); }
+  .idea-state.s-shared { color: #93c5fd; }
+}
+/* home: write or share an idea from its card (shown on hover) */
+.idea-acts { position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; opacity: 0; transform: translateY(-2px); transition: opacity .15s ease, transform .15s ease; }
+.idea:hover .idea-acts, .idea:focus-within .idea-acts { opacity: 1; transform: none; }
+.idea-act { font-size: 11.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--panel); color: var(--accent-ink); border: 1px solid var(--rim, var(--line)); box-shadow: 0 4px 12px rgba(91, 63, 208, .12); cursor: pointer; }
+.idea-act:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+.share-owner { font-size: 12.5px; color: #1d4ed8; }
+@media (prefers-color-scheme: dark) { .share-owner { color: #93c5fd; } }

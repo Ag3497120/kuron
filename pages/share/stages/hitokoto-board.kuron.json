@@ -1,0 +1,75 @@
+{
+ "kuron": "kuron-stage",
+ "version": 1,
+ "made": "2026-12-05",
+ "app": "kuron 0.1.0",
+ "name": "ひとこと伝言板（見本）",
+ "lang": "ja",
+ "brief": "近くにいる人どうしで、ひとことを残す伝言板。\n- 書き込む: 入力したひとことを、書いた時刻と名前（ゲスト）をつけて一番上に足す。空のときは何もしない。\n- いいね: その伝言のいいねを 1 増やす。",
+ "values": {
+  "board": "<div class=\"board\" style=\"font-family:'Hiragino Sans',sans-serif;background:linear-gradient(180deg,#f8f7ff,#eef0fb);color:#23213a;min-height:100%;padding:22px 18px;box-sizing:border-box\">\n<h1 style=\"margin:0 0 4px;font-size:22px;font-weight:600;letter-spacing:.04em\">ひとこと伝言板</h1>\n<p style=\"margin:0 0 16px;color:#6d6a86;font-size:13px\">近くにいる人に、ひとことを残せます。</p>\n<div style=\"display:flex;gap:8px;margin-bottom:16px\"><input name=\"text\" placeholder=\"ひとこと\" style=\"flex:1;padding:10px 14px;border-radius:999px;border:1px solid rgba(91,63,208,.2);font:inherit\"><button data-intent=\"書き込む\" style=\"padding:10px 18px;border:0;border-radius:999px;color:#fff;font-weight:600;background:linear-gradient(140deg,#8b74f6,#6a52e3)\">書き込む</button></div>\n<div style=\"display:flex;flex-direction:column;gap:10px\">\n<template data-each=\"notes\" data-sort=\"at\" data-empty=\"まだ何もありません\">\n<div style=\"background:rgba(255,255,255,.75);border-radius:16px;padding:12px 14px;box-shadow:0 8px 24px rgba(91,63,208,.10)\"><div style=\"font-size:15px\">{text}</div><div style=\"font-size:12px;color:#6d6a86;margin-top:4px\">{by} · {at}</div><button data-intent=\"いいね\" style=\"margin-top:6px;border:0;background:#efebff;color:#4b36b8;border-radius:999px;padding:3px 12px;font-size:12px\">いいね {likes}</button></div>\n</template>\n</div></div>"
+ },
+ "collections": {
+  "notes": [
+   {
+    "id": 1,
+    "text": "駅前の桜、もう咲いてます",
+    "by": "ゲスト",
+    "at": "09:12",
+    "likes": 3
+   },
+   {
+    "id": 2,
+    "text": "3 階の自販機、あったかいお茶あり",
+    "by": "ゲスト",
+    "at": "10:40",
+    "likes": 1
+   },
+   {
+    "id": 3,
+    "text": "午後から雨らしいです",
+    "by": "ゲスト",
+    "at": "11:05",
+    "likes": 0
+   }
+  ]
+ },
+ "screens": [
+  {
+   "name": "伝言板",
+   "device": "スマートフォン",
+   "frame": "phone",
+   "parts": [
+    {
+     "kind": "page",
+     "value": "board"
+    }
+   ]
+  }
+ ],
+ "timers": [],
+ "checks": [
+  {
+   "name": "書き込むと一番上に出る",
+   "steps": [
+    {
+     "intent": "書き込む",
+     "inputs": {
+      "text": "こんにちは"
+     }
+    }
+   ],
+   "expect": [
+    "こんにちは が一覧の先頭にある"
+   ]
+  }
+ ],
+ "reality": null,
+ "output": {
+  "sounds": [],
+  "bands": []
+ },
+ "nextId": 4,
+ "by": "kuron（見本）",
+ "note": "kuron の共有サイトの見本です。kuron for Mac で開くと、押すたびに AI が演じます。"
+}

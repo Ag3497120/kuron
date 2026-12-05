@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- the preview of a stage someone shared: kuron's own scripts only; the frame has no origin of its own (sandbox), so even a
+     page that got past the cleaning could reach nothing of the site -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; font-src data:">
+<link rel="stylesheet" href="../web/face.css">
+<style>html,body{margin:0;background:transparent;font-family:"Hiragino Sans",-apple-system,sans-serif}#root{padding:8px}</style>
+<script src="../app/i18n-table.js"></script>
+<script src="../ui/parts.js"></script>
+<script src="../web/face.js"></script>
+<script src="../web/devices.js"></script>
+<script src="frame.js"></script>
+</head>
+<body><div id="root" class="screens kface"></div></body>
+</html>

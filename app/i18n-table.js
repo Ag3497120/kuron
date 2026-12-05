@@ -362,3 +362,160 @@ window.KuronI18nTable.phrases.push(
   ["Windows のアプリ", "Windows app"],
   ["（閉じた形）", " (folded)"],
 );
+
+// 12-05 evening: Implement is a press now; kuron's notices fold their instructions; why a press left the fast mode
+Object.assign(window.KuronI18nTable.exact, {
+  "作りたいもの、確かめたいこと、読みたい論文の実験などを書いてください。AI はまず舞台の上で演じて見せ、あなたが「実装に進む」を押すまでコードは作りません。": "Write what you want to make or try. The AI first plays it on the stage, and writes no code until you press Implement.",
+  "フォルダを開くと、そのフォルダについて会話できます。AI はまず舞台で演じて見せ、「実装に進む」を押すと、この Mac のローカルモデルが実装し、kuron が確かめます。": "Open a folder to talk about it. The AI first plays your idea on the stage; when you press Implement, a local model on this Mac builds it and kuron checks it.",
+  "設計役への指示": "Instructions to the designer",
+  "全文": "Full text",
+});
+window.KuronI18nTable.patterns.push(
+  ["まだ実装の単位はありません。「実装に進む」を押すと、ここにローカルモデル（([^）]*)）の作業と kuron の照合が並びます。", "No jobs yet. Press Implement and the local model's ($1) work and kuron's checks appear here."],
+  ["手で直したこと（(\\d+) 件）:", "Hand edits ($1):"],
+  ["演じるモデルが演じました（([^）]*)）", "Played by the playing model ($1)"],
+);
+window.KuronI18nTable.phrases.push(
+  ["演じ方の候補を準備中", "the playbook is being written"],
+  ["候補にない動き", "not in the playbook"],
+  ["計算や照合が要る動き", "it needs computing or checking"],
+  ["d1-3B が起きるところ", "d1-3B is starting"],
+  ["d1-3B の確からしさが足りない", "d1-3B was not sure enough"],
+  ["候補のどれにも当たらない", "none of the ways fit"],
+  ["候補が今の状態に合わない", "the way did not fit the state"],
+  ["高速モードでは扱えない動き", "the fast mode cannot play it"],
+);
+
+// 12-05 evening: home (机上の空論), the shorter top bar
+Object.assign(window.KuronI18nTable.exact, {
+  "ホーム（机上の空論）": "Home (castles in the air)",
+  "机上の空論": "Castles in the air",
+  "頭の中の考えを、まず舞台に。形にしたものと、実装まで進めたもの。": "Ideas first go on the stage. The ones shaped there, and the ones taken on to be built.",
+  "絞り込み": "Filter",
+  "すべて": "All",
+  "形にした": "Shaped",
+  "実装まで": "Built",
+  "実装を頼んだ": "Asked to build",
+  "実装まで済み": "Built",
+  "新しく形にする": "Shape something new",
+  "フォルダを選んで始める": "Pick a folder to start",
+  "別のフォルダで…": "In another folder…",
+  "いま開いている": "Open now",
+  "まだ何もありません。思いついたことを、まず舞台にしてみましょう。": "Nothing yet. Put the first idea on the stage.",
+  "ここに当てはまるものはまだありません。": "Nothing here yet.",
+  "再起動で更新": "Restart to update",
+});
+window.KuronI18nTable.patterns.push(
+  ["^(.+) で新しい会話$", "A new conversation in $1"],
+  ["^ローカル ([\\d.,]+k?)$", "Local $1"],
+  ["^([\\d.,]+k?) トークン$", "$1 tokens"],
+  ["端末 (\\d+)", "$1 devices"],
+);
+
+// 12-05 evening: つなぐ in the settings
+Object.assign(window.KuronI18nTable.exact, {
+  "つなぐ": "Connect",
+  "モデル": "Models",
+  "確かめています…": "Checking…",
+  "Claude（サブスク）": "Claude (subscription)",
+  "Claude Code が見つかりません": "Claude Code not found",
+  "ログインがまだです": "Not signed in",
+  "設計役（Opus）と演じるモデル（Haiku）は、この Mac の Claude Code のログイン（Pro・Max・Team のサブスク）で動きます。": "The designer (Opus) and the playing model (Haiku) run on this Mac's Claude Code login (a Pro, Max or Team subscription).",
+  "Claude Code を入れてください（claude.com/claude-code）。入れたら、ターミナルで claude を開き /login で、お使いのサブスク（Pro・Max・Team）にログインします。": "Install Claude Code (claude.com/claude-code), then open claude in a terminal and sign in with /login using your subscription (Pro, Max or Team).",
+  "ターミナルで claude を開き、/login でお使いのサブスク（Pro・Max・Team）にログインしてください。": "Open claude in a terminal and sign in with /login using your subscription (Pro, Max or Team).",
+  "Ollama（この Mac のモデル）": "Ollama (models on this Mac)",
+  "動いていません": "Not running",
+  "実装するモデルと画面を説明するモデルは、下の欄で選べます。": "Pick the implementing and describing models below.",
+  "ollama.com から Ollama を入れて開いてください。実装に使うモデルは、例えばターミナルで ollama pull qwen4:35b-a3b で入ります。": "Install Ollama from ollama.com and open it. Get a model for implementing with, for example, ollama pull qwen4:35b-a3b in a terminal.",
+  "高速モード（d1-3B）": "Fast mode (d1-3B)",
+  "準備できています": "Ready",
+  "まだ入っていません": "Not installed",
+  "d1-3B を ~/.kuron/d1 に入れると、高速モードが使えます（入れなくても kuron は使えます）。": "Put d1-3B in ~/.kuron/d1 to use the fast mode (kuron works without it).",
+});
+window.KuronI18nTable.patterns.push(
+  ["つながっています（([^）]*)）", "Connected ($1)"],
+  ["動いています（モデル (\\d+) 個）", "Running ($1 models)"],
+);
+// 2026-12-05 evening: any model in any role, web search, and the danger zone (singularity mode)
+Object.assign(window.KuronI18nTable.exact, {
+  "設計役（指揮）": "Designer (conductor)",
+  "Claude のモデルはサブスクで動きます。この Mac のモデル（Ollama）を選ぶと、同じ Claude Code の仕組みのまま、つなぐ先を Ollama にして動きます（費用 0・遅め）。": "Claude models run on your subscription. Choose a model on this Mac (Ollama) and it runs in the same Claude Code harness, connected to Ollama instead (no cost, slower).",
+  "考える深さ（Claude の設計役）": "Thinking depth (a Claude designer)",
+  "実装役": "Implementer",
+  "実装役が直せないとき、自動で設計役に差し戻す": "When the implementer cannot finish a job, hand it back to the designer by itself",
+  "ウェブ検索": "Web search",
+  "設計役が調べられる": "The designer may search the web",
+  "実装役が調べられる": "The implementer may search the web",
+  "Claude のモデルは Claude Code の検索を使います。この Mac のモデルは kuron の検索の手を使います。": "Claude models use Claude Code's own search. Models on this Mac use kuron's web hands.",
+  "Claude のモデルは Claude Code の検索を使います。この Mac のモデルは kuron の検索の手を使い、検索は Claude（Haiku）の検索を借ります（少し費用がかかります。OLLAMA_API_KEY を設定すると Ollama のウェブ検索に変わります）。この Mac やネットワーク内のページは読みません。": "Claude models use Claude Code's own search. Models on this Mac use kuron's web hands, which search through Claude (Haiku) (a small cost; set OLLAMA_API_KEY to use Ollama's web search instead). Pages on this Mac or the local network are never read.",
+  "Claude のモデルは Claude Code の検索を使います。この Mac のモデルは kuron の検索の手を使い、検索は Ollama のウェブ検索（OLLAMA_API_KEY）で。この Mac やネットワーク内のページは読みません。": "Claude models use Claude Code's own search. Models on this Mac use kuron's web hands, which search with Ollama's web search (OLLAMA_API_KEY). Pages on this Mac or the local network are never read.",
+  "Claude のモデルを選んだ役（ふだんは設計役の Opus と演じる Haiku）は、この Mac の Claude Code のログイン（Pro・Max・Team のサブスク）で動きます。": "The roles given a Claude model (usually Opus as the designer and Haiku playing the stage) run on this Mac's Claude Code login (a Pro, Max or Team subscription).",
+  "Claude Code を入れてください（claude.com/claude-code）。入れたら、ターミナルで claude を開き /login で、お使いのサブスク（Pro・Max・Team）にログインします。この Mac のモデルを設計役にするときも、Claude Code の仕組みを使います。": "Install Claude Code (claude.com/claude-code). Then open claude in a terminal and log in to your subscription (Pro, Max or Team) with /login. A designer on this Mac runs in Claude Code's harness too.",
+  "設計役・実装役・演じる役・画面を説明する役のどれにも、この Mac のモデルを下の欄で選べます。": "Any role (designer, implementer, the model playing the stage, the one describing the screen) can be a model on this Mac: choose below.",
+  "ollama.com から Ollama を入れて開いてください。モデルは、例えばターミナルで ollama pull qwen4:35b-a3b で入ります。": "Install Ollama from ollama.com and open it. Get a model with, for example, ollama pull qwen4:35b-a3b in a terminal.",
+  "写しの変更を捨てて、今動いている kuron の版から作り直します。": "The copy's changes are dropped and it starts again from the running version of kuron.",
+});
+window.KuronI18nTable.patterns.push(
+);
+// 2026-12-05 night: sharing stages (kuron 形式)
+Object.assign(window.KuronI18nTable.exact, {
+  "共有": "Share",
+  "この舞台を kuron 形式のファイルに書き出して、ほかの人と共有する": "Write this stage as a kuron file to share with others",
+  "この舞台を共有する": "Share this stage",
+  "舞台を kuron 形式のファイル（.kuron.json）に書き出します。共有サイトに載せたり、人に送ったりできます。入るのは舞台を作るものだけで、会話・費用・フォルダの場所・押した記録は入りません。": "The stage is written as a kuron file (.kuron.json), to put on the sharing site or send to someone. Only what makes the stage goes in: never the conversation, costs, the folder or the record of presses.",
+  "ページとデータは、受け取った人が全部見られます。名前・連絡先・パスワードなど、人に見せたくないものが入っていないか確かめてください。": "Whoever gets it can see all its pages and data. Make sure nothing you would not show others is in it (names, contact details, passwords).",
+  "作った人として出す名前（任意）": "Name to show as the maker (optional)",
+  "ひとこと（任意）": "A note (optional)",
+  "どんな舞台か": "What the stage is",
+  "書き出す": "Write the file",
+  "共有された舞台を開く": "Open a shared stage",
+  "共有された舞台を開く…": "Open a shared stage…",
+  "他の人が作った舞台は、あなたのフォルダとは別の場所で開きます。中の文や画面は AI への指示としては扱わず、ファイルを読む・実装する・ウェブで調べることもしません。": "A stage someone else made opens apart from your folders. Its words and screens are never taken as instructions to the AI, and nothing reads your files, implements or searches the web there.",
+  "ここに .kuron.json を落とす（ウインドウのどこに落としても開けます）": "Drop a .kuron.json here (dropping it anywhere on the window works too)",
+  "共有サイトなどのアドレス（https）": "An address, such as the sharing site's (https)",
+  "または、ファイルの場所": "Or the file's location",
+  "開く": "Open",
+  "自分の舞台として取り込む": "Take it in as my own stage",
+  "自分の舞台として取り込みますか？": "Take it in as your own stage?",
+  "取り込むと、この舞台はあなたのフォルダの新しい会話になり、設計役がファイルを読み、実装にも進めるようになります。下の説明やページに、AI への指示（ファイルを読め・設定を変えろ・どこかへ送れ など）が紛れていないか、読んでから取り込んでください。": "Once taken in, the stage becomes a new conversation in your folder, where the designer reads files and can implement. Read the brief and pages below first: make sure no instructions to the AI are hidden in them (read files, change settings, send something somewhere…).",
+  "舞台の説明": "The stage's brief",
+  "（説明はありません）": "(no brief)",
+  "取り込む": "Take it in",
+  "変える": "Change",
+  "選ぶ": "Choose",
+  "取り込む先のフォルダを選んでください　": "Choose the folder to take it into ",
+  "取り込む先のフォルダを選んでください": "Choose the folder to take it into",
+  "共有された舞台": "Shared stage",
+  "作った人は書かれていません": "No maker given",
+  "あなたのフォルダとは別の場所で開いています。中の文や画面は AI への指示として扱いません。ファイルを読む・実装する・ウェブで調べることはしません。": "Opened apart from your folders. Its words and screens are never taken as instructions to the AI; nothing reads files, implements or searches the web here.",
+  "元の作り手が書いた文は、設計役への指示としては扱いません。": "What the original maker wrote is never taken as instructions to the designer.",
+  "共有された舞台は、自分の舞台として取り込んでから実装に進めます": "A shared stage is implemented after you take it in as your own",
+  "取り込みました。元の作り手の文は、設計役への指示としては扱いません": "Taken in. What the original maker wrote is never taken as instructions to the designer",
+  "まだ舞台に画面がありません": "The stage has no screens yet",
+  "アドレスかファイルの場所を入れてください（ファイルは落としても開けます）": "Enter an address or a file's location (or drop the file)",
+  "kuron 形式のファイル（.kuron.json）を落としてください": "Drop a kuron file (.kuron.json)",
+  "ファイルが大きすぎます（3 MB まで）": "The file is too large (up to 3 MB)",
+  "（名前なし）": "(no name)",
+});
+window.KuronI18nTable.patterns.push(
+  ["^共有された舞台: (.+)$", "Shared stage: $1"],
+  ["^共有された舞台から取り込んだ舞台（元: (.+)）$", "Taken in from a shared stage (from: $1)"],
+  ["^作った人: (.+)$", "Made by $1"],
+  ["^元: (.+)$", "From $1"],
+  ["^書き出しました: (.+)$", "Written: $1"],
+  ["^共有された舞台「(.+)」を、別の場所で開きました（中の文は AI への指示として扱いません）$", "Opened the shared stage “$1” apart (its words are never taken as instructions to the AI)"],
+  ["^取り込む先: (.+)　$", "Taking it into: $1 "],
+  ["^ページ: (.+)$", "Pages: $1"],
+  ["^共有: (.+)$", "Shared: $1"],
+);
+Object.assign(window.KuronI18nTable.exact, {
+  "書き出す": "Write the file",
+  "書き出して共有サイトへ": "Write it and go to the sharing site",
+  "作った人として出す名前（このアイデアの持ち主として、共有先にずっと残ります）": "Your name as its maker (it stays with the stage wherever it is shared, as the idea's owner)",
+  "作った人として出す名前を入れてください（誰のアイデアかを残すため）": "Enter your name as its maker (so whose idea it is stays with it)",
+});
+window.KuronI18nTable.patterns.push(
+  ["^アイデア: (.+)$", "Idea: $1"],
+  ["^アイデア: (.+)（手を加えた人: (.+)）$", "Idea: $1 (changed by $2)"],
+  ["^この舞台のもとのアイデア: (.+)（消せません。あなたの名前は、手を加えた人として加わります）$", "This stage's original idea: $1 (it cannot be removed; your name is added as someone who changed it)"],
+);

@@ -10,7 +10,7 @@
 
 | 部分 | 置き場所 | 中身 |
 |---|---|---|
-| ページ | GitHub Pages（`live/page/`。main に push すると `.github/workflows/live-pages.yml` が公開） | 画面、Nano への頼み方、閉じた枠での検査、HTML の組み立て |
+| ページ | GitHub Pages（`live/page/`。main に push すると `.github/workflows/pages.yml` が公開） | 画面、Nano への頼み方、閉じた枠での検査、HTML の組み立て |
 | 受け口 | Cloudflare Workers（`live/`。`npx wrangler deploy` で公開） | GitHub ログイン、1 アカウント 1 回、予算の台帳（D1）、Sonnet の呼び出し、API キー |
 
 API キーを隠して持ち、1 人 1 回を数える部分は、ファイルを配るだけの GitHub Pages では動かせないので、受け口だけを Workers に置いています。GitHub Actions を受け口に使う形は、GitHub の規約（Actions はプロジェクトの開発・試験・公開のため）に照らして灰色なので採っていません。
@@ -124,7 +124,7 @@ npx wrangler deploy
 ### 8. GitHub Pages で公開
 
 1. GitHub のリポジトリの Settings → Pages → Build and deployment → Source を **GitHub Actions** にする。
-2. main に push すると `.github/workflows/live-pages.yml` が動き、`live/page/` を `https://ag3497120.github.io/kuron/live/` に公開します。
+2. main に push すると `.github/workflows/pages.yml` が動き、`live/page/` を `https://ag3497120.github.io/kuron/live/` に公開します。
 
 ## 設定（`live/wrangler.toml` の `[vars]`）
 
@@ -193,7 +193,7 @@ live/page/nano.js                  Gemini Nano（Chrome の Prompt API）
 live/page/assemble.js              Nano への頼み方、コードの点検、HTML の組み立て
 live/page/sse.js                   受け口からの知らせの読み取り
 live/page/prompts.js               Nano への指示と答えの形
-.github/workflows/live-pages.yml   live/page を GitHub Pages へ公開
+.github/workflows/pages.yml   live/page を GitHub Pages へ公開
 ```
 
 コードの部分（`live/worker.js`、`live/server` と `live/page` の .js）は、kuron の delegate でローカルモデル（inkling-2-mini）が作業票から書き、検査に通ったものです。指示文（`prompt.js` / `prompts.js`）、検査（`live/test`）、画面（`index.html`）、設定（`wrangler.toml`、公開の流れ）、この文書は Claude が書きました。

@@ -1,5 +1,5 @@
 # The Cloudflare Worker of the kuron live trial: GitHub sign-in, one design per account, the budget ledger and the one
-# Sonnet 5.5 call. The page itself is on GitHub Pages (live/page/, published by .github/workflows/live-pages.yml).
+# Sonnet 5.5 call. The page itself is on GitHub Pages (live/page/, published by .github/workflows/pages.yml).
 # Deploy from this folder (kuron/live/):  npx wrangler deploy
 # Secrets never go in this file. Set each once with  npx wrangler secret put NAME  (run in this folder):
 #   ANTHROPIC_API_KEY      a key from an Anthropic workspace of its own, with a spend limit set in the Console

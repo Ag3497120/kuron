@@ -15,9 +15,10 @@ const cmd = args.shift();
 const flag = (n, d) => { let i = args.indexOf("--" + n); if (i < 0 && n.length === 1) i = args.indexOf("-" + n); if (i < 0) return d; const v = args[i + 1]; args.splice(i, 2); return v };
 
 // `kuron hands`: the hands as an MCP server over stdio, bound to a running kuron host (used by claude -p, Codex, any MCP client)
+// --web: the web hands too (a model the person allowed to search, with no search of its own)
 if (cmd === "hands") {
   const url = flag("url", process.env.KURON_URL || "http://127.0.0.1:4870"), role = flag("role", "event"), turn = flag("turn", process.env.KURON_TURN || "external:" + role);
-  serveMcp({ tools: handsFor(role), call: (name, a) => callHand(url, turn, name, a) });
+  serveMcp({ tools: [...handsFor(role), ...(args.includes("--web") ? handsFor("web") : [])], call: (name, a) => callHand(url, turn, name, a) });
 } else main().catch(e => { console.error(e.message); process.exit(1) });
 
 async function main() {
