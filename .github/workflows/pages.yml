@@ -46,5 +46,14 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      # right after a push, Pages has answered "Deployment failed, try again later" (2026-12-05, twice), while the same
+      # artifact deployed a minute later: one more try after a minute
       - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Wait a minute before trying again
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+      - id: deployment-again
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
