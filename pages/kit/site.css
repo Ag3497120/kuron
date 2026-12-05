@@ -73,7 +73,6 @@ img { max-width: 100%; }
 .card .owner { font-size: 13px; color: #1d4ed8; font-weight: 600; }
 .card p { margin: 0; font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .card .meta { margin-top: auto; font-size: 12px; color: var(--muted); }
-@media (prefers-color-scheme: dark) { .card .owner, .owner-line { color: #93c5fd; } }
 
 /* the viewer of one shared stage */
 .owner-line { font-size: 15px; font-weight: 600; color: #1d4ed8; }
@@ -88,3 +87,6 @@ code { font-family: var(--mono); font-size: .92em; background: var(--glass-2); b
 
 .site-foot { padding: 40px 0 56px; color: var(--muted); font-size: 13px; text-align: center; }
 .site-foot a { color: var(--muted); }
+
+/* whose idea it is stays readable on the night sky (after the rules it overrides) */
+@media (prefers-color-scheme: dark) { .card .owner, .owner-line { color: #93c5fd; } }
