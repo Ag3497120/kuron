@@ -46,4 +46,4 @@ GITHUB_CLIENT_ID = ""
 [[d1_databases]]
 binding = "DB"
 database_name = "kuron-live"
-database_id = "REPLACE-WITH-THE-ID-FROM-wrangler-d1-create"
+database_id = "0f23cee3-76bb-4546-89eb-d73dcacf3071"

@@ -592,3 +592,10 @@ html[data-site="try"] #settings h3:has(+ #checks) { display: none; }
 .try-langs { align-self: flex-end; display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line2); }
 .try-langs button { font: inherit; font-size: 12px; border: 0; background: transparent; color: var(--muted); padding: 3px 10px; border-radius: 999px; cursor: pointer; }
 .try-langs button.on { background: var(--panel); color: var(--accent-ink); font-weight: 600; }
+/* reverse mode: a stage made from code, and how many of its checks hold */
+.reverse-bar { margin: 10px 12px 0; padding: 10px 12px; border-radius: 16px; border: 1px solid rgba(16, 150, 120, .3); background: linear-gradient(135deg, rgba(209, 250, 229, .75), rgba(236, 232, 255, .7)); display: flex; flex-direction: column; gap: 6px; }
+.reverse-mark { width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center; color: #fff; font-size: 14px; background: linear-gradient(135deg, #10a37f, #7c68f0); flex: none; }
+.reverse-result { margin: 0; font-size: 12.5px; line-height: 1.6; }
+.reverse-detail { font-size: 12px; color: var(--muted); }
+.reverse-detail ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.6; }
+@media (prefers-color-scheme: dark) { .reverse-bar { background: linear-gradient(135deg, rgba(6, 78, 59, .45), rgba(44, 37, 71, .6)); } }

@@ -58,6 +58,12 @@
       <p id="shared-note" class="shared-note"></p>
       <div class="shared-row"><span id="shared-rule" class="shared-rule"></span><button type="button" class="btn" id="adopt-btn">自分の舞台として取り込む</button></div>
     </div>
+    <div id="reverse-bar" class="reverse-bar" hidden>
+      <div class="shared-head"><span class="reverse-mark" aria-hidden="true">⟲</span><b id="reverse-title">コードから作った舞台</b><span id="reverse-facts" class="shared-by"></span></div>
+      <p id="reverse-result" class="reverse-result"></p>
+      <div class="shared-row"><button type="button" class="btn" id="reverse-check">本物のテストどおりか確かめる</button></div>
+      <details id="reverse-detail" class="reverse-detail" hidden><summary>成り立たなかった筋書き</summary><ul id="reverse-fails"></ul></details>
+    </div>
     <div id="messages"></div>
     <div id="attach-line" class="attach-line" hidden></div>
     <form id="composer">

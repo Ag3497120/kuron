@@ -1,7 +1,7 @@
 # Publishes kuron's one site to GitHub Pages at https://ag3497120.github.io/kuron/ : the top page, the sharing site
-# (/share/, whose list is made from the shared .kuron.json files at build time), the try site (/try/) and the kuron live
-# trial page (/live/). pages/build.mjs assembles it; the servers behind the try site and the live trial are Cloudflare
-# Workers (deployed with wrangler, not from here).
+# (/share/, whose list is made from the shared .kuron.json files at build time) and the try site (/try/). pages/build.mjs
+# assembles it; the servers behind the try site and the live trial are Cloudflare Workers (deployed with wrangler, not
+# from here).
 name: kuron site
 
 on:
@@ -9,7 +9,6 @@ on:
     branches: [main]
     paths:
       - "pages/**"
-      - "live/page/**"
       - "docs/images/**"
       - "ui/parts.js"
       - "web/**"

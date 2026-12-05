@@ -5,7 +5,7 @@
 //   /try/        the try site: kuron for Mac's own page (app/index.html, made here with data-site="try"), its host in the
 //                browser (pages/try/host.js) and the parts it uses; the Worker's address comes from KURON_TRY_API or
 //                pages/try/api.txt
-//   /live/       the kuron live trial page (live/page/)
+//   (the kuron live trial page, live/page/, is not on the site: the try site took its place and it does not share the look)
 //   /kit/        the sites' shared look;  /img/  the pictures in docs/images
 //   /ui/, /web/, /app/   the parts kuron for Mac draws its stage with, so the sites draw a stage exactly as the app does
 // Used by .github/workflows/pages.yml and to look at the site on this computer:  node pages/build.mjs [_site]
@@ -22,7 +22,6 @@ const copy = (from, to) => existsSync(join(ROOT, from)) && cpSync(join(ROOT, fro
 
 copy("pages", ".");
 rmSync(join(OUT, "build.mjs"), { force: true });
-copy("live/page", "live");
 copy("docs/images", "img");
 for (const f of ["ui/parts.js", "web/face.js", "web/face.css", "web/devices.js", "web/stage-format.js", "web/edit.js", "web/edit-scan.js"]) copy(f, f);
 copy("app", "app");

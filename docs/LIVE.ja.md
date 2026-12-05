@@ -1,5 +1,7 @@
 # kuron live（期間限定のお試し）
 
+> 2026-12-05: サイト（GitHub Pages）には、今は live のページを載せていません。同じ Worker を使う「試すサイト」（docs/TRY.ja.md）が代わりで、サイトのデザインもそちらにそろえています。live を公開するときは、`pages/build.mjs` に `live/page` の写しを戻します。
+
 `https://ag3497120.github.io/kuron/live/` で動く、kuron の形をそのまま体験できるページです。
 
 1. **Sonnet 5.5 が 1 回だけ設計する。** 訪問者の思いつきから、ページ（HTML と CSS、コードなし）と 3〜7 枚の作業票（関数 1 つずつの説明と検査）を作ります。費用はプロジェクトの API キー持ち。

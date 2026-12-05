@@ -117,6 +117,17 @@ cleaning of pages and drawings in `ui/parts.js` and `web/face.js`, so nothing a 
 The sharing site (`pages/share/`, GitHub Pages) lists the shared files, made into a list at build time with the same
 reader, and draws each in a sandboxed frame with no origin of its own, with kuron's own face.
 
+## Reverse mode (kuron for Mac)
+
+An existing program made into a stage, read from its code. kuron writes a map of the folder (`.kuron/map.md`: the source
+files git knows, by folder, with sizes, first comments, tests and package scripts; vendored, generated and lock files left
+out), then gives the designer one instruction that is the same for every folder (`REVERSE_PROMPT`): screens as the code
+draws them, each intent with what the code does and where it was read (path:line), the screens' rules, data shaped like
+the code's models, and 3 to 8 checks taken from the program's own tests. Nothing in the folder changes. The stage's checks
+are then played on a copy of the world, one press at a time by the event model, and each expectation is judged against
+the world before and after (as kuron dev does), so the person sees how many of the program's own tests hold on the
+stage, and which do not and why.
+
 ## The try site (kuron on its website)
 
 `pages/try/` is kuron for Mac's own page (`app/index.html`, built with `data-site="try"`) with its host played in the

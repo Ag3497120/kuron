@@ -538,7 +538,11 @@
       return commitParts(s, parts, note, next);
     }
 
-    // a building block goes after the chosen element, or where it is dropped on the stage
+    // a building block goes after the chosen element, or where it is dropped on the stage. The words it starts with
+    // follow the stage's language (or the page's, when the stage names none), so an English stage gets English ones.
+    const BLOCK_EN = { "新しいボタン": "new button", "ここに文を書く": "Write something here", "選択肢 1": "Option 1", "選択肢 2": "Option 2", "見出し": "Heading", "ボタン": "Button", "入力": "Input", "チェック": "Check", "カード": "Card", "説明": "Description" };
+    const english = () => { const l = String(data().lang || "").trim(); return l ? !/^(ja|日本)/i.test(l) : (window.KuronI18n && window.KuronI18n.lang) === "en" };
+    const startWords = (s) => (english() ? s.replace(/新しいボタン|ここに文を書く|選択肢 [12]|見出し|ボタン|入力|チェック|カード|説明/g, (m) => BLOCK_EN[m]) : s);
     function freeName(html, base) { let i = 1; while (new RegExp(`name\\s*=\\s*["']?${base}${i}(?![0-9])`).test(html)) i++; return base + i }
     async function putBlock(id, at) {
       const B = BLOCKS.find((b) => b.id === id);
@@ -549,7 +553,7 @@
       if (t.kind === "page") {
         const html = view()[t.name];
         if (typeof html !== "string") return;
-        const piece = B.html.replace(/\{name\}/g, freeName(html, "field")).replace(/\{intent\}/g, "新しいボタン");
+        const piece = startWords(B.html.replace(/\{name\}/g, freeName(html, "field")).replace(/\{intent\}/g, "新しいボタン"));
         let r;
         try { r = X().insert(html, t.start, t.where || "after", piece) } catch (e) { return toast(e.message) }
         const ok = await commit({ kind: "page", name: t.name, base: html, next: r.html }, `置いた: ${B.label} ${short(piece, 80)}`, { kind: "page", name: t.name, start: r.at });
@@ -560,7 +564,7 @@
       const s = screenDef(t.screen);
       if (!s) return;
       const parts = clone(s.parts || []), list = listAt(parts, t.path), j = idx(t.path) + ((t.where || "after") === "after" ? 1 : 0);
-      const p = JSON.parse(JSON.stringify(B.part).replace(/\{name\}/g, "field" + (parts.length + 1)).replace(/\{intent\}/g, "新しいボタン"));
+      const p = JSON.parse(startWords(JSON.stringify(B.part).replace(/\{name\}/g, "field" + (parts.length + 1)).replace(/\{intent\}/g, "新しいボタン")));
       list.splice(j, 0, p);
       const ok = await commitParts(s, parts, `置いた: ${partName(p)}`, { kind: "part", screen: t.screen, path: pathAt(t.path, j) });
       if (ok && B.asks) onChange({ ask: "intent" });

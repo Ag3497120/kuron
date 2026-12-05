@@ -131,7 +131,11 @@ function renderHome() {
   const shared = el("button", "link idea-other", "共有された舞台を開く…");
   shared.type = "button";
   shared.onclick = openSharedDialog;
-  add.append(start, ...(SITE ? [] : [other]), shared);
+  // reverse mode: the open folder's code made into a stage (only kuron for Mac has folders)
+  const reverse = el("button", "link idea-other", "コードから舞台を作る…");
+  reverse.type = "button";
+  reverse.onclick = startReverse;
+  add.append(start, ...(SITE ? [] : [other, reverse]), shared);
   grid.append(add);
   const shown = ideas.filter((x) => homeFilter === "all" || (homeFilter === "built" ? x.state !== "stage" : x.state === "stage"));
   for (const x of shown) {
@@ -249,7 +253,10 @@ function messageNode(m) {
     const implement = /^IMPLEMENT\b/.test(m.text);
     const b = el("div", "msg user");
     if (implement) b.append(el("div", "msg-tag", "実装に進む"));
-    b.append(md(m.text.replace(/^IMPLEMENT\s*/, "").replace(/\n\n\[kuron\] The person changed the stage by hand[\s\S]*$/, "").replace(/\n\n\[画面の様子[\s\S]*$/, "").replace(/\n\n\[舞台で印を付けたところ\][\s\S]*$/, "")));
+    // the person's words in .msg-body, which the English frame never translates (app/i18n.js)
+    const body = el("div", "msg-body");
+    body.append(md(m.text.replace(/^IMPLEMENT\s*/, "").replace(/\n\n\[kuron\] The person changed the stage by hand[\s\S]*$/, "").replace(/\n\n\[画面の様子[\s\S]*$/, "").replace(/\n\n\[舞台で印を付けたところ\][\s\S]*$/, "")));
+    b.append(body);
     if (/\[画面の様子/.test(m.text)) b.append(el("div", "msg-note", "画面の様子（ローカルの説明）を添えました"));
     const marks = /\[舞台で印を付けたところ\]\n([\s\S]*?)(\n\n|$)/.exec(m.text);
     if (marks) b.append(el("div", "msg-note", "舞台で印を付けたところ " + marks[1].split("\n").filter((l) => l.startsWith("- ")).length + " 件を添えました"));
@@ -330,6 +337,7 @@ function renderChat() {
   $("implement").disabled = busy || pending.length > 0 || shared;
   $("implement").title = shared ? "共有された舞台は、自分の舞台として取り込んでから実装に進めます" : "今の舞台で実装を始める（確かめてから始まります）";
   renderSharedBar();
+  renderReverseBar();
   list.scrollTop = list.scrollHeight;
   renderAttachLine();
 }
@@ -786,9 +794,10 @@ async function openSettings() {
     const m = await api("/api/app/models");
     // any role can be a Claude model or a model on this Mac (Ollama)
     const CLAUDE = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"];
+    // a chosen model that is neither on this Mac nor a Claude model says so, so a job does not fail later for it
     const fill = (sel, names) => {
       sel.textContent = "";
-      for (const x of new Set([st[sel.name], ...names])) sel.append(new Option(x, x, false, x === st[sel.name]));
+      for (const x of new Set([st[sel.name], ...names])) sel.append(new Option(names.includes(x) || names.includes(x + ":latest") || /^claude-|^(opus|sonnet|haiku)$/.test(x) ? x : x + "（この Mac に入っていません）", x, false, x === st[sel.name]));
     };
     fill(f.localModel, [...m.local, ...CLAUDE]);
     fill(f.visionModel, m.local);
@@ -1171,6 +1180,43 @@ async function adoptGo() {
   }
 }
 
+/* ---------- reverse mode: a stage made from the folder's code, and how many of its checks hold ---------- */
+async function startReverse() {
+  try {
+    if (!S?.folder) await pickFolder();
+    if (!S?.folder) return;
+    const r = await api("/api/app/reverse/start", { lang: window.KuronI18n?.lang || "ja" });
+    homeOpen = false;
+    streaming = null;
+    await refresh();
+    toast(`コードの地図を作り（${r.files} ファイル・テスト ${r.tests}）、設計役が読み始めました`);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+function renderReverseBar() {
+  const rv = S.conversation?.reverse;
+  $("reverse-bar").hidden = !rv;
+  if (!rv) return;
+  const checks = (S.world?.data?.checks || []).length, run = S.conversation.checksRun, busy = S.conversation.checking;
+  $("reverse-facts").textContent = `ソース ${rv.files} ファイル・テスト ${rv.tests}`;
+  $("reverse-result").textContent = busy ? `筋書きを演じています ${busy.done}/${busy.total}…` : run ? `筋書き ${run.total} 本中 ${run.passed} 本が、舞台でも成り立ちました` : checks ? `筋書き ${checks} 本（本物のテストから）。押すと、舞台で演じて数えます` : "設計役が筋書きを作るまで、確かめられません";
+  $("reverse-check").disabled = !checks || !!busy || !!S.conversation.busy;
+  const fails = (run?.results || []).filter((x) => !x.ok);
+  $("reverse-detail").hidden = !fails.length || !!busy;
+  const ul = $("reverse-fails");
+  ul.textContent = "";
+  for (const f of fails) ul.append(el("li", "", `${f.name}: ${f.error || f.expect.filter((e) => !e.pass).map((e) => e.text + " — " + e.reason).join(" / ")}`));
+}
+async function runStageChecks() {
+  try {
+    await api("/api/app/stage/checks", {});
+    toast("筋書きを、舞台の写しで演じています（演じる役が 1 歩ずつ）");
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
 /* ---------- small things ---------- */
 let toastTimer = null;
 function toast(msg) {
@@ -1229,6 +1275,12 @@ function listen() {
       if (e.phase === "playbook") toast(`高速モード: 候補を書きました（単純な動き ${e.ui}・照合が要る ${e.exact}、${e.seconds} 秒）`);
       if (e.phase === "ready") toast(`高速モード: d1-3B が起きました（${e.seconds} 秒）`);
       if (e.phase === "error") toast("高速モード: " + e.error);
+    }
+    // reverse mode: the stage's checks being played, and how many held
+    if (e.type === "stagecheck") {
+      if (e.phase === "done") toast(`筋書き ${e.total} 本中 ${e.passed} 本が、舞台でも成り立ちました`);
+      if (e.phase === "error") toast(e.error);
+      later(refresh, 80);
     }
     // A part the local model added to the catalog (or could not): the chat shows the call, this says how it ended.
     if (e.type === "extend") {
@@ -1331,6 +1383,7 @@ $("open-shared-go").onclick = () => {
   openShared(url ? { url } : { path });
 };
 $("adopt-btn").onclick = openAdoptDialog;
+$("reverse-check").onclick = runStageChecks;
 $("adopt-cancel").onclick = () => $("adopt-dlg").close();
 $("adopt-go").onclick = adoptGo;
 for (const t of [$("drop-zone"), document]) {

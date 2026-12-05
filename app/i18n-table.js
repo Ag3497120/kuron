@@ -553,3 +553,75 @@ window.KuronI18nTable.patterns.push(
   ["^部品カタログは kuron for Mac の機能です（ウェブ版にはありません）$", "The parts catalog is in kuron for Mac (not in the web version)"],
   ["^書き出しました: ダウンロード: (.+)$", "Written: downloaded $1"],
 );
+window.KuronI18nTable.patterns.push(["^(.+)（この Mac に入っていません）$", "$1 (not on this Mac)"]);
+// 2026-12-05 night: reverse mode (a stage made from the folder's code)
+Object.assign(window.KuronI18nTable.exact, {
+  "コードから舞台を作る…": "Make a stage from code…",
+  "コードから作った舞台": "A stage made from code",
+  "本物のテストどおりか確かめる": "Check it against the real tests",
+  "成り立たなかった筋書き": "Scenarios that did not hold",
+  "設計役が筋書きを作るまで、確かめられません": "It can be checked once the designer has written its scenarios",
+  "筋書きを、舞台の写しで演じています（演じる役が 1 歩ずつ）": "Playing the scenarios on a copy of the stage (one press at a time)",
+  "このフォルダのコードから、今の動きを舞台にして（逆変換）": "Make a stage of how this folder's code behaves now (reverse)",
+  "この舞台には確かめの筋書きがありません": "This stage has no check scenarios",
+  "筋書きを演じている途中です": "The scenarios are being played",
+  "このフォルダには、舞台にするコードが見つかりません": "No code to make a stage from was found in this folder",
+});
+window.KuronI18nTable.patterns.push(
+  ["^ソース (\\d+) ファイル・テスト (\\d+)$", "$1 source files, $2 tests"],
+  ["^筋書きを演じています (\\d+)/(\\d+)…$", "Playing the scenarios $1/$2…"],
+  ["^筋書き (\\d+) 本中 (\\d+) 本が、舞台でも成り立ちました$", "$2 of $1 scenarios held on the stage"],
+  ["^筋書き (\\d+) 本（本物のテストから）。押すと、舞台で演じて数えます$", "$1 scenarios (from the real tests). Press to play them on the stage and count"],
+  ["^コードの地図を作り（(\\d+) ファイル・テスト (\\d+)）、設計役が読み始めました$", "Mapped the code ($1 files, $2 tests); the designer is reading it"],
+  ["^コードから: (.+)$", "From code: $1"],
+);
+window.KuronI18nTable.patterns.push(
+  ["^コードから舞台を作るのは kuron for Mac の機能です（ウェブ版にはありません）$", "Making a stage from code is in kuron for Mac (not in the web version)"],
+  ["^筋書きを演じて数えるのは kuron for Mac の機能です（ウェブ版にはありません）$", "Playing and counting the scenarios is in kuron for Mac (not in the web version)"],
+);
+// 2026-12-05: the notes of hand edits (the design panel's list, the bar over the request box) and the microscope's
+// level list. A note is built from pieces (the element, the words before and after), so the pieces are swapped in turn.
+window.KuronI18nTable.patterns.push(
+  ["^元に戻した: ", "Undid: "],
+  ["部品「([^」]*)」（([^）]*)）", "part “$1” ($2)"],
+  ["文字: (.+?) 「([\\s\\S]*)」→「([\\s\\S]*)」$", "Text: $1 “$2” → “$3”"],
+  ["大きさ: (.+) を 幅 (\\S+)・高さ (\\S+) に$", "Size: $1 to width $2, height $3"],
+  ["大きさ: (.+) を 高さ (\\S+)・幅 (\\S+) に$", "Size: $1 to height $2, width $3"],
+  ["大きさ: (.+) を 幅 (\\S+) に$", "Size: $1 to width $2"],
+  ["大きさ: (.+) を 高さ (\\S+) に$", "Size: $1 to height $2"],
+  ["大きさ: (.+) を (.+) に$", "Size: $1 to $2"],
+  ["(width|height) なし", "$1 auto"],
+  ["複製した: ", "Duplicated: "],
+  ["消した: ", "Removed: "],
+  ["動かした（立体）: (.+) を 横 (-?[\\d.]+)px・縦 (-?[\\d.]+)px$", "Moved in 3D: $1 by $2px across, $3px down"],
+  ["動かした: (.+) を (.+) の前へ$", "Moved: $1 before $2"],
+  ["動かした: (.+) を (.+) の後ろへ$", "Moved: $1 after $2"],
+  ["動かした: (.+) を前へ$", "Moved: $1 earlier"],
+  ["動かした: (.+) を後ろへ$", "Moved: $1 later"],
+  ["重なり: (.+) を手前へ（z-index (-?\\d+)）$", "Stacking: $1 to the front (z-index $2)"],
+  ["重なり: (.+) を奥へ（z-index (-?\\d+)）$", "Stacking: $1 to the back (z-index $2)"],
+  ["押したら: (.+) → 「（なし）」$", "On press: $1 → (nothing)"],
+  ["押したら: (.+) → 「([\\s\\S]*)」$", "On press: $1 → “$2”"],
+  ["部品を添えた: (.+) の動きに (\\S+)$", "Part added: $2 to how $1 behaves"],
+  ["置いた: 見出し ", "Placed: Heading "],
+  ["置いた: 入力欄 ", "Placed: Input "],
+  ["置いた: 入力 ", "Placed: Input "],
+  ["置いた: 選択 ", "Placed: Select "],
+  ["置いた: チェック ", "Placed: Checkbox "],
+  ["置いた: 絵（絵文字） ", "Placed: Picture (emoji) "],
+  ["置いた: 区切り ", "Placed: Divider "],
+  ["置いた: カード ", "Placed: Card "],
+  ["置いた: ボタン ", "Placed: Button "],
+  ["置いた: 文 ", "Placed: Text "],
+  ["置いた: ", "Placed: "],
+  ["端末: 「(.+)」を (.+?)（(\\d+)×(\\d+)） に（前は (.+)）$", "Device: “$1” to $2 ($3×$4) (was $5)"],
+  ["端末: 「(.+)」を (.+) に（前は (.+)）$", "Device: “$1” to $2 (was $3)"],
+  ["\\(was ([^)・]*)・([^)]*)\\)$", "(was $1 · $2)"],
+  ["^段 (\\d+)（(\\d+) 個）", "Level $1 ($2)"],
+  [" · 選んだ要素はこの段", " · the chosen element is on this level"],
+  [" · 押すとこの段だけを触れる$", " · press to touch only this level"],
+);
+Object.assign(window.KuronI18nTable.exact, {
+  "「チェック」はこの画面（ふつうの部品の画面）には置けません。AI に頼んでください": "A checkbox cannot go on this screen (a screen of ordinary parts). Ask the AI",
+  "「カード」はこの画面（ふつうの部品の画面）には置けません。AI に頼んでください": "A card cannot go on this screen (a screen of ordinary parts). Ask the AI",
+});

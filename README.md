@@ -144,6 +144,8 @@ it and move `kuron.app` to Applications. It is signed and notarized, so it opens
   writes the jobs instead of the local model.
 - **Web search per role** (off by default): Claude models use Claude Code's own search; models on your Mac use kuron's web
   tools, which never read pages on your Mac or your local network.
+- **Reverse mode:** make a stage from an existing folder's code. kuron maps the folder, the designer reads it and writes
+  checks taken from the program's own tests, and kuron plays them on the stage and counts how many hold.
 - **Fast mode** (off by default): Liquid AI's d1-3B on your Mac judges simple presses from a playbook the playing model
   writes once.
 

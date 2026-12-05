@@ -421,6 +421,8 @@ async function handle(P, method, b, q) {
   if (P === "/api/app/share/open" && method === "POST") return shareOpen(b);
   if (P === "/api/app/share/adopt" && method === "POST") return shareAdopt(b);
   if (P.startsWith("/api/app/job") || P === "/api/app/checks") return NOT_HERE("実装");
+  if (P === "/api/app/reverse/start") return NOT_HERE("コードから舞台を作るの");
+  if (P === "/api/app/stage/checks") return NOT_HERE("筋書きを演じて数えるの");
   if (P.startsWith("/api/app/vision")) return NOT_HERE("画面の録画");
   if (P.startsWith("/api/app/scene/option") || P.startsWith("/api/app/parts/")) return NOT_HERE("部品カタログ");
   throw Error("unknown");
