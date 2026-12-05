@@ -1,27 +1,64 @@
 <div align="center">
 
+<img src="docs/images/kuron-icon.png" alt="kuron" width="128" height="128">
+
 # kuron
 
-**Try your idea as a working system with Claude, then let a local model on your Mac build it.**<br>
-Claude plays the idea on a stage, so you can use it and change it in words before any code exists. When you say
-"implement", a local model writes the code, and Kuron keeps only the changes that pass the checks you allowed.
+**Try your idea as a working system first, then build it.**<br>
+You describe an idea; the AI sets it up on a *stage* you can use by hand, and plays every press. Change it in words or by
+touching it. When you say "implement", a model writes the code and kuron keeps only the changes that pass your checks.
 
 [![GitHub stars](https://img.shields.io/github/stars/Ag3497120/kuron?style=for-the-badge)](https://github.com/Ag3497120/kuron/stargazers)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
 
 **English** · [日本語](README.ja.md) · [中文](README.zh.md)
 
-[![Six app ideas pasted at once: a greenhouse, a food truck, a Mars base, earphones, a wildfire watch and warehouse robots, each running as a whole system](https://kuron.pages.dev/demo-en.gif)](https://kuron.pages.dev/demo-en.mp4)
+### [⬇ Download kuron for Mac](https://github.com/Ag3497120/kuron/releases/latest) · [▶ Try it in your browser](https://ag3497120.github.io/kuron/try/) · [✦ Shared stages](https://ag3497120.github.io/kuron/share/)
 
-*Six ideas pasted at once, each running as a whole system on the stage. ▶ [Watch the 2-minute video](https://kuron.pages.dev/demo-en.mp4) · [A recorded run with every tool call](https://kuron.pages.dev/#replay)*
-
-### [▶ Run kuron for Mac](#kuron-for-mac)
-
-Free and open source. The designer is your own Claude Code; a local model on Ollama writes the code.
+Free and open source. The Mac app is signed and notarized by Apple.
 
 </div>
 
 ---
+
+## See it
+
+**Talk, and a stage appears.** Write what you want on the left; the designer builds it on the stage in the middle. Every
+button you press there is played by the AI, so the screen changes the way the real system would.
+
+![kuron for Mac: the conversation on the left, the stage with a phone in the middle](docs/images/stage.png)
+
+**Change it by touching it.** Press **Edit** (編集) above the stage, choose an element and drag it, pull its corner to make
+it wider, fix its words, or draw a box around something and ask for a change. What you changed by hand waits in the
+conversation and reaches the designer only when you press **Send these edits**.
+
+![Edit mode: an element chosen and pulled wider, with the design panel on the right](docs/images/edit.gif)
+
+**Look inside with the microscope.** In edit mode, the microscope lifts the screen's layers out into 3D. Turn it (Alt or
+⌥ + drag), choose how the layers stand (stacked, as stairs, spread), lock the level you want to touch, and the layers are
+drawn back into the screen when you close it.
+
+![The microscope: a phone's layers rising out of the screen in 3D and being turned](docs/images/microscope.gif)
+
+**Real device sizes.** Each device can be a real model (iPhone, Pixel, iPad, a laptop in Chrome or Edge, a watch), drawn at
+its CSS size and scaled to fit the stage.
+
+<img src="docs/images/devices.png" alt="A phone at iPhone 16 size and a reception PC in Windows Chrome on the same stage" width="480">
+
+**Home: every idea you shaped.** The 空 logo opens 机上の空論 (armchair theory), a card for every idea. Hover a card to
+**write it to a file** or **share it**.
+
+![Home: cards for each idea, with Write and Share on the hovered card](docs/images/home.png)
+
+**Share a stage, keep whose idea it is.** A stage can be written as a kuron file (`.kuron.json`) and put on the
+[sharing site](https://ag3497120.github.io/kuron/share/). The maker's name stays with it: share someone's stage again and
+you are added as someone who changed it; the original owner is never removed. A stage someone else made opens apart from
+your folders, nothing in it is taken as an instruction to the AI, and it is implemented only after you take it in.
+
+![A shared stage opened apart, with whose idea it is and a button to take it in](docs/images/shared.png)
+
+[Six ideas pasted at once, each running as a whole system (2-minute video)](https://kuron.pages.dev/demo-en.mp4) ·
+[a recorded run with every tool call](https://kuron.pages.dev/#replay)
 
 ## Why
 
@@ -93,19 +130,29 @@ Details (Japanese): [the designer and the measurements](docs/DESIGNER.ja.md), [d
 
 ## kuron for Mac
 
-Three columns: the conversation, the stage, and the local model's work as Kuron checks it (each job's state, the diff, undo),
-with a band that shows what each turn cost. The designer is your own logged-in Claude Code (`claude -p`); the local model
-runs on Ollama. The app's own text is in English or Japanese (Settings › Language / 言語; until you choose, the system's
-language), and the designer answers in the language you write in.
+Three columns: the conversation, the stage, and the work as kuron checks it (each job's state, the diff, undo), with a pill
+that shows what the conversation cost. The app's own text is in English or Japanese (Settings › Language / 言語; until you
+choose, the system's language), and the designer answers in the language you write in.
 
-```bash
-./desktop/mac/build.sh      # makes dist/kuron.app
-open dist/kuron.app
-```
+**Install:** download `kuron-mac-*.zip` from [the latest release](https://github.com/Ag3497120/kuron/releases/latest), unzip
+it and move `kuron.app` to Applications. It is signed and notarized, so it opens like any app. You need macOS 13+,
+[Node.js](https://nodejs.org) 20+, and a logged-in [Claude Code](https://claude.com/claude-code) (Pro, Max or Team) or
+[Ollama](https://ollama.com) with a model. Settings › つなぐ shows what is connected.
 
-You need macOS 13+, the Xcode command line tools, Node.js 20+, a logged-in [Claude Code](https://claude.com/claude-code) and
-[Ollama](https://ollama.com) with a model for implementation. In a browser instead: `node bin/kuron.js app --folder <folder>`.
+- **Any model in any role.** The designer and the implementer can each be a Claude model or a model on your Mac. A local
+  designer runs in the same Claude Code harness pointed at Ollama, at no cost; a Claude implementer (Opus, Sonnet, Haiku)
+  writes the jobs instead of the local model.
+- **Web search per role** (off by default): Claude models use Claude Code's own search; models on your Mac use kuron's web
+  tools, which never read pages on your Mac or your local network.
+- **Fast mode** (off by default): Liquid AI's d1-3B on your Mac judges simple presses from a playbook the playing model
+  writes once.
+
+From the source instead: `./desktop/mac/build.sh && open dist/kuron.app`, or in a browser `node bin/kuron.js app --folder <folder>`.
 Details (Japanese): [docs/DESKTOP.ja.md](docs/DESKTOP.ja.md), and [how kuron works now](docs/OVERVIEW.ja.md).
+
+**In your browser:** [ag3497120.github.io/kuron/try/](https://ag3497120.github.io/kuron/try/) runs the same page with the
+designer and the playing model both on Claude Haiku 5.5, after a GitHub sign-in, within daily limits per person. Your
+conversations stay in your browser. Implementing, folders and local models are in the Mac app only.
 
 ## The parts catalog
 
@@ -189,11 +236,13 @@ slightly), pixel-level design, anything real-time, bulk exact data processing.
 When something does not fit, a tool tells the model what is wrong and the model corrects itself. When a prototype behaves
 wrongly, you tell it how it should behave. See [docs/DESIGN.md](docs/DESIGN.md).
 
-## Share an idea
+## Share a stage or an idea
 
-kuron needs more ideas to be tested on, especially ones that break it. Add yours as `examples/<name>.kuron` in a pull
-request, or open an issue with what worked and what broke.
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+- **A stage:** in kuron, hover its card on Home and press **Share**: the `.kuron.json` is written with your name as its
+  maker, and [how to share](https://ag3497120.github.io/kuron/share/submit.html) opens (you add the file through GitHub,
+  under your own account). Stages made by an older or a newer kuron still open.
+- **An idea to test kuron on**, especially one that breaks it: add it as `examples/<name>.kuron` in a pull request, or open
+  an issue with what worked and what broke. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

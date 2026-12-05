@@ -31,3 +31,9 @@ Claude directly, not through delegate, because they were new modules whose ticke
 edit mode (`web/edit.js`, `web/edit-scan.js`) and its microscope, the device list (`web/devices.js`), hand edits sent by
 a press, Implement in the top bar, the fast mode (`lib/app/fast.js`, `tools/d1/server.py`), the stale-host mark and the
 new look. The jobs of 2026-12-03 and 2026-12-04 are not in this record yet.
+
+2026-12-05 evening: these were written by Claude directly as well, as new modules: any model in any role and the web per
+role (`lib/web.js`), sharing stages (`web/stage-format.js`, the shared role and its notices in `lib/prompts.js`), the
+site for GitHub Pages (`pages/`), the try site's host in the browser (`pages/try/host.js`, with `lib/world-core.js` split
+out of `lib/world.js`) and its Worker endpoint (`live/server/try.js`), and the release build of kuron for Mac. Their checks
+are mac-models, mac-share and try-site here, and live/test/try.test.mjs.

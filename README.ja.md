@@ -1,27 +1,61 @@
 <div align="center">
 
+<img src="docs/images/kuron-icon.png" alt="kuron" width="128" height="128">
+
 # kuron（空論）
 
-**アイデアを、Claude と動くシステムとして試す。作るのは、あなたの Mac のローカルモデル。**<br>
-Claude がアイデアを舞台で演じるので、コードができる前から手で触り、言葉で直せます。「これで実装して」と言うと、
-ローカルモデルがコードを書き、あなたが許した確かめに通った変更だけを Kuron が残します。
+**アイデアを、まず動くシステムとして試す。作るのはそのあと。**<br>
+思いついたことを話すと、AI が手で触れる「舞台」に組み立て、押すたびに演じます。言葉でも、画面を触っても直せます。
+「実装に進む」を押すと、モデルがコードを書き、あなたが許した確かめに通った変更だけを kuron が残します。
 
 [![GitHub stars](https://img.shields.io/github/stars/Ag3497120/kuron?style=for-the-badge)](https://github.com/Ag3497120/kuron/stargazers)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
 
 [English](README.md) · **日本語** · [中文](README.zh.md)
 
-[![受付で患者を登録すると、AI が緊急度を判断し、待合室の表示板と診察室の画面にも反映される](https://kuron.pages.dev/demo-ja.gif)](https://kuron.pages.dev/demo-ja.mp4)
+### [⬇ Mac 版をダウンロード](https://github.com/Ag3497120/kuron/releases/latest) · [▶ ブラウザで試す](https://ag3497120.github.io/kuron/try/) · [✦ 共有された舞台](https://ag3497120.github.io/kuron/share/)
 
-*受付ボタンを押すと、AI がシステムとして処理し、ほかの画面にも反映されます（舞台）。▶ [48秒の動画を見る](https://kuron.pages.dev/demo-ja.mp4)*
-
-### [▶ kuron for Mac を使う](#kuron-for-mac)
-
-無料のオープンソースです。設計役はあなたの Claude Code、コードを書くのは Ollama のローカルモデルです。
+無料のオープンソースです。Mac 版は署名と Apple の公証つきです。
 
 </div>
 
 ---
+
+## 見てわかる kuron
+
+**話すと、舞台ができる。** 左に要望を書くと、設計役が真ん中の舞台に画面を作ります。舞台のボタンを押すと、そのたびに AI が
+判断して演じるので、本物のシステムと同じように画面が変わります。
+
+![kuron for Mac: 左に会話、真ん中にスマートフォンの舞台](docs/images/stage.png)
+
+**触って直す。** 舞台の上の「編集」を押し、要素を選んでドラッグで動かす・角を引っ張って広げる・文字を直す・囲んで頼む。
+手で直したことは会話にたまり、「これまでの編集を送る」を押したときだけ設計役に届きます。
+
+![編集モード: 要素を選んで引っ張って広げ、右にデザインの欄](docs/images/edit.gif)
+
+**顕微鏡で中を見る。** 編集モードの顕微鏡を押すと、画面の層が立体に浮かび上がります。⌥（Alt）を押しながらドラッグで回し、
+層の並べ方（積む・階段・横並び）や、触れる段を選べます。閉じると、層が画面に吸い込まれて戻ります。
+
+![顕微鏡: スマートフォンの層が立体に浮かび、回る](docs/images/microscope.gif)
+
+**実機の大きさで。** 端末ごとに、iPhone・Pixel・iPad・Chrome や Edge のパソコン・時計などの実機を選べます。CSS の実寸で描き、
+舞台に収まるように縮めます。
+
+<img src="docs/images/devices.png" alt="iPhone 16 の大きさのスマートフォンと、Windows の Chrome の受付のパソコン" width="480">
+
+**ホーム「机上の空論」。** 左上の「空」から、形にしたアイデアがカードで並びます。カードにマウスを乗せると「書き出す」「共有」が
+出ます。
+
+![ホーム: アイデアのカードと、マウスを乗せたカードの「書き出す」「共有」](docs/images/home.png)
+
+**共有しても、誰のアイデアかは消えない。** 舞台は kuron 形式のファイル（.kuron.json）に書き出して、
+[共有サイト](https://ag3497120.github.io/kuron/share/)に載せられます。作った人の名前はファイルに残り、誰かの舞台に手を加えて
+共有し直すと、あなたは「手を加えた人」として加わります。もとの持ち主の名前は消えません。他の人の舞台は、あなたのフォルダとは
+別の場所で開き、中の文を AI への指示として扱わず、取り込んでからでないと実装に進みません。
+
+![共有された舞台: 別の場所で開き、アイデアの持ち主と「取り込む」ボタン](docs/images/shared.png)
+
+[受付ボタンを押すと、AI がシステムとして処理し、ほかの画面にも反映される（48 秒の動画）](https://kuron.pages.dev/demo-ja.mp4)
 
 ## なぜ作ったか
 
@@ -95,20 +129,29 @@ Claude がアイデアを舞台で演じるので、コードができる前か�
 画面は 3 列です。
 - 会話
 - 舞台
-- ローカルモデルの実装を Kuron が確かめる様子（作業票ごとの状態、差分、元に戻す）
+- 実装を kuron が確かめる様子（作業票ごとの状態、差分、元に戻す）
 
-上部には、各ターンの費用を示す帯があります。設計役はあなたのログイン済みの Claude Code（`claude -p`）で、ローカルモデルは
-Ollama で動きます。アプリの表記は日本語と英語から選べます（設定の「Language / 言語」。選ぶまではシステムの言語）。設計役は、
-あなたが書いた言語で答えます。
+上の帯の札に、会話にかかった費用が出ます。アプリの表記は日本語と英語から選べます（設定の「Language / 言語」。選ぶまではシステムの
+言語）。設計役は、あなたが書いた言語で答えます。
 
-```bash
-./desktop/mac/build.sh      # dist/kuron.app ができる
-open dist/kuron.app
-```
+**入れ方:** [最新のリリース](https://github.com/Ag3497120/kuron/releases/latest)から `kuron-mac-*.zip` を落として開き、
+`kuron.app` をアプリケーションに移します。署名と公証つきなので、ふつうのアプリと同じように開けます。必要なもの: macOS 13 以上、
+[Node.js](https://nodejs.org) 20 以上、ログイン済みの [Claude Code](https://claude.com/claude-code)（Pro・Max・Team）か、
+モデルを入れた [Ollama](https://ollama.com)。つながり具合は、設定の「つなぐ」に出ます。
 
-必要なもの: macOS 13 以上、Xcode のコマンドラインツール、Node.js 20 以上、ログイン済みの [Claude Code](https://claude.com/claude-code)、
-実装に使うモデルを入れた [Ollama](https://ollama.com)。ブラウザで使うなら `node bin/kuron.js app --folder <フォルダ>`。
+- **どの役にも、どのモデルでも。** 設計役と実装役は、それぞれ Claude のモデルにも、この Mac のモデルにもできます。この Mac の
+  モデルを設計役にすると、同じ Claude Code の仕組みのまま、つなぐ先を Ollama にして動きます（費用 0）。実装役を Claude
+  （Opus・Sonnet・Haiku）にもできます。
+- **役ごとのウェブ検索**（既定は切）: Claude のモデルは Claude Code の検索を、この Mac のモデルは kuron の検索の手を使います。
+  この Mac やネットワーク内のページは読みません。
+- **高速モード**（既定は切）: 演じる役が 1 回書いた候補から、この Mac の Liquid AI d1-3B が単純な押下を判断します。
+
+ソースから作るなら `./desktop/mac/build.sh && open dist/kuron.app`、ブラウザで使うなら `node bin/kuron.js app --folder <フォルダ>`。
 詳しくは [kuron for Mac](docs/DESKTOP.ja.md) と [kuron の今の仕組み](docs/OVERVIEW.ja.md)。
+
+**ブラウザで:** [ag3497120.github.io/kuron/try/](https://ag3497120.github.io/kuron/try/) で、同じ画面を試せます。設計役も演じる役も
+Claude Haiku 5.5 で、GitHub でサインインしたあと、1 人あたりの 1 日の上限まで使えます。会話はあなたのブラウザにだけ残ります。
+実装・フォルダ・この Mac のモデルは Mac 版だけの機能です。
 
 ## 部品カタログ
 
@@ -190,11 +233,13 @@ UI デザイン、即座の反応が要るもの、大量で厳密なデータ�
 うまく合わないときは、道具がモデルに何が違うかを伝え、モデルが自分で直します。試作の動きがおかしいときは、どう振る舞うべきかを
 伝えます。設計の詳細は [docs/DESIGN.md](docs/DESIGN.md)（英語）にあります。
 
-## アイデアを共有してください
+## 舞台やアイデアを共有してください
 
-kuron は、試すアイデアがまだ足りていません。特に kuron が壊れるようなアイデアは大歓迎です。`examples/<名前>.kuron` として
-プルリクエストを送るか、うまくいった点・壊れた点を Issue に書いてください。
-詳しくは [CONTRIBUTING.md](CONTRIBUTING.md)（英語）を見てください。
+- **舞台:** kuron のホームでカードにマウスを乗せて「共有」を押すと、あなたの名前を作った人として .kuron.json が書き出され、
+  [共有のしかた](https://ag3497120.github.io/kuron/share/submit.html)が開きます（ファイルは、あなたの GitHub アカウントから
+  上げます）。古い版や新しい版の kuron で作った舞台も開けます。
+- **kuron を試すアイデア:** 特に kuron が壊れるようなものは大歓迎です。`examples/<名前>.kuron` としてプルリクエストを送るか、
+  うまくいった点・壊れた点を Issue に書いてください。詳しくは [CONTRIBUTING.md](CONTRIBUTING.md)（英語）を見てください。
 
 ## ライセンス
 

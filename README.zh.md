@@ -1,27 +1,45 @@
 <div align="center">
 
+<img src="docs/images/kuron-icon.png" alt="kuron" width="128" height="128">
+
 # kuron
 
-**先和 Claude 一起把想法当作能运行的系统来试用，再让你 Mac 上的本地模型把它做出来。**<br>
-Claude 在舞台上扮演你的想法，在写出任何代码之前，你就能亲手试用、用语言修改。说出"开始实现"后，本地模型编写代码，
-Kuron 只保留通过你所允许的检查的修改。
+**先把想法当作能运行的系统来试用，再把它做出来。**<br>
+说出你的想法，AI 会把它搭成一个可以亲手操作的"舞台"，并在你每次按下按钮时扮演系统。你可以用语言修改，也可以直接在画面上修改。
+按下"开始实现"后，模型编写代码，kuron 只保留通过你所允许的检查的修改。
 
 [![GitHub stars](https://img.shields.io/github/stars/Ag3497120/kuron?style=for-the-badge)](https://github.com/Ag3497120/kuron/stargazers)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
 
 [English](README.md) · [日本語](README.ja.md) · **中文**
 
-[![同时粘贴六个应用想法：温室、餐车、火星基地、耳机、山火监控、仓库机器人，每一个都作为完整系统运行](https://kuron.pages.dev/demo-en.gif)](https://kuron.pages.dev/demo-en.mp4)
+### [⬇ 下载 Mac 版](https://github.com/Ag3497120/kuron/releases/latest) · [▶ 在浏览器中试用](https://ag3497120.github.io/kuron/try/) · [✦ 共享的舞台](https://ag3497120.github.io/kuron/share/)
 
-*同时粘贴六个想法，每一个都在舞台上作为完整系统运行。▶ [观看 2 分钟视频](https://kuron.pages.dev/demo-en.mp4)*
-
-### [▶ 使用 kuron for Mac](#kuron-for-mac)
-
-免费开源。设计者是你自己的 Claude Code，代码由 Ollama 上的本地模型编写。
+免费开源。Mac 版带有签名并经过 Apple 公证。
 
 </div>
 
 ---
+
+## 看一看
+
+**说出来，舞台就出现。** 在左边写下你想要的，设计者会在中间的舞台上搭出画面。你在舞台上按下的每个按钮都由 AI 扮演，画面会像真实系统一样变化。
+
+![kuron for Mac：左边是对话，中间是手机上的舞台](docs/images/stage.png)
+
+**直接触碰来修改。** 按下舞台上方的"编辑"，选中元素拖动、拉动角落放大、修改文字，或者框选后提出修改。手动修改会先保存在对话中，按下"发送这些修改"后才会交给设计者。
+
+![编辑模式：选中元素并拉宽，右侧是设计面板](docs/images/edit.gif)
+
+**用显微镜看内部。** 在编辑模式中，显微镜会把画面的层次以 3D 方式升起。按住 ⌥（Alt）拖动来旋转，关闭时层次会被吸回画面中。
+
+![显微镜：手机画面的层次以 3D 升起并旋转](docs/images/microscope.gif)
+
+**主页"机上的空论"。** 每个想法一张卡片。鼠标悬停在卡片上，会出现"导出"和"共享"。共享舞台时，想法的所有者名字会一直保留。
+
+![主页：每个想法的卡片](docs/images/home.png)
+
+
 
 ## 为什么做这个
 

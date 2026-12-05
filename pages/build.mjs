@@ -2,7 +2,9 @@
 //   /            pages/index.html, the top page
 //   /share/      the sharing site; share/stages/index.json is made here from the .kuron.json files beside it, read
 //                with web/stage-format.js (a file that is not a kuron stage is left out and named)
-//   /try/        the try site (pages/try/)
+//   /try/        the try site: kuron for Mac's own page (app/index.html, made here with data-site="try"), its host in the
+//                browser (pages/try/host.js) and the parts it uses; the Worker's address comes from KURON_TRY_API or
+//                pages/try/api.txt
 //   /live/       the kuron live trial page (live/page/)
 //   /kit/        the sites' shared look;  /img/  the pictures in docs/images
 //   /ui/, /web/, /app/   the parts kuron for Mac draws its stage with, so the sites draw a stage exactly as the app does
@@ -24,6 +26,20 @@ copy("live/page", "live");
 copy("docs/images", "img");
 for (const f of ["ui/parts.js", "web/face.js", "web/face.css", "web/devices.js", "web/stage-format.js", "web/edit.js", "web/edit-scan.js"]) copy(f, f);
 copy("app", "app");
+
+// the try site: the app's page as it is, with its host played in the browser (host.js runs before app.js)
+for (const f of ["app", "web", "ui"]) copy(f, "try/" + f);
+for (const f of ["lib/world-core.js", "lib/hands.js", "lib/realworld.js", "lib/prompts.js"]) copy(f, "try/" + f);
+rmSync(join(OUT, "try", "api.txt"), { force: true });
+const api = (process.env.KURON_TRY_API || (existsSync(join(ROOT, "pages/try/api.txt")) ? readFileSync(join(ROOT, "pages/try/api.txt"), "utf8") : "")).trim().replace(/\/$/, "");
+if (api && !/^https:\/\/[\w.-]+(:\d+)?$|^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(api)) throw Error("KURON_TRY_API must be an https origin: " + api);
+const csp = `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'${api ? " " + api : ""}; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'`;
+let page = readFileSync(join(ROOT, "app", "index.html"), "utf8");
+page = page.replace('<html lang="ja">', '<html lang="ja" data-site="try">')
+  .replace("<title>kuron</title>", `<title>kuron を試す</title>\n<meta http-equiv="Content-Security-Policy" content="${csp}">\n<meta name="kuron-try-api" content="${api}">\n<link rel="icon" href="../img/kuron-icon.png">`)
+  .replace('<script type="module" src="app/app.js"></script>', '<script type="module" src="host.js"></script>\n<script type="module" src="app/app.js"></script>');
+if (!page.includes('src="host.js"') || !page.includes('data-site="try"')) throw Error("app/index.html changed: the try site could not be made from it");
+writeFileSync(join(OUT, "try", "index.html"), page);
 
 // the list of shared stages, made from the files themselves (a contributor adds only the .kuron.json)
 const dir = join(OUT, "share", "stages"), list = [], skipped = [];

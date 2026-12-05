@@ -451,6 +451,22 @@
   "mac-3d": {
    "run": "node .kuron/checks/mac-3d.mjs && node .kuron/checks/mac-edit.mjs",
    "timeoutSec": 400
+  },
+  "mac-home": {
+   "run": "node .kuron/checks/mac-home.mjs && node .kuron/checks/mac-page-press.mjs",
+   "timeoutSec": 300
+  },
+  "mac-models": {
+   "run": "node .kuron/checks/mac-models.mjs",
+   "timeoutSec": 300
+  },
+  "mac-share": {
+   "run": "node .kuron/checks/mac-share.mjs",
+   "timeoutSec": 300
+  },
+  "try-site": {
+   "run": "node .kuron/checks/try-site.mjs",
+   "timeoutSec": 300
   }
  }
 }

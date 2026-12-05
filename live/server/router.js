@@ -1,15 +1,19 @@
 import { json } from "./session.js";
 import { login, callback, me } from "./auth.js";
 import { design } from "./run.js";
+import { tryMe, tryMessages } from "./try.js";
 
 const routes = {
   "/api/live/login": { GET: login },
   "/api/live/callback": { GET: callback },
   "/api/live/me": { GET: me },
   "/api/live/design": { POST: design },
+  // the try site (pages/try/): kuron in the visitor's browser, Haiku 5.5 through here
+  "/api/try/me": { GET: tryMe },
+  "/api/try/messages": { POST: tryMessages },
 };
 
-const CORS_PATHS = new Set(["/api/live/me", "/api/live/design"]);
+const CORS_PATHS = new Set(["/api/live/me", "/api/live/design", "/api/try/me", "/api/try/messages"]);
 
 export async function route(request, env, deps) {
   const path = new URL(request.url).pathname.replace(/\/+$/, "") || "/";

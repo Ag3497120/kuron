@@ -16,3 +16,13 @@ CREATE TABLE IF NOT EXISTS budget (
   spent_micros INTEGER NOT NULL DEFAULT 0,
   reserved_micros INTEGER NOT NULL DEFAULT 0
 );
+
+-- try_usage: the try site's calls per GitHub account and day (UTC), against each visitor's own daily cap.
+CREATE TABLE IF NOT EXISTS try_usage (
+  gh_id INTEGER NOT NULL,
+  day TEXT NOT NULL,
+  spent_micros INTEGER NOT NULL DEFAULT 0,
+  reserved_micros INTEGER NOT NULL DEFAULT 0,
+  calls INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (gh_id, day)
+);

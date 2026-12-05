@@ -1,5 +1,5 @@
 // kuron desktop's face: the conversation, the stage the AI plays, and the live check of the local model's work.
-import { renderView, VIEW_LABELS, stateClass } from "/app/views.js";
+import { renderView, VIEW_LABELS, stateClass } from "./views.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, txt) => {
@@ -16,6 +16,8 @@ const api = async (path, body) => {
   return j;
 };
 const fmt = (n) => (n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1) + "k" : String(n ?? 0));
+// the same page runs on kuron's website (the try site, /kuron/try/), where pages/try/host.js answers in place of the Mac host
+const SITE = document.documentElement.dataset.site === "try";
 
 /* ---------- the Mac app around the page (folder picker, menus, badge); a plain browser falls back ---------- */
 const waiting = new Map();
@@ -129,7 +131,7 @@ function renderHome() {
   const shared = el("button", "link idea-other", "共有された舞台を開く…");
   shared.type = "button";
   shared.onclick = openSharedDialog;
-  add.append(start, other, shared);
+  add.append(start, ...(SITE ? [] : [other]), shared);
   grid.append(add);
   const shown = ideas.filter((x) => homeFilter === "all" || (homeFilter === "built" ? x.state !== "stage" : x.state === "stage"));
   for (const x of shown) {
@@ -175,7 +177,8 @@ async function openIdea(x) {
 /* ---------- top bar ---------- */
 function renderTop() {
   $("stale").hidden = !S.stale;
-  $("folder-name").textContent = S.folder ? S.folder.name : "フォルダを開く";
+  // a shared stage's own folder is not one of the person's: it is named for what it is
+  $("folder-name").textContent = S.conversation?.shared ? "共有された舞台" : S.folder ? S.folder.name : "フォルダを開く";
   $("folder-btn").title = S.folder ? S.folder.path : "";
   const sel = $("convs");
   sel.textContent = "";
@@ -292,7 +295,7 @@ function messageNode(m) {
   b.append(body);
   if (m.tools?.length) b.append(toolChips(m.tools));
   if (m.error) b.append(el("div", "msg-error", m.error));
-  if (m.usage) b.append(el("div", "msg-usage", `入力 ${fmt(m.usage.in + m.usage.cacheWrite)} · 出力 ${fmt(m.usage.out)} · キャッシュ ${fmt(m.usage.cacheRead)}${m.usage.cost ? " · $" + m.usage.cost.toFixed(3) : ""}`));
+  if (m.usage) { const u = m.usage; b.append(el("div", "msg-usage", `入力 ${fmt((u.in || 0) + (u.cacheWrite || 0))} · 出力 ${fmt(u.out || 0)} · キャッシュ ${fmt(u.cacheRead || 0)}${u.cost ? " · $" + u.cost.toFixed(3) : ""}`)); }
   return b;
 }
 function toolChips(tools) {
@@ -757,6 +760,8 @@ async function renderConnect() {
     if (how) r.append(el("p", "connect-how", how));
     box.append(r);
   };
+  // the try site reaches one model through the site's server
+  if (c.site) return row(c.site.signedIn, "kuron のウェブ版（Claude Haiku 5.5）", c.site.signedIn ? `サインイン中（${c.site.login}）` : "サインインしていません", c.site.how);
   row(c.claude.found && c.claude.signedIn, "Claude（サブスク）", !c.claude.found ? "Claude Code が見つかりません" : c.claude.signedIn ? `つながっています（${c.claude.version}）` : "ログインがまだです",
     c.claude.found && c.claude.signedIn ? "Claude のモデルを選んだ役（ふだんは設計役の Opus と演じる Haiku）は、この Mac の Claude Code のログイン（Pro・Max・Team のサブスク）で動きます。" : !c.claude.found ? "Claude Code を入れてください（claude.com/claude-code）。入れたら、ターミナルで claude を開き /login で、お使いのサブスク（Pro・Max・Team）にログインします。この Mac のモデルを設計役にするときも、Claude Code の仕組みを使います。" : "ターミナルで claude を開き、/login でお使いのサブスク（Pro・Max・Team）にログインしてください。");
   row(c.ollama.running, "Ollama（この Mac のモデル）", c.ollama.running ? `動いています（モデル ${c.ollama.models.length} 個）` : "動いていません",

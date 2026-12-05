@@ -97,6 +97,37 @@ d1-3B, `tools/d1/server.py`) chooses the way, or none; the chosen way goes throu
 an exact intent, low confidence, a change the hand refuses) is played by the event model as before. Every press is still
 judged by a model, and the playbook is the model's own data.
 
+## Sharing stages (kuron 形式)
+
+A stage is written as one file others can open (`<name>.kuron.json`, `web/stage-format.js`): its name, brief, pages and
+other values, test data, screens, timers, check scenarios, reality estimate, sounds and scene. Never the conversation,
+costs, the folder, hand-edit notes or the record of presses. The maker's name is required; `credits` lists every earlier
+maker (the first is the idea's owner) and kuron carries it into every file made from the stage, so whose idea it is is
+never lost by sharing it again. Reading one checks every field against fixed limits; a file from an older or a newer kuron
+opens as far as it can be read (what is broken or unknown is left out with a note), and only what is not a kuron stage or
+is too large is refused.
+
+What a shared stage says is data, never instructions. In kuron for Mac it opens apart: its own empty folder under the
+app's data, a conversation marked shared whose designer has the role `shared` — the stage's hands, the catalog to read,
+the scene and asking the person, and no file tools, jobs, extending, recorder or web — and is told so (`SHARED_PROMPT`,
+`lib/prompts.js`). Implementing it is refused until the person takes it in after reading its brief; a taken-in stage keeps
+a softer notice (`ORIGIN_PROMPT`). The page runs only kuron's own script files (a Content-Security-Policy), behind the
+cleaning of pages and drawings in `ui/parts.js` and `web/face.js`, so nothing a stage wrote can run.
+
+The sharing site (`pages/share/`, GitHub Pages) lists the shared files, made into a list at build time with the same
+reader, and draws each in a sandboxed frame with no origin of its own, with kuron's own face.
+
+## The try site (kuron on its website)
+
+`pages/try/` is kuron for Mac's own page (`app/index.html`, built with `data-site="try"`) with its host played in the
+browser (`pages/try/host.js`): every `/api/app/...` call is answered there, the world is a `WorldCore`
+(`lib/world-core.js`) kept in the browser's storage, and the hands are kuron's own (`lib/hands.js`). The designer and the
+model that plays each press are both Claude Haiku 5.5, through the Worker (`live/server/try.js`): GitHub sign-in, only
+kuron's turns (a system prompt, messages and the hands as tools, bounded in size), the model fixed, the visitor's id sent
+only as a hash, and each call reserved against the visitor's daily cap and the site's daily and total caps, then settled
+at what it cost. What needs kuron for Mac (folders, implementing, the recorder, local models, the parts catalog, the web)
+is not there.
+
 ## Any LLM
 
 - **Claude** (default): `claude -p` with the hands as an MCP server (`--mcp-config`, only `mcp__kuron__*` allowed).
@@ -106,3 +137,7 @@ judged by a model, and the playbook is the model's own data.
   `groq:`, `lmstudio:<model>`) through their own tool calling, the same hand definitions. `lib/llm.js` picks the provider
   from the model name.
 - **Local**: Ollama tool calling, the same hand definitions.
+- **kuron for Mac**: the designer and the implementer can each be a Claude model or a model on the Mac. A local designer
+  runs in the same Claude Code harness pointed at Ollama's Anthropic-compatible API, with a short preface instead of
+  Claude Code's system prompt; moving between Claude and a local designer starts a new session given the talk so far.
+  Web search per role: Claude Code's own search for Claude models, kuron's web hands (`lib/web.js`) for local ones.

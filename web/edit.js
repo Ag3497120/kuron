@@ -834,6 +834,9 @@
     let space = false;
     function down3d(e, t) {
       if (v3.busy) return;
+      // a drag here turns, moves or lifts the layers: it must not start selecting the page's text
+      e.preventDefault();
+      getSelection()?.removeAllRanges();
       hover3d(null);
       if (space || e.button === 1) {
         const px0 = v3.px, py0 = v3.py;
@@ -889,6 +892,9 @@
     }
     async function open3d() {
       v3.on = v3.busy = true;
+      // while the layers are out, dragging turns and moves them: no text on the page is selected by it
+      document.documentElement.classList.add("k3-noselect");
+      getSelection()?.removeAllRanges();
       area.classList.add("ked-3d");
       if (tool !== "move") setTool("move");
       // one device: the one already looked at, or the chosen element's, or the first
@@ -938,6 +944,7 @@
         await sleep(270);
       }
       v3.on = v3.busy = false;
+      document.documentElement.classList.remove("k3-noselect");
       area.classList.remove("ked-3d");
       each3d((n) => { delete n.dataset.k3sel; delete n.dataset.k3hov; delete n.dataset.k3on });
       for (const n of area.querySelectorAll("*")) if (n.style) { n.style.translate = ""; n.style.visibility = ""; n.style.transition = "" }

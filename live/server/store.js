@@ -31,3 +31,21 @@ export async function budgetStatus(db, day) {
   const row = await db.prepare("SELECT COALESCE(SUM(CASE WHEN day = ?1 THEN spent_micros END), 0) AS daySpent, COALESCE(SUM(CASE WHEN day = ?1 THEN reserved_micros END), 0) AS dayReserved, COALESCE(SUM(spent_micros), 0) AS totalSpent, COALESCE(SUM(reserved_micros), 0) AS totalReserved FROM budget").bind(day).first();
   return { daySpent: Number(row.daySpent), dayReserved: Number(row.dayReserved), totalSpent: Number(row.totalSpent), totalReserved: Number(row.totalReserved) };
 }
+
+// The try site: what each visitor (GitHub id) reserved and spent per day (UTC), in micro-dollars, against their own cap.
+export async function reserveUser(db, { ghId, day, micros, capMicros }) {
+  const [, updateResult] = await db.batch([
+    db.prepare("INSERT OR IGNORE INTO try_usage (gh_id, day, spent_micros, reserved_micros, calls) VALUES (?1, ?2, 0, 0, 0)").bind(ghId, day),
+    db.prepare("UPDATE try_usage SET reserved_micros = reserved_micros + ?3, calls = calls + 1 WHERE gh_id = ?1 AND day = ?2 AND spent_micros + reserved_micros + ?3 <= ?4").bind(ghId, day, micros, capMicros),
+  ]);
+  return updateResult.meta.changes === 1;
+}
+
+export async function settleUser(db, { ghId, day, reservedMicros, spentMicros }) {
+  await db.prepare("UPDATE try_usage SET reserved_micros = MAX(reserved_micros - ?3, 0), spent_micros = spent_micros + ?4 WHERE gh_id = ?1 AND day = ?2").bind(ghId, day, reservedMicros, spentMicros).run();
+}
+
+export async function userStatus(db, ghId, day) {
+  const row = await db.prepare("SELECT spent_micros, reserved_micros FROM try_usage WHERE gh_id = ?1 AND day = ?2").bind(ghId, day).first();
+  return { spent: Number(row?.spent_micros || 0), reserved: Number(row?.reserved_micros || 0) };
+}

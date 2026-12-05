@@ -38,6 +38,9 @@ jobs:
         with:
           node-version: 22
       - name: Assemble the site
+        # the try site's Worker: the repository variable KURON_TRY_API, or pages/try/api.txt
+        env:
+          KURON_TRY_API: ${{ vars.KURON_TRY_API }}
         run: node pages/build.mjs _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

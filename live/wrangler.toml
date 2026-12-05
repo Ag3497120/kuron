@@ -31,6 +31,13 @@ LIVE_MAX_TOKENS = "12000"
 # Server-side refusal fallbacks stay off: a refused idea would be run again on another model at that model's prices
 # (up to 2.5 times Sonnet's), which the ledger above cannot price. Remove this line to turn them on.
 LIVE_FALLBACKS = "off"
+# The try site (pages/try/ on GitHub Pages): kuron in the visitor's browser, both roles on Claude Haiku 5.5 through
+# /api/try/messages, with each visitor's own daily cap on top of the caps above (same ledger, same window).
+TRY_PAGE_URL = "https://ag3497120.github.io/kuron/try/"
+TRY_MODEL = "claude-haiku-5-5"
+TRY_USER_DAILY_USD = "0.5"
+TRY_PRICE_IN = "0.1"
+TRY_PRICE_OUT = "0.5"
 # The Client ID of the GitHub OAuth app (public; the secret is set with wrangler, above).
 GITHUB_CLIENT_ID = ""
 

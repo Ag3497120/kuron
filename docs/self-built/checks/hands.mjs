@@ -44,6 +44,15 @@ const dsc = want.find((h) => h.name === "define_screen");
 const dp = dsc.input.properties, dpk = Object.keys(dp), at = dpk.indexOf("frame") + 1;
 dsc.input.properties = Object.fromEntries([...dpk.slice(0, at).map((k) => [k, dp[k]]), ["platform", { type: "string", description: "what it runs on, as the person chose it in edit mode (e.g. iPhone, Windows・Chrome); leave it out to keep it" }], ...dpk.slice(at).map((k) => [k, dp[k]])]);
 want.splice(want.findIndex((h) => h.name === "delegate_checks"), 0, { name: "ask_person", roles: ["chat"], description: "Ask the person one question with 2 to 4 short answers they can press (they may also write their own). Use it when a change the person made by hand in edit mode, or a request, leaves a decision that changes what the system does or who uses it. Your turn ends after you ask: the answer comes back as the person's next message.", input: { type: "object", properties: { question: { type: "string" }, options: { type: "array", items: { type: "string" } } }, required: ["question", "options"] } });
+// 12-05 night (sharing stages, the web): a stage someone else shared has a designer of its own role, "shared", with the
+// stage's hands and the app's hands that read the catalog, show the scene or ask the person (no jobs, no extending, no
+// recorder); two web hands join the turn of a designer that may search and has no search of its own (role "web").
+const SHARED = ["overview", "query", "apply", "define_screen", "notify", "play_sounds", "shape_sound", "draw", "write_page", "edit_page", "set_stage", "set_timer", "write_brief", "add_check", "remove_check", "set_reality", "show_scene", "parts_search", "parts_describe", "parts_try", "ask_person"];
+for (const h of want) if (SHARED.includes(h.name)) h.roles = [...h.roles, "shared"];
+want.push(
+  { name: "web_search", roles: ["web"], description: "Search the web. Returns up to count (default 6, at most 10) results: title, address and a sentence or two from each. Read a page with web_fetch.", input: { type: "object", properties: { query: { type: "string" }, count: { type: "number" } }, required: ["query"] } },
+  { name: "web_fetch", roles: ["web"], description: "Read one web page (http or https) as text, at most maxChars characters (default 12000, at most 40000). Pages on this computer or the local network are refused.", input: { type: "object", properties: { url: { type: "string" }, maxChars: { type: "number" } }, required: ["url"] } },
+);
 assert.deepEqual(shape(HANDS), want);
 const ds = HANDS.find((h) => h.name === "delegate_start");
 assert.deepEqual(shapeProblems(ds.input, { goal: "g", spec: "s", files: [{ path: "a" }], check: "c", tests: [{ path: "t.js" }] }), ["input.tests[0].content is missing"]);

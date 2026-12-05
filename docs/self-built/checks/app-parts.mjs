@@ -9,9 +9,10 @@ import { join } from "node:path";
 const root = new URL("../../", import.meta.url);
 const html = readFileSync(new URL("app/index.html", root), "utf8");
 const tags = [...html.matchAll(/<script[^>]*src="([^"]+)"[^>]*><\/script>/g)].map((m) => m[1]);
-assert.ok(tags.includes("/ui/parts.js"), "app/index.html loads /ui/parts.js");
-assert.ok(tags.indexOf("/ui/parts.js") < tags.indexOf("/web/face.js"), "/ui/parts.js comes before /web/face.js");
-assert.equal(tags.filter((t) => t === "/ui/parts.js").length, 1, "only once");
+// 12-05 night: the page names its files relative to itself (so it also runs under /kuron/try/); from "/" they are the same files
+assert.ok(tags.includes("ui/parts.js"), "app/index.html loads ui/parts.js");
+assert.ok(tags.indexOf("ui/parts.js") < tags.indexOf("web/face.js"), "ui/parts.js comes before web/face.js");
+assert.equal(tags.filter((t) => t === "ui/parts.js").length, 1, "only once");
 
 const appDir = mkdtempSync(join(tmpdir(), "kuron-check-app-"));
 process.env.KURON_APP_DIR = appDir;

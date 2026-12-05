@@ -8,7 +8,8 @@ import { join } from "node:path";
 import { chrome } from "./chrome.mjs";
 
 const html = readFileSync(new URL("../../app/index.html", import.meta.url), "utf8");
-const order = ["/app/i18n-table.js", "/app/i18n.js", "/ui/parts.js", "/web/face.js", "/app/app.js"].map((s) => html.indexOf('src="' + s + '"'));
+// 12-05 night: the page names its files relative to itself, so the same page also runs under /kuron/try/ (the try site)
+const order = ["app/i18n-table.js", "app/i18n.js", "ui/parts.js", "web/face.js", "app/app.js"].map((s) => html.indexOf('src="' + s + '"'));
 assert.ok(order.every((i) => i >= 0), "every script is on the page: " + order.join(","));
 assert.deepEqual([...order].sort((a, b) => a - b), order, "i18n-table.js, then i18n.js, before the other scripts");
 const js = readFileSync(new URL("../../app/app.js", import.meta.url), "utf8");

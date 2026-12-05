@@ -85,8 +85,9 @@ try {
 
   // not sure enough → the event model
   answer = { choice: "cancel", confidence: 0.5 };
-  await H.press({ intent: "取り消す", screen: "A", item, inputs: {} });
+  const low = await H.press({ intent: "取り消す", screen: "A", item, inputs: {} });
   assert.equal(presses(), 2, "a low confidence goes to the event model");
+  assert.equal(low.json.fastTried?.reason, "not sure enough", "the page is told why: " + JSON.stringify(low.json.fastTried));
   // none of the ways → the event model
   answer = { choice: "other", confidence: 0.95 };
   await H.press({ intent: "取り消す", screen: "A", item, inputs: {} });
