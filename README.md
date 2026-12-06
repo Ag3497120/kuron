@@ -17,6 +17,10 @@ touching it. When you say "implement", a model writes the code and kuron keeps o
 
 Free and open source. The Mac app is signed and notarized by Apple.
 
+![Four phones in an offline mesh chat. The chat app does not exist: Claude decides what every tap does.](docs/images/mesh.gif)
+
+*Four phones, no signal. Nobody programmed this chat: it was described in one paragraph, and the model plays every tap.*
+
 </div>
 
 ---
