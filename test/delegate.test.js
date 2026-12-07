@@ -128,3 +128,100 @@ test("a region can be named by its line numbers, so the designer never copies co
   writeFileSync(join(d, "src", "twice.mjs"), "x = 1;\nx = 1;\n");
   assert.throws(() => D.createJob({ ...spec, files: [{ path: "src/twice.mjs", lines: "2-2" }] }), /also appears elsewhere in the file; widen the range/);
 });
+
+test("after a failed attempt the writer may draw several answers; the first that passes is kept, and only later draws are random", async (t) => {
+  const { d, D, spec } = await repo(t);
+  const job = D.createJob({ ...spec, candidates: 3 });
+  const asked = [];
+  // attempt 1 and the first draw of attempt 2 are wrong; the second draw of attempt 2 is right
+  const write = async (m, p, s, o) => (asked.push(o), answer(asked.length === 3 ? "return a + b;" : "return a - b;"));
+  await D.runJob(job.id, { write, poll: 20 });
+  const s = D.status(job.id);
+  assert.equal(s.state, "passed");
+  assert.equal(s.attempt, "2/3");
+  assert.equal(asked.length, 3, "the third draw was never asked for");
+  assert.deepEqual(asked.map((o) => o.temperature > 0), [false, false, true]);
+  assert.ok(asked[2].seed != null);
+  assert.match(readFileSync(join(d, "src", "calc.mjs"), "utf8"), /return a \+ b;/);
+  // without candidates, one answer per attempt, all at temperature 0, as before
+  const { D: D2, spec: spec2 } = await repo(t);
+  const plain = D2.createJob(spec2);
+  const seen = [];
+  await D2.runJob(plain.id, { write: async (m, p, s, o) => (seen.push(o), answer("return a - b;")), poll: 20 });
+  assert.equal(D2.status(plain.id).state, "needs-cloud");
+  assert.deepEqual(seen.map((o) => o.temperature), [0, 0, 0]);
+});
+
+test("a revision hands the writer its last failed answer and the designer's note", async (t) => {
+  const { D, spec } = await repo(t);
+  const job = D.createJob(spec);
+  await D.runJob(job.id, { write: async () => answer("return a - b;"), poll: 20 });
+  assert.equal(D.status(job.id).state, "needs-cloud");
+  D.updateJob(job.id, { spec: "add(a, b) returns a + b (the sum, not the difference)", note: "you subtracted" });
+  const seen = [];
+  await D.runJob(job.id, { write: async (m, p) => (seen.push(p), answer("return a + b;")), poll: 20 });
+  assert.equal(D.status(job.id).state, "passed");
+  assert.equal(seen[0].note, "you subtracted");
+  assert.equal(seen[0].previous.fromEarlierRevision, true);
+  assert.match(seen[0].previous.files[0].content, /a - b/);
+  assert.match(seen[0].previous.check.output, /expected 5/);
+});
+
+test("a passed job reports the person's goal check on the whole repository", async (t) => {
+  const { d, D, spec } = await repo(t);
+  writeFileSync(join(d, "goal.mjs"), 'import { add } from "./src/calc.mjs";\nimport { existsSync } from "node:fs";\nif (!existsSync("./src/mul.mjs")) { console.error("Error: src/mul.mjs is missing"); process.exit(1); }\n');
+  D.allowCheck(d, "goal", "node goal.mjs", 30, { goal: true });
+  const job = D.createJob(spec);
+  await D.runJob(job.id, { write: async () => answer("return a + b;"), poll: 20 });
+  const s = D.status(job.id);
+  assert.equal(s.state, "passed");
+  assert.equal(s.goal.check, "goal");
+  assert.equal(s.goal.passing, false);
+  assert.match(s.goal.firstError, /mul\.mjs is missing/);
+  assert.match(s.goal.says, /not done/);
+  // one goal per repository: marking another moves the mark
+  D.allowCheck(d, "unit", "node check.mjs", 30, { goal: true });
+  assert.deepEqual(Object.entries(D.readChecks(d)).filter(([, c]) => c.goal).map(([n]) => n), ["unit"]);
+});
+
+test("a fresh reading lists the rules the code breaks, by the specification's line, and goes with a passing goal check", async (t) => {
+  const { d, D, spec } = await repo(t);
+  writeFileSync(join(d, "SPEC.md"), "# add\nadd(a, b) returns a + b.\nadd of two negative numbers returns 0.\n");
+  const seen = [];
+  const ask = async (o) => (seen.push(o), { value: { gaps: [{ line: 3, rule: "two negatives give 0", where: "src/calc.mjs add", why: "returns their sum" }] } });
+  const r = await D.review({ repo: d, spec: ["SPEC.md"], code: ["src/calc.mjs"], model: "some-model" }, { ask });
+  assert.deepEqual(r.gaps.map((g) => g.line), [3]);
+  assert.equal(seen[0].model, "some-model");
+  assert.match(seen[0].user, /   3\| add of two negative numbers returns 0\./, "the specification goes by its line numbers");
+  assert.match(seen[0].user, /CODE src\/calc\.mjs\n\/\/ calculator/);
+  assert.throws(() => D.allowCheck(d, "x", "true", 30, { spec: ["SPEC.md"] }), /give --goal too/);
+  // a goal check with the person's document: once it passes, the reading runs on the files the passed jobs changed
+  D.allowCheck(d, "unit", "node check.mjs", 30, { goal: true, spec: ["SPEC.md"] });
+  process.env.KURON_DELEGATE_REVIEWER = "reviewer-model";
+  const llm = await import("../lib/llm.js");
+  t.after(() => delete process.env.KURON_DELEGATE_REVIEWER);
+  const job = D.createJob({ ...spec, tests: [{ path: "test/extra.test.mjs", content: "import test from 'node:test';\ntest('x', () => {});\n" }], check: "unit" });
+  // the reviewer is reached through llm.chat; here a stub stands in by failing fast, and the status says the reading could not run
+  await D.runJob(job.id, { write: async () => answer("return a + b;"), poll: 20 });
+  const s = D.status(job.id);
+  assert.equal(s.state, "passed");
+  assert.equal(s.goal.passing, true);
+  assert.ok(s.goal.review, "a reading was attempted");
+  assert.ok(llm);
+});
+
+test("the goal hook sends a designer back to work while the goal check fails, a few times at most", async (t) => {
+  const { d, D } = await repo(t);
+  const input = { cwd: d, session_id: "s1", hook_event_name: "Stop" };
+  assert.equal(await D.goalHook([], { input }), null, "no goal check: the turn may end");
+  D.allowCheck(d, "unit", "node check.mjs", 30, { goal: true });
+  const first = await D.goalHook(["--max", "2"], { input });
+  assert.equal(first.decision, "block");
+  assert.match(first.reason, /goal check `unit` does not pass yet/);
+  assert.match(first.reason, /expected 5/);
+  assert.match(first.reason, /\(1\/2\)/);
+  assert.equal((await D.goalHook(["--max", "2"], { input })).decision, "block");
+  assert.equal(await D.goalHook(["--max", "2"], { input }), null, "after the most it lets the turn end");
+  writeFileSync(join(d, "src", "calc.mjs"), "export function add(a, b) {\n  return a + b;\n}\n");
+  assert.equal(await D.goalHook([], { input: { ...input, session_id: "s2" } }), null, "a passing goal check lets the turn end");
+});
