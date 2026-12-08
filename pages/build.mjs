@@ -28,7 +28,7 @@ copy("app", "app");
 
 // the try site: the app's page as it is, with its host played in the browser (host.js runs before app.js)
 for (const f of ["app", "web", "ui"]) copy(f, "try/" + f);
-for (const f of ["lib/world-core.js", "lib/hands.js", "lib/realworld.js", "lib/prompts.js"]) copy(f, "try/" + f);
+for (const f of ["lib/world-core.js", "lib/hands.js", "lib/realworld.js", "lib/prompts.js", "lib/provenance.js", "lib/skeleton.js"]) copy(f, "try/" + f);
 rmSync(join(OUT, "try", "api.txt"), { force: true });
 const api = (process.env.KURON_TRY_API || (existsSync(join(ROOT, "pages/try/api.txt")) ? readFileSync(join(ROOT, "pages/try/api.txt"), "utf8") : "")).trim().replace(/\/$/, "");
 if (api && !/^https:\/\/[\w.-]+(:\d+)?$|^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(api)) throw Error("KURON_TRY_API must be an https origin: " + api);

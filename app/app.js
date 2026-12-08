@@ -296,7 +296,7 @@ function messageNode(m) {
     return b;
   }
   const b = el("div", "msg assistant" + (m.error ? " error" : ""));
-  b.append(el("div", "msg-who", "Opus"));
+  b.append(el("div", "msg-who", designerName(m.models)));
   const body = el("div", "msg-body");
   body.append(md(m.text || ""));
   b.append(body);
@@ -345,7 +345,7 @@ function streamNode() {
   const live = streaming || { text: "", tools: [] };
   const b = el("div", "msg assistant live");
   b.id = "live";
-  b.append(el("div", "msg-who", "Opus · 考えています"));
+  b.append(el("div", "msg-who", designerName() + " · 考えています"));
   const body = el("div", "msg-body");
   body.append(md(live.text || "…"));
   b.append(body);
@@ -1417,3 +1417,9 @@ refresh()
   .catch((e) => {
     document.body.textContent = "kuron に接続できません: " + e.message;
   });
+
+// the designer's name as the person reads it: the model that answered (or the one set), not always "Opus"
+function designerName(models) {
+  const m = String((models && models[0]) || (typeof S !== "undefined" && S.settings && S.settings.cloudModel) || "opus").toLowerCase();
+  return m.includes("opus") ? "Opus" : m.includes("sonnet") ? "Sonnet" : m.includes("haiku") ? "Haiku" : m.includes("fable") ? "Fable" : m.split(":")[0];
+}

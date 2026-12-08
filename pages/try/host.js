@@ -7,6 +7,8 @@
 // can be written as a kuron file and opened in kuron for Mac.
 import { WorldCore } from "./lib/world-core.js";
 import { HANDS, handsFor, shapeProblems, VIEW_TYPES } from "./lib/hands.js";
+import { check as checkSources, report as sourcesReport } from "./lib/provenance.js";
+import { SKELETON_PROMPT, SKELETON_SCHEMA, normalize as normalizeSkeleton, emptyStage } from "./lib/skeleton.js";
 import { ROLE_PROMPTS, contextText, SHARED_PROMPT, ORIGIN_PROMPT } from "./lib/prompts.js";
 import { stageOf, readStage, summary, ownerOf } from "./web/stage-format.js";
 
@@ -94,10 +96,14 @@ const WEB_PROMPT = `You are the designer inside kuron's web version, where peopl
 - First decide what it is to the person using it (a tool for work, a game, a board, a map, an instrument, something else) and choose the face that fits: ordinary parts for records and queues; a page in your own HTML and CSS (write_page and a page part) when the look and layout are part of the idea; a drawing that can be touched (draw); a stage of moving bodies (set_stage) for what must answer many times a second. Then: write_brief (the name, the language, and what the system does for each intent, including judgements ordinary code could not make); apply (the collections with realistic test data, so it can be tried at once); define_screen (a screen for each device or role, only what the core needs; buttons carry intents in plain words); set_timer when time passing matters. Pages name values in braces and list collections with templates, so they follow the world as presses change it.
 - When the person asks for a change, make it through the hands and keep everything else as it is. Write what several pages share once with write_page into a value of its own and include it with <div data-include="that value"></div>; change a written page with edit_page instead of writing it again.
 - Systems that are not apps (AI internals, protocols, schedulers, data structures, signals, game scenes, circuits) go on the stage through show_scene, with the view types that fit.
-- This web version has no implementing, no files, no catalog of parts and no web search. When the person wants to build it for real, tell them to write the stage as a kuron file (the 共有 button) and open it in kuron for Mac.
+- What must follow the device many times a second (where the viewer is from the camera, the phone's tilt, a sound's pitch or a clap, the place) goes in a page as live bindings (data-live-style, data-live-text, data-live-when; see write_page): they run on the device without a turn of yours. A file the person brings in is an <input type="file" name="…"> in a page (its text, or the picture, comes with the next press), and one they take away is data-download.
+- When the idea needs something no hand can do (a capability kuron does not have yet, such as making a picture from a photo), say so with report_missing (what, why, and how the stage stands it in), stand it in as closely as the hands allow and go on; never pretend a stand-in is the real thing.
+- On the first message a skeleton may already be on the stage (parts marked skeleton), laid out in seconds from the person's words while you work. Define again (define_screen) every skeleton screen you keep, under the same name; a skeleton screen you do not define again is removed when your turn ends.
+- Everything that carries meaning says where it came from: a from on screen parts and stage bodies, data-from on page elements that do something and on headings, sources in write_brief. said: quotes the person's own words exactly; added: marks your own addition and says why. Before you end a turn that changed the stage, call check_sources and fix what it lists.
+- This web version has no implementing, no catalog of parts and no web search. When the person wants to build it for real, tell them to write the stage as a kuron file (the 共有 button) and open it in kuron for Mac.
 - Reply in a sentence or two: what you made or changed and, in a word, what is still undecided. Reply in the person's language.`;
 // the hands on the web: the stage's own, the scene, asking the person (no jobs, no catalog, no recorder)
-const WEB_HANDS = handsFor("shared").filter((h) => !h.name.startsWith("parts_"));
+const WEB_HANDS = [...handsFor("shared"), ...HANDS.filter((h) => ["report_missing", "check_sources"].includes(h.name))].filter((h) => !h.name.startsWith("parts_"));
 const EVENT_HANDS = handsFor("event");
 const toolsOf = (hands) => hands.map((h) => ({ name: h.name, description: h.description, input_schema: h.input }));
 const brief = (input) => { const s = JSON.stringify(input ?? {}); return s.length > 160 ? s.slice(0, 157) + "…" : s; };
@@ -113,6 +119,20 @@ const appHands = (turn) => ({
     world.changed("scene");
     send({ type: "scene", scene: resolvedScene() });
     return ok("scene shown with " + world.data.scene.views.length + " view(s)");
+  },
+  // what the idea needs that no hand can do yet; kept with the conversation (the web version has no shared list)
+  reportMissing(a) {
+    const what = String(a.what || "").trim().slice(0, 300);
+    if (!what) return fail("not kept: say what the idea needs that no hand can do");
+    if (conv) { conv.missing = [...(conv.missing || []), { at: now(), what, why: String(a.why || "").slice(0, 600), standIn: String(a.standIn || "").slice(0, 400) }].slice(-40); saveConv(); }
+    return ok("kept: " + what + ". Go on with the rest of the idea.");
+  },
+  // where everything on the stage came from, with quotes looked up in what the person said (no catalog here)
+  checkSources() {
+    const said = (conv?.messages || []).filter((m) => m.role === "user").map((m) => m.text || "").join("\n");
+    const r = checkSources(world.data, said, () => false);
+    world.data.provenance = { at: now(), count: r.count };
+    return ok(sourcesReport(r));
   },
   askPerson(a) {
     const options = (Array.isArray(a.options) ? a.options : []).map((x) => String(x).trim().slice(0, 80)).filter(Boolean).slice(0, 4);
@@ -155,7 +175,9 @@ async function modelTurn({ role, system, text, hands, rounds, effort, onText, on
     for (const u2 of uses) {
       onTool?.({ name: u2.name, input: brief(u2.input) });
       const res = await runHand(turn, u2.name, u2.input);
-      results.push({ type: "tool_result", tool_use_id: u2.id, content: resultText(res), ...(res.isError ? { is_error: true } : {}) });
+      const pics = (res.content || []).filter((c) => c.type === "image" && c.data);
+      const content = pics.length ? [...(res.content || []).filter((c) => c.type === "text").map((c) => ({ type: "text", text: c.text })), ...pics.map((c) => ({ type: "image", source: { type: "base64", media_type: c.mimeType || "image/jpeg", data: c.data } }))] : resultText(res);
+      results.push({ type: "tool_result", tool_use_id: u2.id, content, ...(res.isError ? { is_error: true } : {}) });
     }
     messages.push({ role: "user", content: results });
   }
@@ -194,6 +216,8 @@ function chatTurn(c, message, { kind = "user" } = {}) {
     reply.error = ctl.signal.aborted ? "止めました" : String(e.message || e).slice(0, 300);
   }).finally(() => {
     running.delete(c.id);
+    // the skeleton gives way to the designer's stage: a skeleton screen not defined again is removed
+    if (w?.data?.skeleton) { delete w.data.skeleton; w.data.screens = (w.data.screens || []).filter((sc) => !(sc.parts || []).length || !(sc.parts || []).every((p) => p.skeleton)); for (const sc of w.data.screens) for (const p of sc.parts || []) delete p.skeleton; w.changed("state"); send({ type: "state" }); }
     c.messages.push(reply);
     for (const q of turn.asks) c.messages.push(q);
     for (const k of ["in", "out", "cacheRead", "cacheWrite", "cost"]) c.usage[k] = (c.usage[k] || 0) + (reply.usage?.[k] || 0);
@@ -216,7 +240,29 @@ function userSays(text, { implement = false } = {}) {
   conv.messages.push({ role: "user", text: message, at: now() });
   saveConv();
   send({ type: "conversation" });
+  const first = world && emptyStage(world.data);
   chatTurn(conv, message);
+  if (first) sketch(conv, String(text || "").trim()).catch(() => {});
+}
+// the skeleton (lib/skeleton.js): Haiku lays the stage out roughly in seconds, unless the designer drew first
+async function sketch(c, words) {
+  const w = world, t0 = Date.now();
+  const r = await model({ role: "chat", system: SKELETON_PROMPT + " Give it by calling lay_out once.", messages: [{ role: "user", content: words }], tools: [{ name: "lay_out", description: "the rough layout of the system", input_schema: SKELETON_SCHEMA }], max_tokens: 3000, effort: "low" });
+  const use = (r.content || []).find((b) => b.type === "tool_use");
+  const sk = normalizeSkeleton(use && use.input);
+  if (c.usage) { c.usage.cost = (c.usage.cost || 0) + (Number(r.cost) || 0); }
+  if (!sk || w !== world || conv !== c || !emptyStage(w.data)) return;
+  w.data.screens = sk.screens;
+  if (sk.name && !w.data.name) w.data.name = sk.name;
+  if (sk.lang && !w.data.lang) w.data.lang = sk.lang;
+  w.data.skeleton = { at: now(), model: MODEL, ms: Date.now() - t0 };
+  w.changed("state");
+  const s2 = ((Date.now() - t0) / 1000).toFixed(1);
+  const note = /^en/i.test(sk.lang || "") ? `A first rough shape is on the stage (${sk.screens.length} screens, ${s2} s). The designer is filling it in; say now if the direction is wrong.` : `骨組みを出しました（${sk.screens.length} 画面、${s2} 秒）。中身は設計役が埋めています。方向が違えば、今のうちに言ってください。`;
+  c.messages.push({ role: "kuron", text: note, at: now() });
+  saveConv(c);
+  send({ type: "chat-kuron", conv: c.id, text: note });
+  send({ type: "state" });
 }
 function kuronSays(c, message) {
   c.messages.push({ role: "kuron", text: message, at: now() });
@@ -236,8 +282,9 @@ function pressEvent(ev) {
 }
 async function playEvent(ev) {
   const t0 = Date.now();
-  const msg = `EVENT: ${ev.intent}${ev.screen ? `\nON SCREEN: ${ev.screen}` : ""}${ev.item ? `\nITEM: ${JSON.stringify(ev.item)}` : ""}${ev.inputs && Object.keys(ev.inputs).length ? `\nINPUTS: ${JSON.stringify(ev.inputs)}` : ""}${ev.source ? `\nFROM: ${ev.source}` : ""}`;
-  const turn = { role: "event", world, hands: EVENT_HANDS, asks: [], calls: [], images: [], sound: null, emit: send };
+  const images = (Array.isArray(ev.images) ? ev.images : []).filter((x) => typeof x === "string" && /^data:image\//.test(x)).slice(0, 2);
+  const msg = `EVENT: ${ev.intent}${ev.screen ? `\nON SCREEN: ${ev.screen}` : ""}${ev.item ? `\nITEM: ${JSON.stringify(ev.item)}` : ""}${ev.inputs && Object.keys(ev.inputs).length ? `\nINPUTS: ${JSON.stringify(ev.inputs)}` : ""}${images.length ? "\nA picture came with it (use look)." : ""}${ev.source ? `\nFROM: ${ev.source}` : ""}`;
+  const turn = { role: "event", world, hands: EVENT_HANDS, asks: [], calls: [], images, sound: null, emit: send };
   const r = await modelTurn({ role: "event", system: ROLE_PROMPTS.event, text: contextText(world, msg, "event"), hands: EVENT_HANDS, rounds: 8, effort: "low", turn });
   if (conv) { conv.usage.cost = (conv.usage.cost || 0) + r.usage.cost; conv.usage.in = (conv.usage.in || 0) + r.usage.in; conv.usage.out = (conv.usage.out || 0) + r.usage.out; saveConv(); }
   return { text: r.text, ms: Date.now() - t0, turns: r.turns, cost: r.usage.cost };
