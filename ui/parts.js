@@ -5,7 +5,7 @@
 (function () {
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n };
   const shadows = new Set(), stages = new Set(), held = new Set();
-  const NOT_INPUT = ["intent", "key", "point", "ahead", "drag", "dropIntent", "kuronAt"];
+  const NOT_INPUT = ["intent", "key", "point", "ahead", "drag", "dropIntent", "kuronAt", "liveStyle", "liveText", "liveWhen", "liveError", "download", "filename", "from"];
   const plain = ds => { const d = { ...ds }; NOT_INPUT.forEach(k => delete d[k]); return d };
   const typing = e => { const t = e.composedPath ? e.composedPath()[0] : e.target; return t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) };
   const sameKey = (want, e) => want === e.key || want === e.code || String(want).toLowerCase() === String(e.key).toLowerCase() || (want === "Space" && e.key === " ");
@@ -80,6 +80,182 @@
     root.querySelectorAll("style").forEach(s => s.textContent = s.textContent.replace(/@import[^;]*;?/gi, "").replace(/url\s*\(\s*['"]?(?!data:image\/|#)[^)]*\)/gi, "none"));
   }
 
+  /* ---------- live values: what the device senses, many times a second, bound to a page without a model ----------
+     A page names live values in its own markup; the sources start when the person allows them (one button):
+       data-live-style="transform: translate({face.x * 30}px, {face.y * 20}px)"   set on every frame
+       data-live-text="{mic.note}"                                                 the element's text, on every frame
+       data-live-when="mic.clapped == 2" with data-intent="next slide"            a press, once each time it turns true
+     Values: pointer.x/y (-1..1 over the page), tilt.x/y (-1..1; the pointer stands in where there is no sensor),
+     motion.steps, motion.step (1 on the frame of a step), face.x/y (-1..1, where the viewer is), face.seen, face.size,
+     mic.level (0..1), mic.pitch (Hz), mic.midi, mic.note ("A4"), mic.claps (in the group so far), mic.clapped (a group's
+     count, on the frame it ends), place.lat/lon/accuracy, time.t (seconds). Expressions: numbers, values, + - * / %,
+     comparisons, && || !, a ? b : c, and min max abs clamp round floor ceil sin cos sqrt. Nothing else runs. */
+  const LIVE = (() => {
+    const v = { "time.t": 0, "pointer.x": 0, "pointer.y": 0, "tilt.x": 0, "tilt.y": 0, "face.x": 0, "face.y": 0, "face.seen": 0, "face.size": 0, "mic.level": 0, "mic.pitch": 0, "mic.midi": 0, "mic.note": "", "mic.claps": 0, "mic.clapped": 0, "motion.steps": 0, "motion.step": 0, "place.lat": 0, "place.lon": 0, "place.accuracy": 0 };
+    const pulses = new Set(["mic.clapped", "motion.step"]), binds = new Set(), started = new Set(), t0 = performance.now();
+    let raf = 0, hasTilt = false;
+    // a tiny expression language: parsed once, evaluated every frame, no access to anything but the values above
+    const FN = { min: Math.min, max: Math.max, abs: Math.abs, round: Math.round, floor: Math.floor, ceil: Math.ceil, sin: Math.sin, cos: Math.cos, sqrt: Math.sqrt, clamp: (x, a, b) => Math.min(b, Math.max(a, x)) };
+    function parse(src) {
+      const toks = String(src).match(/\d+(?:\.\d+)?|[A-Za-z_][\w.]*|"[^"]*"|'[^']*'|&&|\|\||[<>=!]=|[-+*/%()?:,<>!]/g) || [];
+      let i = 0;
+      const peek = () => toks[i], take = () => toks[i++];
+      const prec = { "||": 1, "&&": 2, "==": 3, "!=": 3, "<": 4, ">": 4, "<=": 4, ">=": 4, "+": 5, "-": 5, "*": 6, "/": 6, "%": 6 };
+      function atom() {
+        const t = take();
+        if (t == null) throw Error("end");
+        if (t === "(") { const e = expr(0); take(); return e }
+        if (t === "-") { const a = atom(); return () => -a() }
+        if (t === "!") { const a = atom(); return () => !a() }
+        if (/^\d/.test(t)) { const n = +t; return () => n }
+        if (/^["']/.test(t)) { const s = t.slice(1, -1); return () => s }
+        if (Object.hasOwn(FN, t) && peek() === "(") {
+          take(); const args = [];
+          while (peek() !== ")" && peek() != null) { args.push(expr(0)); if (peek() === ",") take() }
+          take(); return () => FN[t](...args.map(a => +a()));
+        }
+        const name = t.startsWith("live.") ? t.slice(5) : t;
+        if (!Object.hasOwn(v, name)) throw Error("unknown value " + t);
+        return () => v[name];
+      }
+      function expr(min) {
+        let left = atom();
+        for (;;) {
+          const op = peek();
+          if (op === "?" && min === 0) { take(); const a = expr(0); take(); const b = expr(0); const c = left; left = () => (c() ? a() : b()); continue }
+          const p = prec[op]; if (!p || p <= min - 1 || p < min) break;
+          take(); const r = expr(p + 1), l = left;
+          left = { "||": () => l() || r(), "&&": () => l() && r(), "==": () => l() == r(), "!=": () => l() != r(), "<": () => l() < r(), ">": () => l() > r(), "<=": () => l() <= r(), ">=": () => l() >= r(), "+": () => l() + r(), "-": () => l() - r(), "*": () => l() * r(), "/": () => l() / r(), "%": () => l() % r() }[op];
+        }
+        return left;
+      }
+      const e = expr(0);
+      if (i < toks.length) throw Error("unexpected " + toks[i]);
+      return e;
+    }
+    const used = src => (String(src).match(/[A-Za-z_][\w.]*/g) || []).map(n => n.replace(/^live\./, "")).filter(n => Object.hasOwn(v, n));
+    const fmt = x => typeof x === "number" ? (Number.isInteger(x) ? String(x) : x.toFixed(3).replace(/\.?0+$/, "")) : String(x);
+    function template(src) {
+      const parts = String(src).split(/(\{[^}]*\})/).map(s => (s.startsWith("{") && s.endsWith("}") ? parse(s.slice(1, -1)) : s));
+      return () => parts.map(p => (typeof p === "function" ? fmt(p()) : p)).join("");
+    }
+    const sourceOf = n => n.split(".")[0];
+    /* the sources */
+    const SOURCES = {
+      tilt() {
+        const on = e => { if (e.gamma == null) return; hasTilt = true; v["tilt.x"] = FN.clamp(e.gamma / 45, -1, 1); v["tilt.y"] = FN.clamp((e.beta - 45) / 45, -1, 1) };
+        const go = () => window.addEventListener("deviceorientation", on);
+        if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().then(s => s === "granted" && go()).catch(() => { }); else go();
+      },
+      motion() {
+        let avg = 9.8, last = 0;
+        const on = e => { const a = e.accelerationIncludingGravity; if (!a) return; const m = Math.hypot(a.x || 0, a.y || 0, a.z || 0); avg = avg * 0.95 + m * 0.05; const now = performance.now(); if (m - avg > 2.2 && now - last > 300) { last = now; v["motion.steps"]++; v["motion.step"] = 1 } };
+        const go = () => window.addEventListener("devicemotion", on);
+        if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().then(s => s === "granted" && go()).catch(() => { }); else go();
+      },
+      async face() {
+        const video = document.createElement("video"); video.muted = true; video.playsInline = true;
+        video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: 320, height: 240 }, audio: false }); await video.play();
+        const c = document.createElement("canvas"); c.width = 64; c.height = 48; const g = c.getContext("2d", { willReadFrequently: true });
+        const detector = "FaceDetector" in window ? new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 }) : null;
+        let prev = null, busy = false;
+        const look = async () => {
+          if (detector && !busy) {
+            busy = true;
+            try { const f = (await detector.detect(video))[0]; if (f) { const b = f.boundingBox; v["face.x"] = -((b.x + b.width / 2) / video.videoWidth * 2 - 1); v["face.y"] = (b.y + b.height / 2) / video.videoHeight * 2 - 1; v["face.size"] = b.width / video.videoWidth; v["face.seen"] = 1 } else v["face.seen"] = 0 } catch { }
+            busy = false;
+          } else if (!detector) {
+            // no face detector in this browser: where the picture changes stands in for where the viewer is
+            g.drawImage(video, 0, 0, 64, 48); const d = g.getImageData(0, 0, 64, 48).data, now = new Float32Array(64 * 48);
+            let sx = 0, sy = 0, n = 0;
+            for (let i = 0; i < now.length; i++) { now[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11; if (prev && Math.abs(now[i] - prev[i]) > 24) { sx += i % 64; sy += (i / 64) | 0; n++ } }
+            prev = now;
+            if (n > 12) { v["face.x"] = v["face.x"] * 0.7 + -((sx / n) / 32 - 1) * 0.3; v["face.y"] = v["face.y"] * 0.7 + ((sy / n) / 24 - 1) * 0.3; v["face.seen"] = 1; v["face.size"] = Math.min(1, n / 600) }
+          }
+          setTimeout(look, detector ? 80 : 50);
+        };
+        look();
+      },
+      async mic() {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume();
+        const src = ctx.createMediaStreamSource(await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }));
+        const an = ctx.createAnalyser(); an.fftSize = 2048; src.connect(an);
+        const buf = new Float32Array(an.fftSize), NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+        let avg = 0.01, lastClap = 0, group = 0;
+        const tick = () => {
+          an.getFloatTimeDomainData(buf);
+          let rms = 0; for (const x of buf) rms += x * x; rms = Math.sqrt(rms / buf.length);
+          v["mic.level"] = Math.min(1, rms * 4);
+          const now = performance.now();
+          if (rms > 0.08 && rms > avg * 4 && now - lastClap > 120) { lastClap = now; group++; v["mic.claps"] = group }
+          if (group && now - lastClap > 900) { v["mic.clapped"] = group; group = 0; v["mic.claps"] = 0 }
+          avg = avg * 0.97 + rms * 0.03;
+          // pitch by autocorrelation, when the sound is loud enough to be a voice or a note
+          if (rms > 0.02) {
+            let best = 0, lag = 0;
+            for (let k = Math.floor(ctx.sampleRate / 1000); k < Math.floor(ctx.sampleRate / 70); k++) { let s = 0; for (let i = 0; i < 1024; i++) s += buf[i] * buf[i + k]; if (s > best) { best = s; lag = k } }
+            if (lag) { const hz = ctx.sampleRate / lag, midi = Math.round(69 + 12 * Math.log2(hz / 440)); v["mic.pitch"] = Math.round(hz); v["mic.midi"] = midi; v["mic.note"] = NOTES[((midi % 12) + 12) % 12] + (Math.floor(midi / 12) - 1) }
+          }
+          requestAnimationFrame(tick);
+        };
+        tick();
+      },
+      place() { navigator.geolocation?.watchPosition(p => { v["place.lat"] = p.coords.latitude; v["place.lon"] = p.coords.longitude; v["place.accuracy"] = Math.round(p.coords.accuracy) }, () => { }, { enableHighAccuracy: true }) },
+    };
+    const NEEDS = { tilt: "tilt", motion: "motion", face: "face", mic: "mic", place: "place" };
+    function frame() {
+      v["time.t"] = (performance.now() - t0) / 1000;
+      if (!hasTilt) { v["tilt.x"] = v["pointer.x"]; v["tilt.y"] = v["pointer.y"] }
+      for (const b of [...binds]) {
+        if (!b.el.isConnected) { binds.delete(b); continue }
+        try {
+          if (b.kind === "style") for (const decl of b.run().split(";")) { const k = decl.indexOf(":"); if (k > 0) b.el.style.setProperty(decl.slice(0, k).trim(), decl.slice(k + 1).trim()) }
+          else if (b.kind === "keep") { }
+          else if (b.kind === "text") { const s = b.run(); if (b.el.textContent !== s) b.el.textContent = s }
+          else { const now = !!b.run(); if (now && !b.prev) b.press(b.el, Object.fromEntries(b.names.map(n => [n, v[n]]))); b.prev = now }
+        } catch { }
+      }
+      for (const p of pulses) v[p] = 0;
+      raf = binds.size ? requestAnimationFrame(frame) : 0;
+    }
+    window.addEventListener("pointermove", e => { v["pointer.x"] = FN.clamp(e.clientX / innerWidth * 2 - 1, -1, 1); v["pointer.y"] = FN.clamp(e.clientY / innerHeight * 2 - 1, -1, 1) });
+    // a page's bindings; the sources it names wait for one press of the button (browsers ask for that)
+    function scan(root, box, press, readOnly, T) {
+      const want = new Set();
+      root.querySelectorAll("[data-live-style],[data-live-text],[data-live-when]").forEach(n => {
+        for (const [attr, kind] of [["data-live-style", "style"], ["data-live-text", "text"], ["data-live-when", "when"]]) {
+          const src = n.getAttribute(attr); if (src == null) continue;
+          try {
+            const run = kind === "when" ? parse(src) : template(src);
+            if (kind === "when" && (readOnly || !n.dataset.intent)) continue;
+            used(src).forEach(x => NEEDS[sourceOf(x)] && want.add(NEEDS[sourceOf(x)]));
+            binds.add({ el: n, kind, run, names: used(src), press, prev: true });
+          } catch (e) { n.setAttribute("data-live-error", String(e.message)) }
+        }
+      });
+      need(box, want, readOnly, T);
+      if (binds.size && !raf) raf = requestAnimationFrame(frame);
+    }
+    function need(box, want, readOnly, T) {
+      const missing = [...want].filter(s => !started.has(s));
+      box.querySelector(":scope > .lv-live")?.remove();
+      if (missing.length && !readOnly) {
+        const b = el("button", "lv-live", "▶ " + (T("lvLiveStart") === "lvLiveStart" ? "Use " + missing.join(", ") : T("lvLiveStart") + " (" + missing.join(", ") + ")"));
+        b.onclick = async () => { b.remove(); for (const s of missing) { started.add(s); try { await SOURCES[s]() } catch (e) { started.delete(s); console.warn("live " + s + ": " + e.message) } } };
+        box.prepend(b);
+      }
+    }
+    // a stage that reads live values: its sources wait for the same button, and the values keep updating while it is shown
+    function stage(box, srcs, readOnly, T) {
+      const want = new Set(srcs.flatMap(used).map(sourceOf).filter(x => NEEDS[x]).map(x => NEEDS[x]));
+      need(box, want, readOnly, T);
+      binds.add({ el: box, kind: "keep", run: () => "" });
+      if (!raf) raf = requestAnimationFrame(frame);
+    }
+    return { scan, stage, parse, template, values: v };
+  })();
+  window.KuronLive = LIVE;
+
   // mark(name, html): in edit mode, the HTML of a page as it is drawn with where each element is in its text
   window.KuronParts = function ({ send, tpl, rows, getState, T = k => k, readOnly = false, mark = null }) {
     const reg = {};
@@ -149,13 +325,44 @@
       r.root.append(base, ...[...body.childNodes].map(n => document.adoptNode(n)));
       const fields = [...r.root.querySelectorAll("input[name],select[name],textarea[name]")], val = f => f.type === "checkbox" ? f.checked : f.value;
       fields.forEach(f => {
+        if (f.type === "file") {
+          // a file the person chooses: its text (CSV, JSON, plain text…) goes with the next press as an input; a picture
+          // goes as the press's picture (the system model sees it with look); anything else goes by name, type and size
+          f.disabled = f.disabled || readOnly;
+          f.addEventListener("change", async () => {
+            const file = f.files && f.files[0]; if (!file) return;
+            const about = { name: file.name, type: file.type || "", size: file.size };
+            if (/^image\//.test(file.type)) {
+              const url = await new Promise(ok => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1024 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", 0.8)) }; im.onerror = () => ok(null); im.src = URL.createObjectURL(file) });
+              r.images = url ? [url] : []; r.values[f.name] = { ...about, picture: !!url };
+            } else if (/^text\/|json|csv|xml|yaml|markdown/.test(file.type) || /\.(csv|tsv|txt|md|json|xml|ya?ml|log|html?|svg)$/i.test(file.name)) {
+              const t = await file.text(); r.values[f.name] = { ...about, text: t.slice(0, 100000), ...(t.length > 100000 ? { cut: true } : {}) };
+            } else r.values[f.name] = { ...about, note: "kuron passes on the text of text files and pictures; this file's contents were not read" };
+          });
+          return;
+        }
         if (r.values[f.name] !== undefined) { if (f.type === "checkbox") f.checked = !!r.values[f.name]; else f.value = r.values[f.name] } else r.values[f.name] = val(f);
         f.addEventListener("input", () => r.values[f.name] = val(f)); f.disabled = f.disabled || readOnly;
       });
+      // data-download="value" data-filename="report.csv": touching it saves that value as a file on the device
+      r.root.querySelectorAll("[data-download]").forEach(n => {
+        n.style.cursor = "pointer";
+        n.addEventListener("click", e => {
+          e.stopPropagation();
+          const v = (getState() || {})[n.dataset.download]; if (v == null) return;
+          const name = n.dataset.filename || n.dataset.download, text = typeof v === "string" ? v : JSON.stringify(v, null, 2);
+          const type = /\.csv$/i.test(name) ? "text/csv" : /\.svg$/i.test(name) ? "image/svg+xml" : /\.html?$/i.test(name) ? "text/html" : /\.json$/i.test(name) ? "application/json" : "text/plain";
+          const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: type + ";charset=utf-8" })); a.download = name; document.body.append(a); a.click(); setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 1000);
+        });
+      });
       const inputs = () => Object.fromEntries(fields.map(f => [f.name, r.values[f.name]]));
       wire(r.root, { screen: ctx.screen, inputs, hasFields: fields.length > 0, readOnly,
-        fire: (intent, payload) => fire(key, intent, payload).then(() => { for (const f of r.root.querySelectorAll("input[name],textarea[name]")) if (!/^(checkbox|radio|range|color)$/.test(f.type)) { r.values[f.name] = ""; f.value = "" } }) });
+        fire: (intent, payload) => fire(key, intent, { ...payload, ...(r.images && r.images.length ? { images: r.images } : {}) }).then(() => { r.images = []; for (const f of r.root.querySelectorAll("input[name],textarea[name]")) if (!/^(checkbox|radio|range|color)$/.test(f.type)) { r.values[f.name] = ""; f.value = "" } }) });
       if (focus) { const f = r.root.querySelector(`[name="${CSS.escape(focus)}"]`); if (f) f.focus({ preventScroll: true }) }
+      // where each element came from (data-from), shown when the person rests the pointer on it
+      r.root.querySelectorAll("[data-from]").forEach(n => { if (!n.title) n.title = T("lvFrom") === "lvFrom" ? "from: " + n.dataset.from : T("lvFrom") + ": " + n.dataset.from });
+      // live values the page binds (data-live-*): sensed many times a second; a data-live-when turning true presses once
+      LIVE.scan(r.root, r.box, (n, live) => fire(key, n.dataset.intent, { screen: ctx.screen, item: n.__item || null, inputs: { ...plain(n.dataset), live } }), readOnly, T);
       return r.box;
     }
 
@@ -167,6 +374,8 @@
       const w = num(b.w) || (r ? r * 2 : b.shape === "text" ? size * Math.max(1, [...(text || "")].length) * 0.9 : 20), h = num(b.h) || (r ? r * 2 : b.shape === "text" ? size * 1.2 : 20);
       const o = { id: b.id || "", tags: [].concat(b.tags || []), shape: b.shape || "rect", x: num(b.x), y: num(b.y), w, h, vx: num(b.vx), vy: num(b.vy), ax: num(b.ax), ay: num(b.ay),
         fill: b.fill || "#8aa", stroke: b.stroke || null, text, size, edges: b.edges || "none", follow: b.follow || null, keys: b.keys || null, life: num(b.life), born: S.t, radius: num(b.radius), on: {} };
+      // live: {ax: "tilt.x * 600", ...}: these fields follow live values on every frame (see LIVE above)
+      if (b.live && typeof b.live === "object") o.live = Object.entries(b.live).filter(([k]) => ["x", "y", "vx", "vy", "ax", "ay", "w", "h"].includes(k)).flatMap(([k, src]) => { try { return [[k, LIVE.parse(src)]] } catch { return [] } });
       o.base = { vx: o.vx, vy: o.vy }; return o;
     }
     const brief = b => b ? { id: b.id, tags: b.tags, x: Math.round(b.x), y: Math.round(b.y), ...(b.text ? { text: b.text } : {}) } : undefined;
@@ -179,6 +388,8 @@
       const S = r.sim = { W, H, def, t: 0, bodies: [], counters: { ...(def.counters || {}) }, clock: {}, side: {}, done: new Set(), contacts: new Set(), paused: false, pointer: null, telling: 0, rules: Array.isArray(def.rules) ? def.rules : [] };
       (def.bodies || []).forEach(b => S.bodies.push(make(b, S)));
       S.live = () => r.sim === S && r.box.isConnected;
+      const liveSrc = [...(def.bodies || []).flatMap(b => (b && b.live && typeof b.live === "object" ? Object.values(b.live) : [])), ...S.rules.filter(x => x.when === "live").map(x => x.test)].map(String);
+      if (liveSrc.length) LIVE.stage(r.box, liveSrc, readOnly, T);
       S.wants = e => S.bodies.some(b => b.keys && Object.keys(b.keys).some(k => sameKey(k, e))) || S.rules.some(x => x.when === "key" && sameKey(x.key, e));
       S.key = e => {
         if (S.paused) return false; let used = false;
@@ -228,12 +439,14 @@
     function step(r, key, S, dt) {
       S.t += dt;
       const run = (when, test, hit) => S.rules.forEach(x => { if (x.when === when && test(x)) act(r, key, S, x, hit) });
+      run("live", x => { try { x.__f ||= LIVE.parse(x.test); const now = !!x.__f(); const go = now && x.__was === false; x.__was = now; return go } catch { return false } }, {});
       for (const b of S.bodies) {
         if (b.keys) for (const ax of ["vx", "vy"]) {
           let set; for (const [k, o] of Object.entries(b.keys)) if (o && o.set && o.set[ax] !== undefined && held.has(k === "Space" ? " " : k)) set = +o.set[ax];
           if (set !== undefined) { b[ax] = set; b.on[ax] = true } else if (b.on[ax]) { b[ax] = b.base[ax]; b.on[ax] = false }
         }
         if (b.follow && S.pointer) { if (b.follow !== "pointer-y") b.x = S.pointer.x; if (b.follow !== "pointer-x") b.y = S.pointer.y }
+        if (b.live) for (const [k, f] of b.live) { const x = +f(); if (Number.isFinite(x)) b[k] = x }
         b.vx += b.ax * dt; b.vy += b.ay * dt; b.x += b.vx * dt; b.y += b.vy * dt;
         if (b.life && S.t - b.born > b.life) b.gone = true;
         const L = b.x - b.w / 2, R = b.x + b.w / 2, U = b.y - b.h / 2, D = b.y + b.h / 2;

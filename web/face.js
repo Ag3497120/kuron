@@ -87,7 +87,13 @@
       const box = el("div"); box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--k-accent)" stroke-width="2.2" vector-effect="non-scaling-stroke"/></svg>`; return box;
     }
 
+    // a part's source (from), shown when the person rests the pointer on it
     function comp(c, ctx) {
+      const n = comp0(c, ctx);
+      if (n && n.nodeType === 1 && c.from && !ctx.row && !n.title) n.title = (T("lvFrom") === "lvFrom" ? "from" : T("lvFrom")) + ": " + c.from;
+      return n;
+    }
+    function comp0(c, ctx) {
       if (c.kind === "page" || c.kind === "stage") return ctx.row || !parts ? null : parts[c.kind](c, ctx.screen + ":" + ctx.index, ctx);
       if (LIVE_KINDS.includes(c.kind)) return ctx.row ? null : live.render(c, { ...ctx, tpl: t => tpl(t, null) });
       const row = ctx.row ? ctx.row.item : undefined;

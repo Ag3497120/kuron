@@ -24,6 +24,8 @@ if (cmd === "hands") {
 async function main() {
   if(cmd==="modules")return (await import("../lib/modules/cli.js")).moduleCLI(args);
   if (cmd === "delegate") return (await import("../lib/delegate.js")).delegateCLI(args);
+  // `kuron models`: what each model is good for, measured on a local suite (lib/models.js)
+  if (cmd === "models") return (await import("../lib/models.js")).modelsCLI(args);
   // `kuron app`: the desktop app's host. The Mac app starts it and opens the address it prints.
   if (cmd === "app") {
     // Started by the Mac app: when that app goes away (even by a crash), its end of stdin closes and the host leaves too.
