@@ -189,6 +189,8 @@ window.KuronI18nTable = {
     lvLook: ["見る", "Look"],
     lvMic: ["マイク", "Microphone"],
     lvNoDrawing: ["まだ描かれていません", "Nothing drawn yet"],
+    lvLiveStart: ["センサーを使う", "Turn on"],
+    lvFrom: ["出どころ", "from"],
     lvNoMic: ["マイクが使えません", "No microphone"],
     lvNoPicture: ["写真がありません", "No photo yet"],
     lvNoSounds: ["音はまだありません", "No sounds yet"],

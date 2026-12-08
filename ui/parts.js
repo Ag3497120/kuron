@@ -236,13 +236,17 @@
       need(box, want, readOnly, T);
       if (binds.size && !raf) raf = requestAnimationFrame(frame);
     }
+    // the button goes inside the page's own shadow root when it has one: a child of the shadow's host is never drawn
     function need(box, want, readOnly, T) {
+      const place = box.shadowRoot || box;
       const missing = [...want].filter(s => !started.has(s));
-      box.querySelector(":scope > .lv-live")?.remove();
+      place.querySelector(":scope > .lv-live")?.remove();
       if (missing.length && !readOnly) {
-        const b = el("button", "lv-live", "▶ " + (T("lvLiveStart") === "lvLiveStart" ? "Use " + missing.join(", ") : T("lvLiveStart") + " (" + missing.join(", ") + ")"));
+        const what = [...new Set(missing.map(x => ({ face: "camera", mic: "microphone", tilt: "motion", motion: "motion", place: "location" })[x] || x))].join(", ");
+        const b = el("button", "lv-live", "\u25B6 " + (T("lvLiveStart") === "lvLiveStart" ? "Turn on " + what : T("lvLiveStart") + " (" + what + ")"));
+        b.style.cssText = "display:block;margin:8px auto;padding:10px 16px;border-radius:10px;border:0;background:#6d5ce8;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer;position:relative;z-index:5";
         b.onclick = async () => { b.remove(); for (const s of missing) { started.add(s); try { await SOURCES[s]() } catch (e) { started.delete(s); console.warn("live " + s + ": " + e.message) } } };
-        box.prepend(b);
+        place.prepend(b);
       }
     }
     // a stage that reads live values: its sources wait for the same button, and the values keep updating while it is shown
