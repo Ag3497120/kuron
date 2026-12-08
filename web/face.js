@@ -91,6 +91,8 @@
     function comp(c, ctx) {
       const n = comp0(c, ctx);
       if (n && n.nodeType === 1 && c.from && !ctx.row && !n.title) n.title = (T("lvFrom") === "lvFrom" ? "from" : T("lvFrom")) + ": " + c.from;
+      // a skeleton part (a small model's first rough shape): drawn faint, until the designer's stage replaces it
+      if (n && n.nodeType === 1 && c.skeleton) { n.style.opacity = "0.55"; n.style.outline = "1px dashed currentColor"; n.style.outlineOffset = "2px" }
       return n;
     }
     function comp0(c, ctx) {
