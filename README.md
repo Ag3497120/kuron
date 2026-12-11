@@ -35,7 +35,13 @@ Tools like v0, Bolt and Lovable turn a prompt into code. kuron does not write co
 
 ![An underwater scene in kuron: kelp, light from the surface and bubbles, drawn on the GPU from a declaration](docs/images/scene.jpg)
 
-*A 3D world on the GPU, from a declaration only. Click, then fly with WASD and the mouse.*
+*A 3D world on the GPU, from a declaration only. Fly with WASD; drag to look around.*
+
+## How wide it is
+
+One request in each of 12 fields (a 3D street, a hotel's systems, warehouse stock, bookkeeping, ramen, bread, a birdhouse, a scarf, a village of AI people...): **47 of 52 points shown, each finished in 1.3–3.7 minutes**, with no follow-up. [The run, the requests and every verdict](docs/breadth/2026-12-11/README.md).
+
+When you pick one to build, **Spec** writes the stage out as a document (SPEC.md with every screen, action, rule and data shape, plus the pages as HTML) for Claude Code, Codex, Lovable or a person.
 
 ## Why it pays off
 

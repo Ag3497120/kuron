@@ -305,7 +305,7 @@
   window.KuronLive = LIVE;
 
   // mark(name, html): in edit mode, the HTML of a page as it is drawn with where each element is in its text
-  window.KuronParts = function ({ send, tpl, rows, getState, T = k => k, readOnly = false, mark = null }) {
+  window.KuronParts = function ({ send, tpl, rows, getState, T = k => k, readOnly = false, mark = null, onScene = null }) {
     const reg = {};
     const fire = (key, intent, payload) => {
       const r = reg[key]; if (!intent || readOnly) return Promise.resolve();
@@ -566,10 +566,15 @@
         r.canvas.style.cssText = "width:100%;height:100%;display:block;cursor:crosshair";
         r.note.style.cssText = "position:absolute;left:8px;bottom:6px;color:#cfe;font:11px system-ui,sans-serif;opacity:.75;pointer-events:none";
         r.box.append(r.canvas, r.note);
-        if (!window.KuronScene3D) r.note.textContent = "scene3d.js is not loaded";
-        else window.KuronScene3D.mount(r.canvas, () => (getState() || {})[r.field], { onError: m => { r.note.textContent = m.slice(0, 300); console.warn("scene: " + m) } })
-          .then(h => { r.scene = h; r.note.textContent = readOnly ? "" : (T("scnHint") === "scnHint" ? "click, then WASD · mouse · Q/E · Shift" : T("scnHint")) })
-          .catch(e => { r.note.textContent = (navigator.gpu ? "" : "WebGPU is not available here. ") + e.message; console.warn("scene: " + e.message) });
+        // how the drawing went is told back (onScene), so the designer knows without the person looking
+        const tell = (st) => { try { onScene && onScene(r.field, st) } catch { } };
+        if (!window.KuronScene3D) { r.note.textContent = "scene3d.js is not loaded"; tell({ ok: false, error: "the 3D renderer (scene3d.js) did not load in this window" }) }
+        else window.KuronScene3D.mount(r.canvas, () => (getState() || {})[r.field], { onError: m => { r.note.textContent = m.slice(0, 300); console.warn("scene: " + m); tell({ ok: false, error: m.slice(0, 600) }) } })
+          .then(h => {
+            r.scene = h; r.note.textContent = readOnly ? "" : (T("scnHint") === "scnHint" ? "WASD · drag to look · Q/E · Shift" : T("scnHint"));
+            setTimeout(() => { const V = window.KuronLive ? window.KuronLive.values : {}; if (r.box.isConnected) tell({ ok: true, ms: V["scene.ms"], fps: V["scene.fps"], scale: Math.round(h.scale * 100) / 100, size: [r.canvas.width, r.canvas.height] }) }, 2500);
+          })
+          .catch(e => { const m = (navigator.gpu ? "" : "WebGPU is not available here. ") + e.message; r.note.textContent = m; console.warn("scene: " + e.message); tell({ ok: false, error: m.slice(0, 600) }) });
       }
       return r.box;
     }

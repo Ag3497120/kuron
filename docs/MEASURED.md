@@ -1,5 +1,7 @@
 # What we measured
 
+**Breadth (2026-12-11):** one request in each of 12 fields, from a 3D street to bookkeeping, ramen and a birdhouse: 47 of 52 points shown, each finished in 1.3–3.7 minutes. [The run](breadth/2026-12-11/README.md).
+
 
 Each comparison is a single run, so read the numbers as directions, not guarantees. Costs are the cloud model's usage at
 list prices; the local model was inkling-2-mini on Ollama.

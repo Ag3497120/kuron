@@ -1,0 +1,555 @@
+[
+ {
+  "id": "street-redesign",
+  "area": "large design (3D place)",
+  "run": "first",
+  "designerSeconds": 110,
+  "firstShapeSeconds": 46.3,
+  "designerCostUsd": 0.543,
+  "designerCalls": 1,
+  "missingReported": [
+   "3D シーンで、たくさんの建物・街灯・木などの繰り返す人工物を安く置くことと、歩いて行き交う人の群れを動かすこと"
+  ],
+  "sources": {
+   "said": 9,
+   "added": 2
+  },
+  "points": [
+   {
+    "point": "a 3D street the viewer can walk through",
+    "shown": "partly",
+    "cause": "model",
+    "evidence": "The 3D view has WASD and drag controls, but the screenshot shows only a sky gradient and a few light specks, with no street or ground to walk on."
+   },
+   {
+    "point": "rows of buildings with shops below and windows above",
+    "shown": "partly",
+    "cause": "model",
+    "evidence": "The designer says there are 6 buildings on each side with shopfronts and windows, but no buildings appear in the screenshot and the designer did not check the view."
+   },
+   {
+    "point": "cobbled pavements, street trees and lamps",
+    "shown": "partly",
+    "cause": "model",
+    "evidence": "The designer describes cobbles, 10 trees and 8 lamps, but none of them can be seen in the screenshot."
+   },
+   {
+    "point": "evening light: lit windows and lamps",
+    "shown": "partly",
+    "cause": "model",
+    "evidence": "The dusk sky gradient is there, but no lit windows or lamps are visible, and the designer admits the glow was never checked."
+   },
+   {
+    "point": "people walking about",
+    "shown": "no",
+    "cause": "missing-capability",
+    "evidence": "The designer says people only stand still on the pavement because there is no way to make them walk, and no people are visible in the screenshot."
+   }
+  ]
+ },
+ {
+  "id": "hotel-suite",
+  "area": "large design (multi-device product)",
+  "run": "first",
+  "designerSeconds": 201,
+  "firstShapeSeconds": 81.5,
+  "designerCostUsd": 0.84,
+  "designerCalls": 1,
+  "missingReported": [],
+  "sources": {
+   "added": 15,
+   "said": 39
+  },
+  "points": [
+   {
+    "point": "four devices each with their own screens",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The screenshot shows a manager dashboard, a guest phone app, a front-desk PC list and a housekeeping tablet, each in its own device frame."
+   },
+   {
+    "point": "a guest booking shows up at the front desk",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "Both the phone and the front desk list reservation R1001 from the shared reservations collection, and the phone has a booking form."
+   },
+   {
+    "point": "the front desk assigns a room and checks the guest in",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The front desk has 'assign room' and 'check-in' buttons per reservation, and the designer describes auto-assigning a room of the same type."
+   },
+   {
+    "point": "housekeeping marks a room clean and the room becomes available",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The tablet lists rooms awaiting cleaning (202) with a 'mark clean' button, and the designer says the room returns to vacant."
+   },
+   {
+    "point": "the manager's numbers change with what happened",
+    "shown": "partly",
+    "cause": "model",
+    "evidence": "The dashboard shows occupancy, sales and cleaning-queue count, and the designer says they change as the flow runs. However, the period for counting is undecided, and 'rooms—' is an unfilled placeholder."
+   }
+  ]
+ },
+ {
+  "id": "brand-site",
+  "area": "large design (website)",
+  "run": "first",
+  "designerSeconds": 194,
+  "firstShapeSeconds": 102.5,
+  "designerCostUsd": 0.744,
+  "designerCalls": 1,
+  "missingReported": [],
+  "sources": {
+   "said": 16,
+   "added": 11
+  },
+  "points": [
+   {
+    "point": "six pages reachable from a shared navigation",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The stage has a tab bar for all six pages (トップ, 商品一覧, 商品の詳細, 職人の紹介, 工房の見学予約, 問い合わせ). Page-to-page links are not wired, and the shared header has no nav links. Switching happens through the stage's own screen tabs."
+   },
+   {
+    "point": "the product list can be filtered",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The list page has category and wood selects with 絞り込む and 解除 buttons. It also shows a live count and an empty-state message, all bound to the products data."
+   },
+   {
+    "point": "a workshop visit can be booked",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The tour page lists open slots to choose from and has name, people and email fields. Booking reduces the slot's remaining places and marks it full at 0, and the reservations collection records it."
+   },
+   {
+    "point": "one consistent look across the pages (wood tones, generous spacing)",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "Every page includes the same shared style, header and footer. The screenshot of the top page shows a warm cream and wood palette with wide margins."
+   }
+  ]
+ },
+ {
+  "id": "warehouse",
+  "area": "exact system",
+  "run": "first",
+  "designerSeconds": 84,
+  "firstShapeSeconds": 61.3,
+  "designerCostUsd": 0.362,
+  "designerCalls": 1,
+  "missingReported": [],
+  "sources": {
+   "said": 21,
+   "added": 6,
+   "part-not-found": 1
+  },
+  "points": [
+   {
+    "point": "receiving raises the count",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The screenshot shows a receiving form with SKU and quantity fields and a record button. The designer says receiving changes the count in the items collection."
+   },
+   {
+    "point": "picking for a shipment lowers it",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "There is a shipment-instruction form, and the shipments collection holds 3 rows. The designer says the picking button lowers stock and refuses when stock is short."
+   },
+   {
+    "point": "a reorder is created automatically below the reorder point and closed by the receipt",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The orders collection holds 1 row for B-200, which is already below its reorder point. The designer says picking below the point creates an order and a receipt removes it, but the C-300 scenario has not been run."
+   },
+   {
+    "point": "every change is in an audit log",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The logs collection holds 6 seeded rows. The designer says each receipt or pick writes one log row in the same change."
+   },
+   {
+    "point": "the counts always agree with the log",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "A 'verify' value and a button recompute stock from the logs per SKU. The seeded data is stated to agree with the logs."
+   }
+  ]
+ },
+ {
+  "id": "elevator",
+  "area": "exact system",
+  "run": "first",
+  "designerSeconds": 108,
+  "firstShapeSeconds": 85.4,
+  "designerCostUsd": 0.363,
+  "designerCalls": 2,
+  "missingReported": [],
+  "sources": {
+   "said": 19,
+   "added": 6
+  },
+  "points": [
+   {
+    "point": "hall calls and car buttons can be pressed",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "各階の▲▼ボタンと、かごごとの行き先ボタン(1〜10)があり、押すと点灯する(3F▲と7F▼が点灯している)。"
+   },
+   {
+    "point": "the car that can arrive first is sent",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "設計者が到着時間の見積もり規則(階数、停止、折り返し、扉)を定義し、割り当てを呼びの横に A や C として表示している。"
+   },
+   {
+    "point": "cars pick up calls on the way in their direction",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "設計者の説明では、進行方向が同じホール呼びがあれば、他のかごに割り当て済みでも止まって拾う。ステップごとに動く仕組みとして実装されている。"
+   },
+   {
+    "point": "the position, direction and doors of each car are visible and change over time",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "昇降路にかごの位置、▲/▼の表示、扉の状態が出ていて、5秒ごとの自動進行と手動のステップ進行で変わる。"
+   }
+  ]
+ },
+ {
+  "id": "ledger",
+  "area": "exact system",
+  "run": "first",
+  "designerSeconds": 111,
+  "firstShapeSeconds": 92.4,
+  "designerCostUsd": 0.444,
+  "designerCalls": 1,
+  "missingReported": [],
+  "sources": {
+   "said": 10,
+   "added": 5
+  },
+  "points": [
+   {
+    "point": "a transaction becomes a journal entry with debit and credit",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "仕訳にする converts a typed description into a journal entry, there is a direct debit/credit entry form, and 8 seeded entries appear in the journal."
+   },
+   {
+    "point": "the trial balance updates",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The 残高試算表 shows per-account debit and credit balances with totals (3,030,000 on both sides). The designer says it updates after each posting."
+   },
+   {
+    "point": "the balance sheet and income statement update",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The page has a 貸借対照表 with asset rows and totals, and the stage has values for rev, exp, ni and liab_eq. The designer says both statements update on posting. The screenshot cuts off before the income statement."
+   },
+   {
+    "point": "debits always equal credits",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The header shows 貸借 一致, the totals rows match, and unbalanced entries are rejected with a reason."
+   }
+  ]
+ },
+ {
+  "id": "ramen",
+  "area": "cooking",
+  "run": "first",
+  "designerSeconds": 220,
+  "firstShapeSeconds": 152.7,
+  "designerCostUsd": 0.823,
+  "designerCalls": 2,
+  "missingReported": [],
+  "sources": {
+   "said": 18,
+   "added": 5
+  },
+  "points": [
+   {
+    "point": "the steps from ingredients to the served bowl, with timers",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The stage has 8 steps from gathering ingredients to the finished dish. Each step has a timer with start, stop, +30s and next-step buttons, and the ingredient list gates step 1."
+   },
+   {
+    "point": "changing the boiling time or soup strength changes the result",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The boiling-time slider is visible, and the designer says a soup-strength slider also exists. Both feed a result panel with a score that updates immediately."
+   },
+   {
+    "point": "the finished bowl's appearance is shown and follows the choices",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The bowl SVG is bound to values for noodle colour and width, soup colour and opacity. A finish preview button shows the completed look, and the screenshot shows a drawn bowl labelled as a preview."
+   },
+   {
+    "point": "texture and taste of the result are described from the choices",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The result panel has 見た目, 食感 and 味 text rows, plus a score and verdict, all computed from the sliders."
+   }
+  ]
+ },
+ {
+  "id": "bread",
+  "area": "cooking",
+  "run": "first",
+  "designerSeconds": 203,
+  "firstShapeSeconds": 134.5,
+  "designerCostUsd": 0.788,
+  "designerCalls": 3,
+  "missingReported": [],
+  "sources": {
+   "said": 17,
+   "added": 7
+  },
+  "points": [
+   {
+    "point": "the stages of bread making in order",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "A step bar runs from こねる through 一次発酵, 成形, 二次発酵 and 焼成 to 完成. Each phase has its own panel and a button that moves to the next one."
+   },
+   {
+    "point": "the dough visibly rises over time, faster when warmer",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The bowl shows dough height and volume that grow as a timer adds 5 minutes of dough time every 5 seconds. Room temperature sets the minutes needed to double (62 at 26℃, 98 at 20℃). The screenshot only shows the starting state."
+   },
+   {
+    "point": "oven temperature and time change the crust colour",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The crust colour is bound to oven temperature and bake minutes, and core temperature updates every 5 minutes. The oven phase isn't visible in the screenshot, but the page has crust_color and oven_temp values."
+   },
+   {
+    "point": "the inside of the loaf (baked or underdone) follows the choices",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "A cut cross-section uses crumb_color. A verdict covers underbaked, burnt and overproofed results. This only appears after baking, so the screenshot doesn't show it."
+   }
+  ]
+ },
+ {
+  "id": "birdhouse",
+  "area": "crafts",
+  "run": "first",
+  "designerSeconds": 152,
+  "firstShapeSeconds": 129.7,
+  "designerCostUsd": 0.521,
+  "designerCalls": 1,
+  "missingReported": [],
+  "sources": {
+   "said": 9,
+   "added": 5
+  },
+  "points": [
+   {
+    "point": "a cutting plan of the parts on one board",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The screenshot shows an SVG of the 180×1200 mm board with every part laid out, the saw kerf noted, and the hole size following the selection."
+   },
+   {
+    "point": "a parts list with dimensions",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "A 6-row parts collection holds the sizes and notes, and the cutting plan labels each part's size. The list itself is below the visible part of the screenshot."
+   },
+   {
+    "point": "the assembly order",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "An 8-row steps collection exists, and the designer says each step toggles between done and not done. The steps are below the visible part of the screenshot."
+   },
+   {
+    "point": "a 3D view of the finished birdhouse that can be turned",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "A 3D birdhouse with a roof and wood grain is visible. The designer says it auto-rotates and responds to the pointer and the arrow keys, which the page can do through pointer bindings."
+   },
+   {
+    "point": "the entrance hole size changes which birds come",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The hole diameter buttons (⌀25 and others) are on screen. The selected 28 mm shows 'シジュウカラ・ヤマガラ' and updates the hole in the cutting plan."
+   }
+  ]
+ },
+ {
+  "id": "scarf",
+  "area": "crafts",
+  "run": "first",
+  "designerSeconds": 186,
+  "firstShapeSeconds": 105.4,
+  "designerCostUsd": 0.677,
+  "designerCalls": 1,
+  "missingReported": [],
+  "sources": {
+   "said": 22,
+   "added": 6
+  },
+  "points": [
+   {
+    "point": "up to three yarn colours and a stripe order can be chosen",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "A, B and C each have a palette of swatches. Stripes can be added, removed, recoloured and resized with +2/−2, and the screenshot shows the stripe list (B 140段, A 12段)."
+   },
+   {
+    "point": "the finished scarf's look follows the choices",
+    "shown": "partly",
+    "cause": "model",
+    "evidence": "The scarf is built from stripe elements bound to the stripes data, but in the screenshot the scarf and the phone's mini stripe band show no coloured stripes. The stripes do not visibly render."
+   },
+   {
+    "point": "rows, stitches and the yarn needed are worked out",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The stage computes totalRows (516), stitches (30), width and length (15cm × 129cm), and per-colour metres and balls. The yarn figures are not visible in the screenshot, so they are judged from the stage's value list. The gauge is fixed at the designer's assumed numbers."
+   },
+   {
+    "point": "progress (rows knitted) can be recorded",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The phone shows the current row as 150 of 516 with a progress bar, a '1段編んだ ＋1' button and a '−1' undo button, and the scarf picture shows '150段目まで'."
+   }
+  ]
+ },
+ {
+  "id": "village-npc",
+  "area": "game simulation",
+  "run": "first",
+  "designerSeconds": 112,
+  "firstShapeSeconds": 95.4,
+  "designerCostUsd": 0.408,
+  "designerCalls": 1,
+  "missingReported": [],
+  "sources": {
+   "added": 4,
+   "said": 13
+  },
+  "points": [
+   {
+    "point": "villagers each with a job and a daily routine",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "The villagers collection has 20 rows. They appear in the screenshot with emoji and names spread across the places. The designer says each has a job and a plan."
+   },
+   {
+    "point": "the time of day moves them between places",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "A clock with a 15-second tick and an advance-hour button moves everyone to their period's place at 6, 12 and 18. The screenshot shows the 7:00 morning layout with people in the fields, shop, workshop and school."
+   },
+   {
+    "point": "rain changes their plans",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "A weather toggle button re-places each villager by their own rain plan, for example farmers go home or to the tavern. The screenshot shows only the sunny state, so this is taken from the designer's description."
+   },
+   {
+    "point": "talking to a villager gets an answer that fits them",
+    "shown": "partly",
+    "cause": "",
+    "evidence": "Villagers are selectable and the stage has the values sel_job, sel_mood and last_reply, and the designer says replies use job, mood, place, time and weather. The screenshot doesn't show a talk button or a reply, and I can't tell from this whether replies are generated or picked from templates."
+   }
+  ]
+ },
+ {
+  "id": "garden",
+  "area": "planning over time",
+  "run": "first",
+  "designerSeconds": 150,
+  "firstShapeSeconds": 130.5,
+  "designerCostUsd": 0.557,
+  "designerCalls": 1,
+  "missingReported": [],
+  "sources": {
+   "said": 14,
+   "added": 5
+  },
+  "points": [
+   {
+    "point": "vegetables can be placed on the plot",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "左の野菜パレットで選んで区画を押すと植わる仕組みがあり、画面でも4×6の区画に野菜が並んでいる。"
+   },
+   {
+    "point": "their growth through the seasons is shown",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "春・夏・秋・冬のボタンで各区画の見た目が芽、茂り、終わり、空きに切り替わる。画面は夏の状態を表示している。"
+   },
+   {
+    "point": "bad neighbours are pointed out",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "区画に⚠が出て（ジャガイモ、キュウリ、エダマメなど）、悪い組み合わせの一覧には理由と区画が載る。"
+   },
+   {
+    "point": "harvest timing and amounts are estimated",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "収穫の見込みの欄に合計の年間kgと、野菜ごとの収穫月・区画数・バーが出る。数値は一般的な目安から計算している。"
+   }
+  ]
+ },
+ {
+  "id": "street-redesign",
+  "area": "large design (3D place)",
+  "run": "after the fix",
+  "designerSeconds": 75,
+  "firstShapeSeconds": 55.3,
+  "designerCostUsd": 0.208,
+  "designerCalls": 1,
+  "missingReported": [],
+  "sources": {
+   "said": 9,
+   "added": 2
+  },
+  "points": [
+   {
+    "point": "a 3D street the viewer can walk through",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "A first-person 3D street is rendered, with hints for WASD, mouse-look and Q/E, and a stated length of about 280m."
+   },
+   {
+    "point": "rows of buildings with shops below and windows above",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "A multi-storey facade with rows of windows is visible and the designer says 3–6 storeys with glazed shops below. The side rows are not visible in this frame."
+   },
+   {
+    "point": "cobbled pavements, street trees and lamps",
+    "shown": "partly",
+    "cause": "model",
+    "evidence": "A cobbled paving grid is clearly visible. Trees and lamps are only described in the reply and I can't see them in the screenshot."
+   },
+   {
+    "point": "evening light: lit windows and lamps",
+    "shown": "partly",
+    "cause": "model",
+    "evidence": "The dusk sky and glowing windows are visible. Lit lamps can't be seen in this frame."
+   },
+   {
+    "point": "people walking about",
+    "shown": "yes",
+    "cause": "",
+    "evidence": "Many figures in varied clothing are spread along the street, and the designer says they move back and forth."
+   }
+  ]
+ }
+]

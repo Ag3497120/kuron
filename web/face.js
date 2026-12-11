@@ -28,7 +28,7 @@
   // Filter values are written by the LLM; booleans as "true"/"false". No word lists here.
   const matches = (v, want) => { const s = String(want ?? "").trim(); if (!s) return true; if (typeof v === "boolean") return v === (s.toLowerCase() === "true"); return String(v ?? "") === s };
 
-  function createFace({ root, T, onPress = null, onLive = null, onError = () => { } }) {
+  function createFace({ root, T, onPress = null, onLive = null, onError = () => { }, onScene = null }) {
     // editing: the edit-mode tool that is on (web/edit.js); while one is on, touching the stage edits it instead of pressing it
     let ir = null, state = null, busy = {}, highlight = null, readOnly = !onPress, R = null, only = null, editing = null;
     const cur = {}, forms = {}, toastT = {};
@@ -50,7 +50,7 @@
       finally { clearInterval(tick); delete busy[d.key]; render() }
     };
     // the designer's parts, if any
-    const parts = !window.KuronParts ? null : window.KuronParts({ tpl, rows: listOf, getState: () => state, T, readOnly, send: livePress,
+    const parts = !window.KuronParts ? null : window.KuronParts({ tpl, rows: listOf, getState: () => state, T, readOnly, send: livePress, onScene,
       mark: (name, html) => (editing && window.KuronEditScan ? window.KuronEditScan.mark(html, name) : html) });
 
     function tpl(text, row) {

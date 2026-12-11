@@ -221,14 +221,27 @@ function renderWelcome() {
 }
 
 /* ---------- conversation ---------- */
+function copyButton(get, label = "コピー") {
+  const b = el("button", "copy-btn", label);
+  b.type = "button";
+  b.onclick = async (e) => {
+    e.stopPropagation();
+    try { await navigator.clipboard.writeText(get()); } catch { const t = document.createElement("textarea"); t.value = get(); document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); }
+    const was = b.textContent; b.textContent = window.KuronI18n ? window.KuronI18n.text("コピーしました") : "コピーしました"; setTimeout(() => (b.textContent = was), 1200);
+  };
+  return b;
+}
 const md = (s) => {
   // A small, safe subset: paragraphs, `code`, ```blocks```, **bold**. Everything is text nodes.
   const frag = document.createDocumentFragment();
   const parts = String(s).split(/```(?:\w+)?\n?/);
   parts.forEach((chunk, i) => {
     if (i % 2) {
-      const pre = el("pre", "md-code", chunk.replace(/\n$/, ""));
-      frag.append(pre);
+      // a block to copy (a command, code, a file): with its own copy button
+      const code = chunk.replace(/\n$/, "");
+      const wrap = el("div", "md-code-wrap");
+      wrap.append(el("pre", "md-code", code), copyButton(() => code, "コピー"));
+      frag.append(wrap);
       return;
     }
     for (const para of chunk.split(/\n{2,}/)) {
@@ -255,8 +268,13 @@ function messageNode(m) {
     if (implement) b.append(el("div", "msg-tag", "実装に進む"));
     // the person's words in .msg-body, which the English frame never translates (app/i18n.js)
     const body = el("div", "msg-body");
-    body.append(md(m.text.replace(/^IMPLEMENT\s*/, "").replace(/\n\n\[kuron\] The person changed the stage by hand[\s\S]*$/, "").replace(/\n\n\[画面の様子[\s\S]*$/, "").replace(/\n\n\[舞台で印を付けたところ\][\s\S]*$/, "")));
+    body.append(md(m.text.replace(/^IMPLEMENT\s*/, "").replace(/\n\n\[kuron\] The person changed the stage by hand[\s\S]*$/, "").replace(/\n\n\[画面の様子[\s\S]*$/, "").replace(/\n\n\[舞台で印を付けたところ\][\s\S]*$/, "").replace(/\n\n\[kuron\] The person attached [\s\S]*$/, "").replace(/^（画像）$/, "")));
     b.append(body);
+    if (Array.isArray(m.images) && m.images.length) {
+      const row = el("div", "msg-pics");
+      for (const f of m.images) { const img = el("img"); img.alt = ""; img.src = "/api/app/attachment?f=" + encodeURIComponent(f) + "&token=" + encodeURIComponent(token); row.append(img) }
+      b.append(row);
+    }
     if (/\[画面の様子/.test(m.text)) b.append(el("div", "msg-note", "画面の様子（ローカルの説明）を添えました"));
     const marks = /\[舞台で印を付けたところ\]\n([\s\S]*?)(\n\n|$)/.exec(m.text);
     if (marks) b.append(el("div", "msg-note", "舞台で印を付けたところ " + marks[1].split("\n").filter((l) => l.startsWith("- ")).length + " 件を添えました"));
@@ -302,6 +320,7 @@ function messageNode(m) {
   b.append(body);
   if (m.tools?.length) b.append(toolChips(m.tools));
   if (m.error) b.append(el("div", "msg-error", m.error));
+  if (m.text) { const c = copyButton(() => m.text || "", "コピー"); c.classList.add("msg-copy"); c.title = "この発言をコピー"; b.append(c); }
   if (m.usage) { const u = m.usage; b.append(el("div", "msg-usage", `入力 ${fmt((u.in || 0) + (u.cacheWrite || 0))} · 出力 ${fmt(u.out || 0)} · キャッシュ ${fmt(u.cacheRead || 0)}${u.cost ? " · $" + u.cost.toFixed(3) : ""}`)); }
   return b;
 }
@@ -318,6 +337,13 @@ function renderChat() {
   list.textContent = "";
   const msgs = S.conversation?.messages || [];
   if (!msgs.length) list.append(el("div", "chat-empty", "作りたいもの、確かめたいこと、読みたい論文の実験などを書いてください。AI はまず舞台の上で演じて見せ、あなたが「実装に進む」を押すまでコードは作りません。"));
+  if (msgs.length) {
+    // the whole conversation as text, for pasting elsewhere
+    const who = { user: "あなた", assistant: "設計役", kuron: "kuron", ask: "質問" };
+    const all = copyButton(() => msgs.map((m) => `【${who[m.role] || m.role}】\n${String(m.text || "").replace(/\n\n\[kuron\] The person attached [\s\S]*$/, "")}`).join("\n\n"), "会話をコピー");
+    all.classList.add("chat-copy");
+    list.append(all);
+  }
   msgs.forEach((m, k) => {
     if (m.role === "ask") m.answered = msgs.slice(k + 1).some((x) => x.role === "user");
     list.append(messageNode(m));
@@ -369,18 +395,50 @@ function renderAttachLine() {
   const label = { all: "毎コマ画像", changes: "変化したコマだけ画像", "local-text": "ローカルの説明（文字）", "local-only": "この Mac の中だけ" }[v.mode];
   line.textContent = `録画中 · ${label} · Opus が見るのは「vision_frames」を呼んだときだけ${v.mode === "local-text" ? "（発言には最新の説明を添えます）" : ""}`;
 }
+// pictures put in the conversation: chosen, pasted or dropped, made smaller here, sent with the next message
+let pics = [];
+function renderPics() {
+  const box = $("pics");
+  box.textContent = "";
+  box.hidden = !pics.length;
+  pics.forEach((u, i) => {
+    const f = el("figure", "pic");
+    const img = el("img"); img.src = u; img.alt = "";
+    const x = el("button", "pic-x", "✕"); x.type = "button"; x.title = "外す"; x.onclick = () => { pics.splice(i, 1); renderPics() };
+    f.append(img, x); box.append(f);
+  });
+}
+async function addPictures(files) {
+  for (const file of [...files].filter((f) => /^image\//.test(f.type)).slice(0, 6 - pics.length)) {
+    const url = await new Promise((ok) => {
+      const im = new Image();
+      im.onload = () => {
+        const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+        c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+        ok(c.toDataURL("image/jpeg", 0.88)); URL.revokeObjectURL(im.src);
+      };
+      im.onerror = () => ok(null);
+      im.src = URL.createObjectURL(file);
+    });
+    if (url) pics.push(url);
+  }
+  renderPics();
+}
 async function sendMessage(implement = false) {
   const t = $("ask").value;
-  if (!t.trim() && !implement) return;
+  if (!t.trim() && !implement && !pics.length) return;
+  const sending = pics; pics = []; renderPics();
   try {
     streaming = { text: "", tools: [] };
     $("ask").value = "";
     // An empty "Implement this" is said in the page's language, so the designer keeps answering in the person's language.
     const said = !t.trim() && implement && window.KuronI18n ? window.KuronI18n.text("今の舞台の内容で実装して") : t;
-    await api("/api/app/send", { text: said, implement });
+    await api("/api/app/send", { text: said, implement, images: sending });
     await refresh();
   } catch (e) {
     $("ask").value = t;
+    pics = sending; renderPics();
     streaming = null;
     toast(e.message);
     renderChat();
@@ -524,6 +582,7 @@ function renderScreens(area) {
   face = createFace({
     root: box,
     T: (k) => (window.KuronI18n ? window.KuronI18n.t(k) : k),
+    onScene: (value, st) => { api("/api/app/scene-status", { value, ...st }).catch(() => {}); },
     onPress: async (ev) => {
       try {
         const r = await api("/api/app/event", ev);
@@ -607,6 +666,13 @@ function renderJobs() {
   const counts = {};
   for (const j of jobs) counts[j.state] = (counts[j.state] || 0) + 1;
   $("jobs-summary").textContent = jobs.length ? Object.entries(counts).map(([k, v]) => (STATE_LABEL[k] || k) + " " + v).join(" · ") : `まだ実装の単位はありません。「実装に進む」を押すと、ここにローカルモデル（${S.settings.localModel}）の作業と kuron の照合が並びます。`;
+  // the jobs of this conversation; the folder's other conversations' jobs only when asked
+  if (S.jobsOther || S.settings.jobsAll) {
+    const t = el("button", "link-btn small", S.settings.jobsAll ? "この会話の分だけ表示" : `このフォルダのほかの会話の分（${S.jobsOther}）も表示`);
+    t.type = "button";
+    t.onclick = async () => { await api("/api/app/settings", { jobsAll: !S.settings.jobsAll }); await refresh(); };
+    $("jobs-summary").append(document.createElement("br"), t);
+  }
   const list = $("jobs");
   list.textContent = "";
   for (const j of jobs) {
@@ -1305,6 +1371,18 @@ for (const b of document.querySelectorAll("#home-filter .tab"))
   };
 $("open-folder").onclick = pickFolder;
 $("new-conv").onclick = newConversation;
+$("spec-btn").onclick = async () => {
+  try {
+    const r = await api("/api/app/spec/export", {});
+    toast("仕様書を書き出しました: " + r.path);
+    if (native) ask("reveal", { path: r.file });
+  } catch (e) { toast(e.message); }
+};
+$("attach").onclick = () => $("attach-file").click();
+$("attach-file").onchange = (e) => { addPictures(e.target.files); e.target.value = "" };
+$("ask").addEventListener("paste", (e) => { const fs = [...(e.clipboardData?.files || [])]; if (fs.some((f) => /^image\//.test(f.type))) { e.preventDefault(); addPictures(fs) } });
+$("composer").addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.items || [])].some((i) => i.kind === "file")) e.preventDefault() });
+$("composer").addEventListener("drop", (e) => { const fs = [...(e.dataTransfer?.files || [])]; if (fs.length) { e.preventDefault(); addPictures(fs) } });
 $("convs").onchange = async (e) => {
   if (editingOpen) await closeEdit();
   await api("/api/app/conversations/open", { id: e.target.value });
