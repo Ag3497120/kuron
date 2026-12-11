@@ -1,7 +1,7 @@
 {
   "name": "kuron",
   "version": "0.1.0",
-  "description": "Claude (or any LLM) acts as the whole app instead of writing it: try an idea by hand in minutes, then turn it into a spec and a build plan.",
+  "description": "Use your idea before anyone writes code for it: describe a system, and an AI plays it on screen. No code is written for the idea.",
   "type": "module",
   "bin": {
     "kuron": "bin/kuron.js"
@@ -23,7 +23,7 @@
     "ai-agents",
     "ollama"
   ],
-  "homepage": "https://kuron.pages.dev",
+  "homepage": "https://ag3497120.github.io/kuron/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Ag3497120/kuron.git"
