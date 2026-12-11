@@ -5,7 +5,7 @@
 (function () {
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n };
   const shadows = new Set(), stages = new Set(), held = new Set();
-  const NOT_INPUT = ["intent", "key", "point", "ahead", "drag", "dropIntent", "kuronAt", "liveStyle", "liveText", "liveWhen", "liveError", "download", "filename", "from"];
+  const NOT_INPUT = ["intent", "key", "point", "ahead", "drag", "dropIntent", "kuronAt", "liveStyle", "liveText", "liveWhen", "liveVar", "liveLock", "liveError", "download", "filename", "from"];
   const plain = ds => { const d = { ...ds }; NOT_INPUT.forEach(k => delete d[k]); return d };
   const typing = e => { const t = e.composedPath ? e.composedPath()[0] : e.target; return t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) };
   const sameKey = (want, e) => want === e.key || want === e.code || String(want).toLowerCase() === String(e.key).toLowerCase() || (want === "Space" && e.key === " ");
@@ -88,10 +88,33 @@
      Values: pointer.x/y (-1..1 over the page), tilt.x/y (-1..1; the pointer stands in where there is no sensor),
      motion.steps, motion.step (1 on the frame of a step), face.x/y (-1..1, where the viewer is), face.seen, face.size,
      mic.level (0..1), mic.pitch (Hz), mic.midi, mic.note ("A4"), mic.claps (in the group so far), mic.clapped (a group's
-     count, on the frame it ends), place.lat/lon/accuracy, time.t (seconds). Expressions: numbers, values, + - * / %,
-     comparisons, && || !, a ? b : c, and min max abs clamp round floor ceil sin cos sqrt. Nothing else runs. */
+     count, on the frame it ends), place.lat/lon/accuracy, time.t (seconds), time.dt (seconds since the last frame),
+     key.<name> (1 while held: key.a..key.z, key.0..key.9, key.shift, key.space, key.up/down/left/right, key.enter,
+     key.escape), pointer.dx/dy (how far the mouse moved this frame, in pixels; with pointer lock too).
+       data-live-var="var.x = var.x + (key.d - key.a) * time.dt * 3; var.yaw = var.yaw + pointer.dx * 0.003"
+                                                   values the page keeps from frame to frame (start at 0, updated in order)
+       data-live-lock                              a press on it locks the pointer (mouse look; Esc frees it)
+     Expressions: numbers, values, + - * / %, comparisons, && || !, a ? b : c, and min max abs clamp round floor ceil
+     sin cos sqrt. Nothing else runs. */
   const LIVE = (() => {
-    const v = { "time.t": 0, "pointer.x": 0, "pointer.y": 0, "tilt.x": 0, "tilt.y": 0, "face.x": 0, "face.y": 0, "face.seen": 0, "face.size": 0, "mic.level": 0, "mic.pitch": 0, "mic.midi": 0, "mic.note": "", "mic.claps": 0, "mic.clapped": 0, "motion.steps": 0, "motion.step": 0, "place.lat": 0, "place.lon": 0, "place.accuracy": 0 };
+    const v = { "time.t": 0, "pointer.x": 0, "pointer.y": 0, "tilt.x": 0, "tilt.y": 0, "face.x": 0, "face.y": 0, "face.seen": 0, "face.size": 0, "mic.level": 0, "mic.pitch": 0, "mic.midi": 0, "mic.note": "", "mic.claps": 0, "mic.clapped": 0, "motion.steps": 0, "motion.step": 0, "place.lat": 0, "place.lon": 0, "place.accuracy": 0, "time.dt": 0, "pointer.dx": 0, "pointer.dy": 0 };
+    // the keyboard: 1 while a key is held, for every key a page may name
+    const KEYS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", " ": "space", Shift: "shift", Enter: "enter", Escape: "escape" };
+    for (const k of [..."abcdefghijklmnopqrstuvwxyz0123456789", ...Object.values(KEYS)]) v["key." + k] = 0;
+    const keyOf = e => KEYS[e.key] || (/^[a-z0-9]$/i.test(e.key) ? e.key.toLowerCase() : /^Key[A-Z]$/.test(e.code) ? e.code.slice(3).toLowerCase() : null);
+    const typing = e => /^(input|textarea|select)$/i.test(e.target?.tagName || "") || e.target?.isContentEditable;
+    let keysUsed = false;
+    window.addEventListener("keydown", e => {
+      if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = keyOf(e); if (!k) return;
+      v["key." + k] = 1;
+      if (keysUsed && ["up", "down", "left", "right", "space"].includes(k)) e.preventDefault(); // the page, not the scroll
+    });
+    window.addEventListener("keyup", e => { const k = keyOf(e); if (k) v["key." + k] = 0; if (e.key === "Shift") v["key.shift"] = 0 });
+    window.addEventListener("blur", () => { for (const n in v) if (n.startsWith("key.")) v[n] = 0 });
+    let mdx = 0, mdy = 0, last = performance.now();
+    window.addEventListener("mousemove", e => { mdx += e.movementX || 0; mdy += e.movementY || 0 });
+    const vars = []; // [{name, run, el}], the page's own values, in the order they were written
     const pulses = new Set(["mic.clapped", "motion.step"]), binds = new Set(), started = new Set(), t0 = performance.now();
     let raf = 0, hasTilt = false;
     // a tiny expression language: parsed once, evaluated every frame, no access to anything but the values above
@@ -204,7 +227,11 @@
     };
     const NEEDS = { tilt: "tilt", motion: "motion", face: "face", mic: "mic", place: "place" };
     function frame() {
-      v["time.t"] = (performance.now() - t0) / 1000;
+      const now = performance.now();
+      v["time.t"] = (now - t0) / 1000; v["time.dt"] = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+      v["pointer.dx"] = mdx; v["pointer.dy"] = mdy; mdx = 0; mdy = 0;
+      for (let i = vars.length - 1; i >= 0; i--) if (!vars[i].el.isConnected) vars.splice(i, 1);
+      for (const x of vars) { try { const r = +x.run(); if (Number.isFinite(r)) v[x.name] = r } catch { } }
       if (!hasTilt) { v["tilt.x"] = v["pointer.x"]; v["tilt.y"] = v["pointer.y"] }
       for (const b of [...binds]) {
         if (!b.el.isConnected) { binds.delete(b); continue }
@@ -222,6 +249,22 @@
     // a page's bindings; the sources it names wait for one press of the button (browsers ask for that)
     function scan(root, box, press, readOnly, T) {
       const want = new Set();
+      // the page's own values first, so that every expression below may name them
+      const decls = [];
+      root.querySelectorAll("[data-live-var]").forEach(n => {
+        for (const st of n.getAttribute("data-live-var").split(";")) {
+          const m = /^\s*(var\.[A-Za-z_]\w*)\s*=([\s\S]+)$/.exec(st);
+          if (!m) { if (st.trim()) n.setAttribute("data-live-error", "write var.name = expression"); continue }
+          if (!Object.hasOwn(v, m[1])) v[m[1]] = 0;
+          decls.push([n, m[1], m[2]]);
+        }
+      });
+      for (const [n, name, src] of decls) {
+        try { const run = parse(src); used(src).forEach(x => NEEDS[sourceOf(x)] && want.add(NEEDS[sourceOf(x)])); vars.push({ name, run, el: n }); if (/\bkey\./.test(src)) keysUsed = true }
+        catch (e) { n.setAttribute("data-live-error", String(e.message)) }
+      }
+      root.querySelectorAll("[data-live-lock]").forEach(n => { if (!n.__lock) { n.__lock = true; n.addEventListener("click", () => n.requestPointerLock?.()) } });
+      if (vars.length || root.querySelector("[data-live-lock]")) binds.add({ el: box, kind: "keep", run: () => "" });
       root.querySelectorAll("[data-live-style],[data-live-text],[data-live-when]").forEach(n => {
         for (const [attr, kind] of [["data-live-style", "style"], ["data-live-text", "text"], ["data-live-when", "when"]]) {
           const src = n.getAttribute(attr); if (src == null) continue;
@@ -229,6 +272,7 @@
             const run = kind === "when" ? parse(src) : template(src);
             if (kind === "when" && (readOnly || !n.dataset.intent)) continue;
             used(src).forEach(x => NEEDS[sourceOf(x)] && want.add(NEEDS[sourceOf(x)]));
+            if (/\bkey\./.test(src)) keysUsed = true;
             binds.add({ el: n, kind, run, names: used(src), press, prev: true });
           } catch (e) { n.setAttribute("data-live-error", String(e.message)) }
         }
@@ -512,8 +556,26 @@
       return r.box;
     }
 
+    /* ---------- scene: a 3D world the LLM declared (set_scene), drawn every frame by ui/scene3d.js ---------- */
+    function scene(c, key, ctx) {
+      const r = reg[key] ||= { box: el("div", "scn"), canvas: el("canvas"), note: el("small", "stg-note") };
+      r.field = c.field;
+      if (!r.built) {
+        r.built = true;
+        r.box.style.cssText = "position:relative;width:100%;aspect-ratio:16/10;background:#021626;border-radius:10px;overflow:hidden";
+        r.canvas.style.cssText = "width:100%;height:100%;display:block;cursor:crosshair";
+        r.note.style.cssText = "position:absolute;left:8px;bottom:6px;color:#cfe;font:11px system-ui,sans-serif;opacity:.75;pointer-events:none";
+        r.box.append(r.canvas, r.note);
+        if (!window.KuronScene3D) r.note.textContent = "scene3d.js is not loaded";
+        else window.KuronScene3D.mount(r.canvas, () => (getState() || {})[r.field], { onError: m => { r.note.textContent = m.slice(0, 300); console.warn("scene: " + m) } })
+          .then(h => { r.scene = h; r.note.textContent = readOnly ? "" : (T("scnHint") === "scnHint" ? "click, then WASD · mouse · Q/E · Shift" : T("scnHint")) })
+          .catch(e => { r.note.textContent = (navigator.gpu ? "" : "WebGPU is not available here. ") + e.message; console.warn("scene: " + e.message) });
+      }
+      return r.box;
+    }
+
     return {
-      page, stage,
+      page, stage, scene,
       // what can be touched inside pages right now (their shadow roots are not reached from outside)
       candidates() { const out = []; for (const k of Object.keys(reg)) { const r = reg[k]; if (r.root && r.box.isConnected) r.root.querySelectorAll("[data-ahead]").forEach(n => out.push(n.getAttribute("data-ahead"))) } return out },
       reset() { for (const k of Object.keys(reg)) { const r = reg[k]; cancelAnimationFrame(r.raf); if (r.sim) stages.delete(r.sim); if (r.stream) r.stream.getTracks().forEach(t => t.stop()); if (r.root) shadows.delete(r.root); delete reg[k] } },

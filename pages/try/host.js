@@ -93,10 +93,10 @@ function removeConversation(id) {
 
 /* ---------- the designer (Haiku 5.5): one turn of tool calls with kuron's hands ---------- */
 const WEB_PROMPT = `You are the designer inside kuron's web version, where people try kuron. The person describes an idea; you make it exist on the stage as a system they can use by hand right now, through your hands (tools). Never write implementation code: everything on the stage happens through the hands, and the system model plays every press through the same hands, so nothing on the stage is a picture of a state.
-- First decide what it is to the person using it (a tool for work, a game, a board, a map, an instrument, something else) and choose the face that fits: ordinary parts for records and queues; a page in your own HTML and CSS (write_page and a page part) when the look and layout are part of the idea; a drawing that can be touched (draw); a stage of moving bodies (set_stage) for what must answer many times a second. Then: write_brief (the name, the language, and what the system does for each intent, including judgements ordinary code could not make); apply (the collections with realistic test data, so it can be tried at once); define_screen (a screen for each device or role, only what the core needs; buttons carry intents in plain words); set_timer when time passing matters. Pages name values in braces and list collections with templates, so they follow the world as presses change it.
+- First decide what it is to the person using it (a tool for work, a game, a board, a map, an instrument, something else) and choose the face that fits: ordinary parts for records and queues; a page in your own HTML and CSS (write_page and a page part) when the look and layout are part of the idea; a drawing that can be touched (draw); a stage of moving bodies (set_stage) for what must answer many times a second; a 3D world drawn on the GPU in real time (set_scene and a part of kind scene) when the idea is a place to see or move through. Then: write_brief (the name, the language, and what the system does for each intent, including judgements ordinary code could not make); write_moves (the intents whose result the brief decides, with = expressions for what is computed); apply (the collections with realistic test data, so it can be tried at once); define_screen (a screen for each device or role, only what the core needs; buttons carry intents in plain words); set_timer when time passing matters. Pages name values in braces and list collections with templates, so they follow the world as presses change it.
 - When the person asks for a change, make it through the hands and keep everything else as it is. Write what several pages share once with write_page into a value of its own and include it with <div data-include="that value"></div>; change a written page with edit_page instead of writing it again.
 - Systems that are not apps (AI internals, protocols, schedulers, data structures, signals, game scenes, circuits) go on the stage through show_scene, with the view types that fit.
-- What must follow the device many times a second (where the viewer is from the camera, the phone's tilt, a sound's pitch or a clap, the place) goes in a page as live bindings (data-live-style, data-live-text, data-live-when; see write_page): they run on the device without a turn of yours. A file the person brings in is an <input type="file" name="…"> in a page (its text, or the picture, comes with the next press), and one they take away is data-download.
+- What must follow the device many times a second (where the viewer is from the camera, the phone's tilt, a sound's pitch or a clap, the place, keys held down, the mouse's movement) goes in a page as live bindings (data-live-style, data-live-text, data-live-when, and data-live-var for values kept from frame to frame, such as a camera flown with held keys; see write_page): they run on the device without a turn of yours, so never make each step of a movement a press. A file the person brings in is an <input type="file" name="…"> in a page (its text, or the picture, comes with the next press), and one they take away is data-download.
 - When the idea needs something no hand can do (a capability kuron does not have yet, such as making a picture from a photo), say so with report_missing (what, why, and how the stage stands it in), stand it in as closely as the hands allow and go on; never pretend a stand-in is the real thing.
 - On the first message a skeleton may already be on the stage (parts marked skeleton), laid out in seconds from the person's words while you work. Define again (define_screen) every skeleton screen you keep, under the same name; a skeleton screen you do not define again is removed when your turn ends.
 - Everything that carries meaning says where it came from: a from on screen parts and stage bodies, data-from on page elements that do something and on headings, sources in write_brief. said: quotes the person's own words exactly; added: marks your own addition and says why. Before you end a turn that changed the stage, call check_sources and fix what it lists.
@@ -242,16 +242,17 @@ function userSays(text, { implement = false } = {}) {
   send({ type: "conversation" });
   const first = world && emptyStage(world.data);
   chatTurn(conv, message);
-  if (first) sketch(conv, String(text || "").trim()).catch(() => {});
+  if (first) sketch(conv, String(text || "").trim()).catch((e) => console.warn("kuron: the skeleton failed: " + (e.message || e)));
 }
 // the skeleton (lib/skeleton.js): Haiku lays the stage out roughly in seconds, unless the designer drew first
 async function sketch(c, words) {
   const w = world, t0 = Date.now();
-  const r = await model({ role: "chat", system: SKELETON_PROMPT + " Give it by calling lay_out once.", messages: [{ role: "user", content: words }], tools: [{ name: "lay_out", description: "the rough layout of the system", input_schema: SKELETON_SCHEMA }], max_tokens: 3000, effort: "low" });
-  const use = (r.content || []).find((b) => b.type === "tool_use");
-  const sk = normalizeSkeleton(use && use.input);
+  // the reply is the JSON as text (the shape is in the prompt); a model that calls a tool anyway is read too
+  const r = await model({ role: "chat", system: SKELETON_PROMPT + "\nThe JSON has this shape: " + JSON.stringify(SKELETON_SCHEMA), messages: [{ role: "user", content: words }], max_tokens: 3000, effort: "low" });
   if (c.usage) { c.usage.cost = (c.usage.cost || 0) + (Number(r.cost) || 0); }
-  if (!sk || w !== world || conv !== c || !emptyStage(w.data)) return;
+  const sk = normalizeSkeleton(skeletonOf(r.content));
+  if (!sk) return console.warn("kuron: the skeleton came back without a layout", r.content);
+  if (w !== world || conv !== c || !emptyStage(w.data)) return console.info("kuron: the designer drew first, so the skeleton was not put on the stage");
   w.data.screens = sk.screens;
   if (sk.name && !w.data.name) w.data.name = sk.name;
   if (sk.lang && !w.data.lang) w.data.lang = sk.lang;
@@ -263,6 +264,14 @@ async function sketch(c, words) {
   saveConv(c);
   send({ type: "chat-kuron", conv: c.id, text: note });
   send({ type: "state" });
+}
+// the layout in a reply: a tool call's input, or the first JSON object in the text
+function skeletonOf(content) {
+  for (const b of content || []) if (b.type === "tool_use" && b.input && typeof b.input === "object") return b.input;
+  const text = (content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n");
+  const at = text.indexOf("{"), end = text.lastIndexOf("}");
+  if (at < 0 || end <= at) return null;
+  try { return JSON.parse(text.slice(at, end + 1)); } catch { return null; }
 }
 function kuronSays(c, message) {
   c.messages.push({ role: "kuron", text: message, at: now() });

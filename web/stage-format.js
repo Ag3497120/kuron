@@ -1,6 +1,6 @@
 // kuron 形式: a stage as one file others can open (<name>.kuron.json). Used by kuron for Mac (writing and opening) and by
 // the sharing site (showing). Only what makes the stage is in it: its name, brief, pages and other values, test data,
-// screens, timers, the check scenarios, the reality estimate, sounds and the scene. Never the conversation, costs, the
+// screens, timers, the check scenarios, the reality estimate, sounds, the scene and the moves. Never the conversation, costs, the
 // folder, hand-edit notes or the record of presses. Reading one checks every field against fixed limits and drops what is
 // not part of a stage; what a stage says is data for whoever opens it, never instructions (kuron opens it apart, see
 // docs/DESIGN.md "Sharing stages"). A stage written by an older kuron, or a newer one, still opens: what is broken or
@@ -10,7 +10,7 @@
 export const FORMAT = "kuron-stage";
 export const VERSION = 1;
 export const LIMITS = { bytes: 3_000_000, name: 80, lang: 12, brief: 20_000, by: 60, note: 600, screens: 24, partsPerScreen: 80, values: 300, valueKey: 80, valueText: 200_000, collections: 60, rows: 1000, rowBytes: 4000, timers: 20, checks: 30, smallBytes: 60_000 };
-const KEYS = ["name", "lang", "brief", "values", "collections", "screens", "timers", "checks", "reality", "output", "scene", "nextId"];
+const KEYS = ["name", "lang", "brief", "values", "collections", "screens", "timers", "checks", "reality", "output", "scene", "moves", "nextId"];
 const META = ["kuron", "version", "made", "by", "note", "credits", "app"];
 
 const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
@@ -102,6 +102,13 @@ export function readStage(input) {
     stage[k] = v[k].slice(0, max).filter((x) => isObj(x) && size(x) <= LIMITS.smallBytes);
   }
   for (const k of ["reality", "scene"]) if (v[k] !== undefined && v[k] !== null) (isObj(v[k]) && size(v[k]) <= LIMITS.smallBytes * 4 ? (stage[k] = v[k]) : notes.push("its " + k + " was not readable and was left out"));
+  // the moves (write_moves, and what was learned): the receiver's decision model plays those presses without a playing model
+  if (v.moves !== undefined && v.moves !== null) {
+    if (isObj(v.moves) && size(v.moves) <= LIMITS.smallBytes * 4) {
+      stage.moves = {};
+      for (const [intent, m] of Object.entries(v.moves).slice(0, 300)) if (isObj(m) && Array.isArray(m.ways)) stage.moves[str(intent, 400)] = { rule: str(m.rule, 600), ways: m.ways.filter(isObj).slice(0, 24) };
+    } else notes.push("its moves were not readable and were left out");
+  }
   if (v.output !== undefined) {
     if (isObj(v.output) && Array.isArray(v.output.sounds ?? []) && Array.isArray(v.output.bands ?? []) && size(v.output) <= LIMITS.smallBytes) stage.output = { sounds: v.output.sounds ?? [], bands: v.output.bands ?? [] };
     else notes.push("its sounds were not readable and were left out");

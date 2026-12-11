@@ -279,7 +279,7 @@ function messageNode(m) {
   }
   if (m.role === "kuron") {
     const b = el("div", "msg kuron");
-    b.append(el("div", "msg-tag", "kuron → Opus"));
+    b.append(el("div", "msg-tag", "kuron → " + designerName()));
     // what the person did stays in sight; kuron's instructions to the designer fold away
     const cut = m.text.search(/\n(These are the person's own decisions|Bring the brief|If a change alters)/);
     if (cut > 0) {
@@ -1371,6 +1371,63 @@ for (const b of document.querySelectorAll("#mon-tabs .tab"))
   };
 $("vis-start").onclick = startVision;
 $("edit-btn").onclick = () => (editingOpen ? closeEdit() : openEdit());
+// where each thing on the stage came from (the designer's said: / added: / part: sources), drawn over the stage
+// without touching it: a colored frame and a chip on every part that carries meaning, while the button is on
+const FROM_KINDS = { said: ["言葉", "#2f9e6b"], added: ["AI が追加", "#c27c0e"], part: ["部品", "#3b7dd8"], other: ["出どころ", "#7d7d92"], none: ["出どころなし", "#d0453b"] };
+const PAGE_MEANING = "[data-from],[data-intent],[data-live-style],[data-live-text],[data-live-when],[data-drop-intent],[data-download],h1,h2,h3";
+let fromTimer = 0;
+const fromMarks = new Map(), fromOpen = new WeakSet();
+function fromKind(f) {
+  const m = /^\s*(said|added|part)\s*:\s*([\s\S]*)$/i.exec(f || "");
+  return m ? [m[1].toLowerCase(), m[2].trim()] : String(f || "").trim() ? ["other", String(f).trim()] : ["none", ""];
+}
+// the stage's parts (their source kept by the face) and, inside each page, the elements that do something and its headings
+function fromTargets(root, inPage, out) {
+  for (const n of root.querySelectorAll(inPage ? PAGE_MEANING : "[data-kuron-from]")) out.push([n, inPage ? n.dataset.from : n.dataset.kuronFrom]);
+  for (const n of root.querySelectorAll("*")) if (n.shadowRoot) fromTargets(n.shadowRoot, true, out);
+  return out;
+}
+function drawFrom() {
+  const layer = $("from-layer"), area = $("view-area"), a = area.getBoundingClientRect(), count = {};
+  const seen = new Set();
+  layer.hidden = editingOpen;
+  for (const [n, f] of fromTargets(area, false, []).slice(0, 300)) {
+    const r = n.getBoundingClientRect(), [kind, body] = fromKind(f);
+    if (!r.width || !r.height || r.bottom < a.top || r.top > a.bottom || r.right < a.left || r.left > a.right) continue;
+    count[kind] = (count[kind] || 0) + 1;
+    seen.add(n);
+    let m = fromMarks.get(n);
+    if (!m) {
+      m = { box: el("div", "from-box"), chip: el("button", "from-chip") };
+      m.chip.type = "button";
+      m.chip.onclick = () => { fromOpen.has(n) ? fromOpen.delete(n) : fromOpen.add(n); drawFrom(); };
+      layer.append(m.box, m.chip);
+      fromMarks.set(n, m);
+    }
+    const [label0, color] = FROM_KINDS[kind], label = window.KuronI18n ? window.KuronI18n.text(label0) : label0, full = body ? label + ": " + body : label;
+    const text = fromOpen.has(n) || full.length <= 28 ? full : full.slice(0, 27) + "…";
+    if (m.chip.textContent !== text) m.chip.textContent = text;
+    m.chip.title = full;
+    m.box.style.cssText = `left:${r.left - 2}px;top:${r.top - 2}px;width:${r.width + 4}px;height:${r.height + 4}px;border-color:${color}`;
+    m.chip.style.cssText = `left:${Math.max(a.left, r.left - 2)}px;top:${Math.max(a.top, r.top - 18)}px;background:${color};max-width:${fromOpen.has(n) ? 420 : 240}px;${fromOpen.has(n) ? "white-space:normal;z-index:2" : ""}`;
+  }
+  for (const [n, m] of fromMarks) if (!seen.has(n)) { m.box.remove(); m.chip.remove(); fromMarks.delete(n); }
+  const sum = $("from-sum");
+  sum.textContent = Object.keys(count).length ? Object.entries(FROM_KINDS).filter(([k]) => count[k]).map(([k, [label]]) => (window.KuronI18n ? window.KuronI18n.text(label) : label) + " " + count[k]).join("　") : window.KuronI18n ? window.KuronI18n.text("出どころの付いたものはまだありません") : "出どころの付いたものはまだありません";
+  sum.style.cssText = `left:${a.left + 8}px;top:${a.top + 8}px`;
+}
+function showFrom(on) {
+  clearInterval(fromTimer);
+  $("from-btn").classList.toggle("on", on);
+  $("from-btn").setAttribute("aria-pressed", String(on));
+  // on the page itself: inside the stage, a transformed or filtered box would move what is fixed
+  if ($("from-layer").parentNode !== document.body) document.body.append($("from-layer"));
+  $("from-layer").hidden = !on;
+  if (!on) { for (const m of fromMarks.values()) { m.box.remove(); m.chip.remove(); } fromMarks.clear(); return; }
+  drawFrom();
+  fromTimer = setInterval(drawFrom, 400);
+}
+$("from-btn").onclick = () => showFrom(!$("from-btn").classList.contains("on"));
 // sharing stages
 $("composer").onsubmit = (e) => e.preventDefault();
 $("share-btn").onclick = () => openShareDialog(null, false);

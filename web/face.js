@@ -15,7 +15,7 @@
     if (p.order && p.order.property) { q.sortField = p.order.property; q.sortValues = p.order.values || []; q.sortDesc = p.order.direction === "descending" }
     if (p.kind === "sounds") q.source = "__sounds";
     if (p.kind === "output") q.gains = "__bands";
-    if (p.kind === "drawing" || p.kind === "page" || p.kind === "stage") q.field = p.value;
+    if (p.kind === "drawing" || p.kind === "page" || p.kind === "stage" || p.kind === "scene") q.field = p.value;
     if (p.row) q.row = p.row.map(facePart);
     return q;
   }
@@ -91,12 +91,14 @@
     function comp(c, ctx) {
       const n = comp0(c, ctx);
       if (n && n.nodeType === 1 && c.from && !ctx.row && !n.title) n.title = (T("lvFrom") === "lvFrom" ? "from" : T("lvFrom")) + ": " + c.from;
+      // every part that carries meaning keeps its source (empty when it has none), for the stage's "where from" view
+      if (n && n.nodeType === 1 && !ctx.row && !["divider", "page", "stage", "drawing", "scene"].includes(c.kind)) n.dataset.kuronFrom = typeof c.from === "string" ? c.from : "";
       // a skeleton part (a small model's first rough shape): drawn faint, until the designer's stage replaces it
       if (n && n.nodeType === 1 && c.skeleton) { n.style.opacity = "0.55"; n.style.outline = "1px dashed currentColor"; n.style.outlineOffset = "2px" }
       return n;
     }
     function comp0(c, ctx) {
-      if (c.kind === "page" || c.kind === "stage") return ctx.row || !parts ? null : parts[c.kind](c, ctx.screen + ":" + ctx.index, ctx);
+      if (c.kind === "page" || c.kind === "stage" || c.kind === "scene") return ctx.row || !parts || !parts[c.kind] ? null : parts[c.kind](c, ctx.screen + ":" + ctx.index, ctx);
       if (LIVE_KINDS.includes(c.kind)) return ctx.row ? null : live.render(c, { ...ctx, tpl: t => tpl(t, null) });
       const row = ctx.row ? ctx.row.item : undefined;
       switch (c.kind) {
@@ -409,7 +411,7 @@
         // with the element's other data-* attributes. Text in the picture may name values in braces, like any text part.
         node.querySelectorAll("text,tspan").forEach(n => n.childNodes.forEach(t => { if (t.nodeType === 3 && t.nodeValue.includes("{")) t.nodeValue = ctx.tpl(t.nodeValue) }));
         node.querySelectorAll("[data-intent]").forEach(n => {
-          const { intent, ...rest } = n.dataset;
+          const { intent, from, ...rest } = n.dataset;
           const go = e => { e.stopPropagation(); if (reg[key].busy) return; box.classList.add("lv-wait"); send(key, intent, { screen: ctx.screen, inputs: rest }).finally(() => reg[key].box.classList.remove("lv-wait")) };
           n.setAttribute("tabindex", "0"); n.setAttribute("role", "button"); n.classList.add("lv-touch");
           n.addEventListener("click", go); n.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e) } });

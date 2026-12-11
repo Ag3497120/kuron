@@ -28,3 +28,10 @@ test("a skeleton keeps only what the stage can draw, marks every part as the ske
   assert.equal(emptyStage({ screens: [], values: { p: "<div>page</div>" } }), false);
   assert.equal(emptyStage({ screens: [{ name: "a", parts: [] }] }), false);
 });
+
+test("a skeleton button shows its label when the model gave no text", async () => {
+  const { normalize } = await import("../lib/skeleton.js");
+  const sk = normalize({ name: "x", screens: [{ name: "a", device: "phone", frame: "phone", parts: [{ kind: "button", label: "保存", from: "added: why" }] }] });
+  assert.equal(sk.screens[0].parts[0].text, "保存");
+  assert.equal(sk.screens[0].parts[0].intent, "保存");
+});

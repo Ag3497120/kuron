@@ -23,12 +23,12 @@ const copy = (from, to) => existsSync(join(ROOT, from)) && cpSync(join(ROOT, fro
 copy("pages", ".");
 rmSync(join(OUT, "build.mjs"), { force: true });
 copy("docs/images", "img");
-for (const f of ["ui/parts.js", "web/face.js", "web/face.css", "web/devices.js", "web/stage-format.js", "web/edit.js", "web/edit-scan.js"]) copy(f, f);
+for (const f of ["ui/parts.js", "ui/scene3d.js", "web/face.js", "web/face.css", "web/devices.js", "web/stage-format.js", "web/edit.js", "web/edit-scan.js"]) copy(f, f);
 copy("app", "app");
 
 // the try site: the app's page as it is, with its host played in the browser (host.js runs before app.js)
 for (const f of ["app", "web", "ui"]) copy(f, "try/" + f);
-for (const f of ["lib/world-core.js", "lib/hands.js", "lib/realworld.js", "lib/prompts.js", "lib/provenance.js", "lib/skeleton.js"]) copy(f, "try/" + f);
+for (const f of ["lib/world-core.js", "lib/hands.js", "lib/realworld.js", "lib/prompts.js", "lib/provenance.js", "lib/skeleton.js", "lib/expr.js"]) copy(f, "try/" + f);
 rmSync(join(OUT, "try", "api.txt"), { force: true });
 const api = (process.env.KURON_TRY_API || (existsSync(join(ROOT, "pages/try/api.txt")) ? readFileSync(join(ROOT, "pages/try/api.txt"), "utf8") : "")).trim().replace(/\/$/, "");
 if (api && !/^https:\/\/[\w.-]+(:\d+)?$|^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(api)) throw Error("KURON_TRY_API must be an https origin: " + api);

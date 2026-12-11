@@ -599,3 +599,9 @@ html[data-site="try"] #settings h3:has(+ #checks) { display: none; }
 .reverse-detail { font-size: 12px; color: var(--muted); }
 .reverse-detail ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.6; }
 @media (prefers-color-scheme: dark) { .reverse-bar { background: linear-gradient(135deg, rgba(6, 78, 59, .45), rgba(44, 37, 71, .6)); } }
+
+/* where each thing came from, drawn over the stage (the "出どころ" button) */
+.from-layer { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+.from-box { position: fixed; border: 2px solid; border-radius: 6px; pointer-events: none; }
+.from-chip { position: fixed; pointer-events: auto; border: 0; border-radius: 6px; padding: 1px 6px; color: #fff; font: 600 11px/16px system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; text-align: left; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.from-sum { position: fixed; pointer-events: none; padding: 4px 10px; border-radius: 8px; background: rgba(20,20,30,.85); color: #fff; font: 600 12px system-ui, sans-serif; z-index: 3; }
