@@ -1,0 +1,653 @@
+{
+  "kuron": "kuron-stage",
+  "version": 1,
+  "made": "2026-12-17",
+  "name": "Cloud Disc Explorer",
+  "lang": "en",
+  "tz": "Asia/Tokyo",
+  "brief": "A flyable exploration scene: one floating disc 4,500 m across and 600 m thick, divided into eight named wedges: Japan, Egypt, Iceland, Brazil, USA, India, Australia, and Kenya. Each wedge has distinct terrain, simple landmarks, trees, and a town. The person freely flies the camera above the regions using the scene's native flight controls. Static ellipsoid banks stand in for clouds below the starting camera; they are visual props, not simulated weather. There are no other screens or workflows.",
+  "values": {
+    "flying_disc": {
+      "layout": "radial",
+      "clouds": true,
+      "period": 50,
+      "core": true,
+      "radius": 2250,
+      "depth": 600,
+      "gap": 45,
+      "seed": 7,
+      "medium": {
+        "kind": "air",
+        "near": "#c7e4f2",
+        "far": "#8caecb",
+        "density": 0.012
+      },
+      "sun": {
+        "dir": [
+          -0.45,
+          0.8,
+          -0.3
+        ],
+        "color": "#fff0cf",
+        "strength": 1.1
+      },
+      "ground": {
+        "base": 0,
+        "height": 120,
+        "scale": 0.012,
+        "rough": 0.45,
+        "extent": 2450,
+        "colors": [
+          "#567c4b",
+          "#8ba66b",
+          "#7c7668"
+        ]
+      },
+      "camera": {
+        "fly": true,
+        "at": [
+          0,
+          620,
+          360
+        ],
+        "pitch": -22,
+        "speed": 90,
+        "fov": 72
+      },
+      "quality": {
+        "scale": 0.8,
+        "steps": 64,
+        "fps": 30
+      },
+      "shapes": [
+        {
+          "type": "ellipsoid",
+          "at": [
+            -950,
+            250,
+            450
+          ],
+          "size": [
+            330,
+            45,
+            190
+          ],
+          "color": "#f3f5f2"
+        },
+        {
+          "type": "ellipsoid",
+          "at": [
+            -760,
+            265,
+            430
+          ],
+          "size": [
+            260,
+            60,
+            205
+          ],
+          "color": "#f8f8f5"
+        },
+        {
+          "type": "ellipsoid",
+          "at": [
+            -570,
+            245,
+            470
+          ],
+          "size": [
+            290,
+            42,
+            165
+          ],
+          "color": "#e9f1f3"
+        },
+        {
+          "type": "ellipsoid",
+          "at": [
+            650,
+            235,
+            780
+          ],
+          "size": [
+            370,
+            55,
+            230
+          ],
+          "color": "#f4f6f3"
+        },
+        {
+          "type": "ellipsoid",
+          "at": [
+            860,
+            250,
+            750
+          ],
+          "size": [
+            285,
+            64,
+            200
+          ],
+          "color": "#f8f8f5"
+        },
+        {
+          "type": "ellipsoid",
+          "at": [
+            1050,
+            235,
+            800
+          ],
+          "size": [
+            270,
+            45,
+            170
+          ],
+          "color": "#e9f1f3"
+        },
+        {
+          "type": "ellipsoid",
+          "at": [
+            -1350,
+            235,
+            -700
+          ],
+          "size": [
+            330,
+            52,
+            220
+          ],
+          "color": "#f3f5f2"
+        },
+        {
+          "type": "ellipsoid",
+          "at": [
+            -1160,
+            250,
+            -730
+          ],
+          "size": [
+            270,
+            60,
+            195
+          ],
+          "color": "#f8f8f5"
+        },
+        {
+          "type": "ellipsoid",
+          "at": [
+            -980,
+            235,
+            -690
+          ],
+          "size": [
+            300,
+            42,
+            180
+          ],
+          "color": "#e9f1f3"
+        },
+        {
+          "type": "ellipsoid",
+          "at": [
+            1200,
+            255,
+            -500
+          ],
+          "size": [
+            340,
+            56,
+            210
+          ],
+          "color": "#f3f5f2"
+        },
+        {
+          "type": "ellipsoid",
+          "at": [
+            1400,
+            270,
+            -480
+          ],
+          "size": [
+            270,
+            64,
+            190
+          ],
+          "color": "#f8f8f5"
+        },
+        {
+          "type": "ellipsoid",
+          "at": [
+            1570,
+            245,
+            -510
+          ],
+          "size": [
+            285,
+            43,
+            175
+          ],
+          "color": "#e9f1f3"
+        },
+        {
+          "type": "ellipsoid",
+          "at": [
+            -250,
+            230,
+            1320
+          ],
+          "size": [
+            350,
+            52,
+            220
+          ],
+          "color": "#f3f5f2"
+        },
+        {
+          "type": "ellipsoid",
+          "at": [
+            -30,
+            250,
+            1300
+          ],
+          "size": [
+            270,
+            62,
+            185
+          ],
+          "color": "#f8f8f5"
+        },
+        {
+          "type": "ellipsoid",
+          "at": [
+            150,
+            230,
+            1340
+          ],
+          "size": [
+            290,
+            42,
+            175
+          ],
+          "color": "#e9f1f3"
+        },
+        {
+          "type": "ellipsoid",
+          "at": [
+            250,
+            255,
+            -1350
+          ],
+          "size": [
+            370,
+            54,
+            220
+          ],
+          "color": "#f3f5f2"
+        },
+        {
+          "type": "ellipsoid",
+          "at": [
+            460,
+            270,
+            -1380
+          ],
+          "size": [
+            275,
+            64,
+            195
+          ],
+          "color": "#f8f8f5"
+        },
+        {
+          "type": "ellipsoid",
+          "at": [
+            650,
+            245,
+            -1320
+          ],
+          "size": [
+            290,
+            44,
+            175
+          ],
+          "color": "#e9f1f3"
+        }
+      ],
+      "regions": [
+        {
+          "name": "Japan",
+          "land": "#567b55",
+          "rock": "#79796d",
+          "water": "#5f9eb7",
+          "height": 110,
+          "trees": 110,
+          "houses": 45,
+          "parts": [
+            {
+              "type": "box",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 110,
+              "h": 45,
+              "d": 85,
+              "color": "#d6c9a7"
+            },
+            {
+              "type": "spire",
+              "x": 0,
+              "y": 55,
+              "z": 0,
+              "w": 20,
+              "h": 110,
+              "d": 20,
+              "color": "#d64a37"
+            },
+            {
+              "type": "cone",
+              "x": 95,
+              "y": 0,
+              "z": 35,
+              "w": 38,
+              "h": 95,
+              "d": 38,
+              "color": "#39734a"
+            }
+          ]
+        },
+        {
+          "name": "Egypt",
+          "land": "#c9ad76",
+          "rock": "#876b52",
+          "water": "#4e8da5",
+          "height": 80,
+          "trees": 38,
+          "houses": 34,
+          "parts": [
+            {
+              "type": "pyramid",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 130,
+              "h": 95,
+              "d": 120,
+              "color": "#d9c18c"
+            },
+            {
+              "type": "pyramid",
+              "x": 110,
+              "y": 0,
+              "z": -20,
+              "w": 65,
+              "h": 54,
+              "d": 65,
+              "color": "#cdb27c"
+            },
+            {
+              "type": "column",
+              "x": -105,
+              "y": 0,
+              "z": 35,
+              "w": 22,
+              "h": 65,
+              "d": 22,
+              "color": "#b9a376"
+            }
+          ]
+        },
+        {
+          "name": "Iceland",
+          "land": "#82988f",
+          "rock": "#656d70",
+          "water": "#5b899d",
+          "height": 145,
+          "trees": 20,
+          "houses": 26,
+          "parts": [
+            {
+              "type": "spire",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 65,
+              "h": 150,
+              "d": 65,
+              "color": "#dce4e4"
+            },
+            {
+              "type": "box",
+              "x": 100,
+              "y": 0,
+              "z": 20,
+              "w": 115,
+              "h": 26,
+              "d": 75,
+              "color": "#85989a"
+            }
+          ]
+        },
+        {
+          "name": "Brazil",
+          "land": "#497b4a",
+          "rock": "#625c46",
+          "water": "#4d9d9a",
+          "height": 95,
+          "trees": 155,
+          "houses": 42,
+          "parts": [
+            {
+              "type": "cone",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 130,
+              "h": 135,
+              "d": 130,
+              "color": "#3f8149"
+            },
+            {
+              "type": "arch",
+              "x": 110,
+              "y": 0,
+              "z": -25,
+              "w": 80,
+              "h": 75,
+              "d": 24,
+              "color": "#a88a5b"
+            },
+            {
+              "type": "box",
+              "x": -95,
+              "y": 0,
+              "z": 40,
+              "w": 75,
+              "h": 28,
+              "d": 60,
+              "color": "#c6ad72"
+            }
+          ]
+        },
+        {
+          "name": "USA",
+          "land": "#718b61",
+          "rock": "#7d7567",
+          "water": "#578ea5",
+          "height": 105,
+          "trees": 95,
+          "houses": 60,
+          "parts": [
+            {
+              "type": "dome",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 115,
+              "h": 75,
+              "d": 115,
+              "color": "#ddd3b7"
+            },
+            {
+              "type": "column",
+              "x": -95,
+              "y": 0,
+              "z": 30,
+              "w": 18,
+              "h": 82,
+              "d": 18,
+              "color": "#e0d6bf"
+            },
+            {
+              "type": "column",
+              "x": -55,
+              "y": 0,
+              "z": 30,
+              "w": 18,
+              "h": 82,
+              "d": 18,
+              "color": "#e0d6bf"
+            }
+          ]
+        },
+        {
+          "name": "India",
+          "land": "#84965c",
+          "rock": "#766b59",
+          "water": "#5795a3",
+          "height": 100,
+          "trees": 105,
+          "houses": 56,
+          "parts": [
+            {
+              "type": "dome",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 135,
+              "h": 82,
+              "d": 125,
+              "color": "#decba3"
+            },
+            {
+              "type": "dome",
+              "x": 0,
+              "y": 35,
+              "z": 0,
+              "w": 32,
+              "h": 54,
+              "d": 32,
+              "color": "#d9c28f"
+            },
+            {
+              "type": "spire",
+              "x": 90,
+              "y": 0,
+              "z": 10,
+              "w": 20,
+              "h": 75,
+              "d": 20,
+              "color": "#decba3"
+            }
+          ]
+        },
+        {
+          "name": "Australia",
+          "land": "#ae8b63",
+          "rock": "#75624c",
+          "water": "#578ea5",
+          "height": 85,
+          "trees": 42,
+          "houses": 38,
+          "parts": [
+            {
+              "type": "box",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 120,
+              "h": 48,
+              "d": 84,
+              "color": "#bb5445"
+            },
+            {
+              "type": "dome",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 125,
+              "h": 54,
+              "d": 88,
+              "color": "#c05b48"
+            }
+          ]
+        },
+        {
+          "name": "Kenya",
+          "land": "#8e9a5c",
+          "rock": "#6c6752",
+          "water": "#568da0",
+          "height": 105,
+          "trees": 115,
+          "houses": 40,
+          "parts": [
+            {
+              "type": "spire",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 50,
+              "h": 115,
+              "d": 50,
+              "color": "#d6aa73"
+            },
+            {
+              "type": "box",
+              "x": 85,
+              "y": 0,
+              "z": 25,
+              "w": 100,
+              "h": 38,
+              "d": 75,
+              "color": "#b69a64"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "collections": {},
+  "screens": [
+    {
+      "name": "flight",
+      "device": "desktop",
+      "frame": "desktop",
+      "parts": [
+        {
+          "kind": "heading",
+          "text": "Cloud Disc · 4,500 m",
+          "from": "said: Prototype a flying explorable disc above clouds, diameter 4500m, thickness 600m, 8 wedges Japan Egypt Iceland Brazil USA India Australia Kenya."
+        },
+        {
+          "kind": "text",
+          "text": "Fly above the eight regions. WASD to move, drag to look, Q/E to descend or rise, Shift to speed up.",
+          "from": "added: explains the scene's built-in flight controls so it can be tried immediately."
+        },
+        {
+          "kind": "scene",
+          "value": "flying_disc",
+          "from": "said: Prototype a flying explorable disc above clouds, diameter 4500m, thickness 600m, 8 wedges Japan Egypt Iceland Brazil USA India Australia Kenya. Use set_scene regions with a few simple landmark parts per region, trees and towns."
+        }
+      ]
+    }
+  ],
+  "timers": [],
+  "checks": [],
+  "reality": null,
+  "output": {
+    "sounds": [],
+    "bands": []
+  },
+  "nextId": 1,
+  "by": "kuron / GitHub Copilot",
+  "note": "0 全景　1〜8 地域　T 自動飛行　ドラッグで旋回　ホイールで拡大"
+}

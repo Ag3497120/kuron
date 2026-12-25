@@ -10,7 +10,7 @@
 export const FORMAT = "kuron-stage";
 export const VERSION = 1;
 export const LIMITS = { bytes: 3_000_000, name: 80, lang: 12, brief: 20_000, by: 60, note: 600, screens: 24, partsPerScreen: 80, values: 300, valueKey: 80, valueText: 200_000, collections: 60, rows: 1000, rowBytes: 4000, timers: 20, checks: 30, smallBytes: 60_000 };
-const KEYS = ["name", "lang", "brief", "values", "collections", "screens", "timers", "checks", "reality", "output", "scene", "moves", "nextId"];
+const KEYS = ["name", "lang", "tz", "brief", "values", "collections", "screens", "timers", "checks", "reality", "output", "scene", "moves", "nextId"];
 const META = ["kuron", "version", "made", "by", "note", "credits", "app"];
 
 const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
@@ -57,7 +57,7 @@ export function readStage(input) {
   const version = Number.isFinite(v.version) ? v.version : 1;
   if (version > VERSION) notes.push("made by a newer kuron (format " + version + "): what this kuron cannot read is left out");
   for (const k of Object.keys(v)) if (![...KEYS, ...META].includes(k)) dropped.push(k);
-  const stage = { name: str(v.name, LIMITS.name) || "共有された舞台", lang: str(v.lang, LIMITS.lang) || "ja", brief: str(v.brief, LIMITS.brief), values: {}, collections: {}, screens: [], timers: [], checks: [], reality: null, output: { sounds: [], bands: [] }, nextId: 1 };
+  const stage = { name: str(v.name, LIMITS.name) || "共有された舞台", lang: str(v.lang, LIMITS.lang) || "ja", ...(typeof v.tz === "string" && /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}$/.test(v.tz) ? { tz: v.tz } : {}), brief: str(v.brief, LIMITS.brief), values: {}, collections: {}, screens: [], timers: [], checks: [], reality: null, output: { sounds: [], bands: [] }, nextId: 1 };
   if (typeof v.brief === "string" && v.brief.length > LIMITS.brief) notes.push("the brief was cut to " + LIMITS.brief + " characters");
   // values: pages are long text; anything else is small
   if (v.values !== undefined) {

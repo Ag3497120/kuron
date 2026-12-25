@@ -1,11 +1,13 @@
 // kuron on its website (the try site). The page is kuron for Mac's own (app/), and this file plays its host: every
 // /api/app/... call the page makes is answered here, in the browser. The world and the conversations are kept in this
-// browser only (localStorage). The designer and the model that plays each press are both Claude Haiku 5.5, reached
-// through kuron's Worker (live/server/try.js): GitHub sign-in, and caps on what each person and the whole site spend.
+// browser only (localStorage). Declared rules run locally. The designer and remaining presses use Claude Haiku 5.5, reached
+// through kuron's Worker (live/server/try.js): no sign-in; it answers in the countries where Claude is offered, with caps
+// on what each visitor and the whole site spend.
 // The hands are kuron's own (lib/hands.js), so a stage behaves as it does in the app. What needs kuron for Mac (folders,
 // implementing with a model on the Mac, the screen recorder, Ollama, the parts catalog, web search) is not here: a stage
 // can be written as a kuron file and opened in kuron for Mac.
 import { WorldCore } from "./lib/world-core.js";
+import { playDeclared } from "./lib/moves.js";
 import { HANDS, handsFor, shapeProblems, VIEW_TYPES } from "./lib/hands.js";
 import { check as checkSources, report as sourcesReport } from "./lib/provenance.js";
 import { SKELETON_PROMPT, SKELETON_SCHEMA, normalize as normalizeSkeleton, emptyStage } from "./lib/skeleton.js";
@@ -25,12 +27,9 @@ const keep = (k, v) => { try { v === null ? localStorage.removeItem(KEY + k) : l
 const newId = () => Date.now().toString(36) + Math.random().toString(16).slice(2, 6);
 const now = () => new Date().toISOString();
 
-// the sign-in comes back in the address (#s=…): kept here, never in the address
-{
-  const m = /(?:^|[#&])s=([^&]+)/.exec(location.hash);
-  if (m) { keep("token", decodeURIComponent(m[1])); history.replaceState(null, "", location.pathname + location.search); }
-}
-const token = () => load("token", null);
+// the sign-in of an earlier version is not used any more
+try { localStorage.removeItem("kuron.try.token"); } catch {}
+if (/(?:^|[#&])s=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
 
 /* ---------- live events (the page's EventSource) ---------- */
 const sources = new Set();
@@ -44,13 +43,12 @@ window.EventSource = function (url, opts) { return String(url).includes("/api/ap
 const send = (ev) => { for (const s of sources) s.emit(ev); };
 
 /* ---------- the model, through kuron's Worker ---------- */
-const ERRORS = { "not-signed-in": "サインインしてください", closed: "試せる期間の外です", budget: "このサイト全体の今日の上限に達しました。明日またお試しください", "user-budget": "今日あなたが使える分を使い切りました。明日またお試しください", refused: "この内容には答えられません（安全のための判定）", "too-large": "一度に送る内容が大きすぎます", "bad-request": "送り方が正しくありません" };
+const ERRORS = { region: "この国・地域からは使えません（Claude が提供されている国と地域だけで動きます）", closed: "試せる期間の外です", budget: "このサイト全体の今日の上限に達しました。明日またお試しください", "user-budget": "今日あなたが使える分を使い切りました。明日またお試しください", refused: "この内容には答えられません（安全のための判定）", "too-large": "一度に送る内容が大きすぎます", "bad-request": "送り方が正しくありません" };
 async function model(body, signal) {
   if (!API) throw Error("試すサイトのサーバーがまだ用意されていません（準備中）");
-  if (!token()) { gate(); throw Error("サインインしてください"); }
-  const r = await realFetch(API + "/api/try/messages", { method: "POST", headers: { authorization: "Bearer " + token(), "content-type": "application/json" }, body: JSON.stringify(body), signal });
+  const r = await realFetch(API + "/api/try/messages", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401) { keep("token", null); gate(); throw Error("サインインし直してください"); }
+  if (j.error === "region") gate("try.region");
   if (!r.ok) throw Error(ERRORS[j.error] || j.error || "サーバーが " + r.status + " を返しました");
   return j; // { content, stop_reason, usage, cost }
 }
@@ -92,8 +90,8 @@ function removeConversation(id) {
 }
 
 /* ---------- the designer (Haiku 5.5): one turn of tool calls with kuron's hands ---------- */
-const WEB_PROMPT = `You are the designer inside kuron's web version, where people try kuron. The person describes an idea; you make it exist on the stage as a system they can use by hand right now, through your hands (tools). Never write implementation code: everything on the stage happens through the hands, and the system model plays every press through the same hands, so nothing on the stage is a picture of a state.
-- First decide what it is to the person using it (a tool for work, a game, a board, a map, an instrument, something else) and choose the face that fits: ordinary parts for records and queues; a page in your own HTML and CSS (write_page and a page part) when the look and layout are part of the idea; a drawing that can be touched (draw); a stage of moving bodies (set_stage) for what must answer many times a second; a 3D world drawn on the GPU in real time (set_scene and a part of kind scene) when the idea is a place to see or move through. Then: write_brief (the name, the language, and what the system does for each intent, including judgements ordinary code could not make); write_moves (the intents whose result the brief decides, with = expressions for what is computed); apply (the collections with realistic test data, so it can be tried at once); define_screen (a screen for each device or role, only what the core needs; buttons carry intents in plain words); set_timer when time passing matters. Pages name values in braces and list collections with templates, so they follow the world as presses change it.
+const WEB_PROMPT = `You are the designer inside kuron's web version, where people try kuron. The person describes an idea; you make it exist on the stage as a system they can use by hand right now, through your hands (tools). Never write implementation code: everything on the stage happens through the hands, and declared rules and the system model play presses through the same hands, so nothing on the stage is a picture of a state.
+- First decide what it is to the person using it (a tool for work, a game, a board, a map, an instrument, something else) and choose the face that fits: ordinary parts for records and queues; a page in your own HTML and CSS (write_page and a page part) when the look and layout are part of the idea; a drawing that can be touched (draw); a stage of moving bodies (set_stage) for what must answer many times a second; a 3D world drawn on the GPU in real time (set_scene and a part of kind scene) when the idea is a place to see or move through. Then: write_brief (the name, the language, and what the system does for each intent, including judgements ordinary code could not make); apply (the collections with realistic test data, so it can be tried at once); define_screen (a screen for each device or role, only what the core needs; buttons carry intents in plain words); set_timer when time passing matters. Show the first screen early, then write_moves for intents the brief decides, with = expressions and mutually exclusive conditions. Pages name values in braces and list collections with templates, so they follow the world as presses change it.
 - When the person asks for a change, make it through the hands and keep everything else as it is. Write what several pages share once with write_page into a value of its own and include it with <div data-include="that value"></div>; change a written page with edit_page instead of writing it again.
 - Systems that are not apps (AI internals, protocols, schedulers, data structures, signals, game scenes, circuits) go on the stage through show_scene, with the view types that fit.
 - What must follow the device many times a second (where the viewer is from the camera, the phone's tilt, a sound's pitch or a clap, the place, keys held down, the mouse's movement) goes in a page as live bindings (data-live-style, data-live-text, data-live-when, and data-live-var for values kept from frame to frame, such as a camera flown with held keys; see write_page): they run on the device without a turn of yours, so never make each step of a movement a press. A file the person brings in is an <input type="file" name="…"> in a page (its text, or the picture, comes with the next press), and one they take away is data-download.
@@ -292,6 +290,8 @@ function pressEvent(ev) {
 async function playEvent(ev) {
   const t0 = Date.now();
   const images = (Array.isArray(ev.images) ? ev.images : []).filter((x) => typeof x === "string" && /^data:image\//.test(x)).slice(0, 2);
+  const local = playDeclared(world, ev, t0);
+  if (local.reply !== undefined) return { text: local.reply, ms: Date.now() - t0, turns: 0, cost: 0, fast: { model: "rule", way: local.way } };
   const msg = `EVENT: ${ev.intent}${ev.screen ? `\nON SCREEN: ${ev.screen}` : ""}${ev.item ? `\nITEM: ${JSON.stringify(ev.item)}` : ""}${ev.inputs && Object.keys(ev.inputs).length ? `\nINPUTS: ${JSON.stringify(ev.inputs)}` : ""}${images.length ? "\nA picture came with it (use look)." : ""}${ev.source ? `\nFROM: ${ev.source}` : ""}`;
   const turn = { role: "event", world, hands: EVENT_HANDS, asks: [], calls: [], images, sound: null, emit: send };
   const r = await modelTurn({ role: "event", system: ROLE_PROMPTS.event, text: contextText(world, msg, "event"), hands: EVENT_HANDS, rounds: 8, effort: "low", turn });
@@ -426,7 +426,7 @@ function shareAdopt() {
 
 /* ---------- what the page reads ---------- */
 const FOLDER = { path: "browser", name: "このブラウザ" };
-let me = { signedIn: false, login: "", open: false, budget: false };
+let me = { allowed: false, open: false, budget: false };
 const settings = () => ({ cloudModel: MODEL, cloudEffort: "medium", eventModel: MODEL, localModel: "—", visionModel: "—", autoEscalate: false, fastMode: false, webDesigner: false, webImplementer: false, recent: [], shareName: load("shareName", ""), site: "try" });
 function state() {
   const ids = list();
@@ -438,7 +438,7 @@ function state() {
     world: world ? { data: world.data, view: world.view() } : null,
     scene: world ? resolvedScene() : null,
     jobs: [], checks: {}, vision: null, modes: [], stale: false,
-    site: { signedIn: me.signedIn, login: me.login },
+    site: { signedIn: me.allowed, login: "" },
   };
 }
 function home() {
@@ -459,7 +459,7 @@ async function handle(P, method, b, q) {
   if (P === "/api/app/state") return state();
   if (P === "/api/app/models") return { local: [] };
   if (P === "/api/app/home") return home();
-  if (P === "/api/app/connections") return { site: { signedIn: me.signedIn, login: me.login, how: me.signedIn ? "設計役も、舞台のボタンを演じる役も Claude Haiku 5.5 です。使える量には、1 人あたりとサイト全体の 1 日の上限があります。会話と舞台は、このブラウザにだけ残ります。" : "上の案内からサインインしてください。" }, claude: { found: true, signedIn: me.signedIn, version: "" }, ollama: { running: false, models: [] }, d1: { ready: false } };
+  if (P === "/api/app/connections") return { site: { signedIn: me.allowed, login: "", how: me.allowed ? "決まりで確定する操作はブラウザ内で動きます。設計とその他の操作には Claude Haiku 5.5 を使います。使える量には、1 人あたりとサイト全体の 1 日の上限があります。会話と舞台は、このブラウザにだけ残ります。" : "この国・地域からは使えません。" }, claude: { found: true, signedIn: me.allowed, version: "" }, ollama: { running: false, models: [] }, d1: { ready: false } };
   if (P === "/api/app/settings" && method === "POST") return { settings: settings() };
   if (P === "/api/app/folder") return NOT_HERE("フォルダ");
   if (P === "/api/app/conversations/new" && method === "POST") return newConversation(), { ok: true };
@@ -534,23 +534,20 @@ function gate(reason = gateReason) {
   const row = document.createElement("div");
   row.className = "try-row";
   if (!API) row.append(h("p", tt("try.preparing"), "muted"));
-  else if (!me.signedIn) {
+  else if (me.allowed && me.open && me.budget) {
+    // no account: agreeing to the notes above is the way in (kept in this browser)
     const agree = document.createElement("label");
     agree.className = "try-agree";
     const cb = document.createElement("input");
     cb.type = "checkbox";
+    cb.checked = !!load("agreed", false);
     agree.append(cb, document.createTextNode(tt("try.agree")));
-    const go = h("a", tt("try.signin"), "btn primary");
-    go.setAttribute("aria-disabled", "true");
-    go.href = API + "/api/live/login?to=try";
-    cb.onchange = () => go.setAttribute("aria-disabled", cb.checked ? "false" : "true");
-    go.onclick = (e) => { if (!cb.checked) e.preventDefault(); };
-    row.append(agree, go);
-  } else {
     const go = h("button", tt("try.start"), "btn primary");
     go.type = "button";
-    go.onclick = () => g.remove();
-    row.append(go);
+    go.disabled = !cb.checked;
+    cb.onchange = () => { go.disabled = !cb.checked; };
+    go.onclick = () => { if (!cb.checked) return; keep("agreed", true); g.remove(); };
+    row.append(agree, go);
   }
   const mac = h("a", tt("try.mac"), "btn");
   mac.href = "https://github.com/Ag3497120/kuron/releases/latest";
@@ -561,14 +558,15 @@ function gate(reason = gateReason) {
 async function hello() {
   if (!API) return gate();
   try {
-    const r = await realFetch(API + "/api/try/me", { headers: token() ? { authorization: "Bearer " + token() } : {} });
+    const r = await realFetch(API + "/api/try/me");
     me = await r.json();
   } catch {
     return gate("try.offline");
   }
+  if (!me.allowed) return gate("try.region");
   if (!me.open) return gate("try.closed");
-  if (!me.signedIn) return gate();
   if (!me.budget) return gate("try.budget");
+  if (!load("agreed", false)) return gate();
 }
 
 // a first conversation, or the one open last time

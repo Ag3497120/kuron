@@ -1,0 +1,427 @@
+{
+  "kuron": "kuron-stage",
+  "version": 1,
+  "made": "2026-12-16",
+  "name": "倉庫在庫管理",
+  "lang": "ja",
+  "tz": "Asia/Tokyo",
+  "brief": "倉庫担当者が1画面で在庫・入荷・出荷・発注・監査を扱う。\nコレクション: items(id=品番, name, qty 在庫数, reorder_point 発注点, reorder_qty 発注数, on_order 発注中か), shipments(id, sku, qty, status 指示/出荷済/在庫不足), orders(id=PO-品番, sku, qty), log(seq, sku, kind 初期/入荷/出荷, delta, after)。値 seq = 最後のログ番号。\n・入荷 (品目行のボタン, inputs.qty): qty>0 のときだけ。在庫を qty 増やし、ログに kind=入荷 delta=+qty after=新在庫 を seq+1 で追加。その品目に発注(PO-品番)があれば削除し on_order=false。\n・出荷指示を作成 (inputs.sku, inputs.ship_qty): qty>0 なら shipments に status=指示 で追加。\n・ピッキング (出荷指示の行): 品目在庫 >= 指示数なら在庫を減らし、ログに kind=出荷 delta=-指示数 after=新在庫、指示を出荷済に。在庫不足なら何も減らさず status=在庫不足 にして知らせる(部分出荷はしない)。減らした後の在庫が発注点を下回り(<)、on_order=false なら orders に id=PO-品番 qty=reorder_qty を追加し on_order=true。発注は品目ごとに1件まで。\n・監査 (ボタン): 品目ごとにログの delta を合計し在庫数と比べ、audit_result に「全品目一致(N件のログ)」または不一致の品番と差を書く。正しく動いていれば必ず一致する。\n在庫はログ以外の経路で変わらない。",
+  "values": {
+    "seq": 7,
+    "audit_result": "まだ監査していません",
+    "wh_page": "<style>\n.w{background:#f4f5f7;color:#1d2330;font-family:-apple-system,sans-serif;padding:16px;display:grid;grid-template-columns:1.3fr 1fr;gap:14px}\n.c{background:#fff;border:1px solid #dde1e8;border-radius:8px;padding:12px}\nh2{font-size:14px;margin:0 0 8px;color:#334}\ntable{width:100%;border-collapse:collapse;font-size:13px}\ntd,th{padding:5px 6px;border-bottom:1px solid #eef0f3;text-align:left}\nth{color:#667;font-weight:600;font-size:12px}\n.n{text-align:right;font-variant-numeric:tabular-nums}\nbutton{background:#2f6fde;color:#fff;border:0;border-radius:5px;padding:4px 10px;font-size:12px;cursor:pointer}\nbutton.g{background:#4a5568}\ninput,select{border:1px solid #cbd2dc;border-radius:5px;padding:4px 6px;font-size:13px;width:70px;background:#fff;color:#1d2330}\n.bar{display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:13px}\n.st{font-size:11px;padding:2px 6px;border-radius:9px;background:#e8edf5}\n.st-在庫不足{background:#fde2e2;color:#a12}\n.st-出荷済{background:#e1f4e6;color:#176}\n.oo-true{color:#b56a00;font-weight:600}\n.audit{font-size:13px;padding:8px;background:#eef4ff;border-radius:6px;margin-top:8px}\n.log{max-height:260px;overflow:auto}\n.span2{grid-column:1/3}\n</style>\n<div class=\"w\">\n<div class=\"c\">\n<h2 data-from=\"said: 倉庫の在庫管理\">在庫</h2>\n<div class=\"bar\">入荷数 <input type=\"number\" name=\"qty\" value=\"100\"> <span style=\"color:#667\">→ 行の「入荷」で計上</span></div>\n<table><tr><th>品番</th><th>品名</th><th class=\"n\">在庫</th><th class=\"n\">発注点</th><th>発注</th><th></th></tr>\n<template data-each=\"items\" data-sort=\"id\"><tr><td>{id}</td><td>{name}</td><td class=\"n\"><b>{qty}</b></td><td class=\"n\">{reorder_point}</td><td class=\"oo-{on_order}\">{on_order}</td><td><button data-intent=\"入荷\" data-from=\"said: 入荷で数が増え\">入荷</button></td></tr></template>\n</table>\n</div>\n<div class=\"c\">\n<h2 data-from=\"said: 出荷指示でピッキングすると減る\">出荷指示</h2>\n<div class=\"bar\"><select name=\"sku\" style=\"width:90px\"><option>A-100</option><option>B-200</option><option>C-300</option><option>D-400</option></select> 数 <input type=\"number\" name=\"ship_qty\" value=\"10\"> <button class=\"g\" data-intent=\"出荷指示を作成\" data-from=\"said: 出荷指示\">指示を作成</button></div>\n<table><tr><th>指示</th><th>品番</th><th class=\"n\">数</th><th>状態</th><th></th></tr>\n<template data-each=\"shipments\" data-sort=\"id\" data-empty=\"出荷指示なし\"><tr><td>{id}</td><td>{sku}</td><td class=\"n\">{qty}</td><td><span class=\"st st-{status}\">{status}</span></td><td><button data-intent=\"ピッキング\" data-from=\"said: ピッキングすると減る\">ピッキング</button></td></tr></template>\n</table>\n<h2 style=\"margin-top:14px\" data-from=\"said: 自動で発注が作られ\">発注(自動)</h2>\n<table><tr><th>発注</th><th>品番</th><th class=\"n\">発注数</th></tr>\n<template data-each=\"orders\" data-sort=\"id\" data-empty=\"発注なし\"><tr><td>{id}</td><td>{sku}</td><td class=\"n\">{qty}</td></tr></template>\n</table>\n</div>\n<div class=\"c span2\">\n<h2 data-from=\"said: すべての増減は監査ログに残り\">監査ログ</h2>\n<div class=\"log\"><table><tr><th class=\"n\">#</th><th>品番</th><th>種別</th><th class=\"n\">増減</th><th class=\"n\">残</th></tr>\n<template data-each=\"log\" data-sort=\"seq\"><tr><td class=\"n\">{seq}</td><td>{sku}</td><td>{kind}</td><td class=\"n\">{delta}</td><td class=\"n\">{after}</td></tr></template>\n</table></div>\n<div class=\"audit\"><button class=\"g\" data-intent=\"監査\" data-from=\"said: ログから在庫数を計算し直すと必ず一致する\">ログから再計算して照合</button> &nbsp;{audit_result}</div>\n</div>\n</div>"
+  },
+  "collections": {
+    "items": [
+      {
+        "id": "A-100",
+        "name": "ボルト M6",
+        "qty": 120,
+        "reorder_point": 50,
+        "reorder_qty": 200,
+        "on_order": false
+      },
+      {
+        "id": "B-200",
+        "name": "ナット M6",
+        "qty": 40,
+        "reorder_point": 60,
+        "reorder_qty": 300,
+        "on_order": true
+      },
+      {
+        "id": "C-300",
+        "name": "ワッシャー",
+        "qty": 80,
+        "reorder_point": 30,
+        "reorder_qty": 100,
+        "on_order": false
+      },
+      {
+        "id": "D-400",
+        "name": "L字ブラケット",
+        "qty": 12,
+        "reorder_point": 10,
+        "reorder_qty": 40,
+        "on_order": false
+      }
+    ],
+    "orders": [
+      {
+        "id": "PO-B-200",
+        "sku": "B-200",
+        "qty": 300
+      }
+    ],
+    "log": [
+      {
+        "seq": 1,
+        "sku": "A-100",
+        "kind": "初期",
+        "delta": 150,
+        "after": 150,
+        "id": "i1"
+      },
+      {
+        "seq": 2,
+        "sku": "B-200",
+        "kind": "初期",
+        "delta": 100,
+        "after": 100,
+        "id": "i2"
+      },
+      {
+        "seq": 3,
+        "sku": "C-300",
+        "kind": "初期",
+        "delta": 80,
+        "after": 80,
+        "id": "i3"
+      },
+      {
+        "seq": 4,
+        "sku": "D-400",
+        "kind": "初期",
+        "delta": 20,
+        "after": 20,
+        "id": "i4"
+      },
+      {
+        "seq": 5,
+        "sku": "A-100",
+        "kind": "出荷",
+        "delta": -30,
+        "after": 120,
+        "id": "i5"
+      },
+      {
+        "seq": 6,
+        "sku": "B-200",
+        "kind": "出荷",
+        "delta": -60,
+        "after": 40,
+        "id": "i6"
+      },
+      {
+        "seq": 7,
+        "sku": "D-400",
+        "kind": "出荷",
+        "delta": -8,
+        "after": 12,
+        "id": "i7"
+      }
+    ],
+    "shipments": [
+      {
+        "id": "S-1",
+        "sku": "D-400",
+        "qty": 5,
+        "status": "指示"
+      },
+      {
+        "id": "S-2",
+        "sku": "A-100",
+        "qty": 80,
+        "status": "指示"
+      },
+      {
+        "id": "S-3",
+        "sku": "C-300",
+        "qty": 100,
+        "status": "指示"
+      }
+    ]
+  },
+  "screens": [
+    {
+      "name": "倉庫在庫",
+      "device": "倉庫事務所のPC",
+      "frame": "desktop",
+      "parts": [
+        {
+          "kind": "page",
+          "value": "wh_page",
+          "from": "said: 倉庫の在庫管理"
+        }
+      ]
+    }
+  ],
+  "timers": [],
+  "checks": [
+    {
+      "name": "ピッキングで発注点割れ→自動発注→入荷で消込→監査一致",
+      "steps": [
+        {
+          "intent": "ピッキング",
+          "item": "出荷指示 S-2(A-100 を80)"
+        },
+        {
+          "intent": "入荷",
+          "item": "品目 A-100",
+          "inputs": {
+            "qty": 200
+          }
+        },
+        {
+          "intent": "監査"
+        }
+      ],
+      "expect": [
+        "S-2の後 A-100 の在庫は40、PO-A-100 が発注数200で作られる",
+        "入荷後 A-100 の在庫は240、PO-A-100 は消え on_order=false",
+        "ログに出荷-80と入荷+200が残る",
+        "監査結果は全品目一致"
+      ]
+    }
+  ],
+  "reality": null,
+  "output": {
+    "sounds": [],
+    "bands": []
+  },
+  "moves": {
+    "入荷": {
+      "rule": "qty>0なら在庫+qty、ログ追加、発注があれば削除",
+      "ways": [
+        {
+          "name": "invalid",
+          "when": "入荷数が0以下",
+          "if": "=num(inputs.qty) <= 0",
+          "changes": [],
+          "values": {},
+          "reply": "入荷数は1以上で入力してください。",
+          "source": "designer"
+        },
+        {
+          "name": "withorder",
+          "when": "発注中の品目に入荷",
+          "if": "=num(inputs.qty) > 0 && item.on_order == true",
+          "changes": [
+            {
+              "op": "update",
+              "collection": "items",
+              "id": "{item.id}",
+              "set": {
+                "qty": "=item.qty + num(inputs.qty)",
+                "on_order": false
+              }
+            },
+            {
+              "op": "add",
+              "collection": "log",
+              "item": {
+                "seq": "=values.seq + 1",
+                "sku": "{item.id}",
+                "kind": "入荷",
+                "delta": "=num(inputs.qty)",
+                "after": "=item.qty + num(inputs.qty)"
+              }
+            },
+            {
+              "op": "remove",
+              "collection": "orders",
+              "id": "PO-{item.id}"
+            }
+          ],
+          "values": {
+            "seq": "=values.seq + 1"
+          },
+          "reply": "{item.id} を入荷し、発注を消し込みました。",
+          "source": "designer"
+        },
+        {
+          "name": "plain",
+          "when": "発注のない品目に入荷",
+          "if": "=num(inputs.qty) > 0 && item.on_order != true",
+          "changes": [
+            {
+              "op": "update",
+              "collection": "items",
+              "id": "{item.id}",
+              "set": {
+                "qty": "=item.qty + num(inputs.qty)"
+              }
+            },
+            {
+              "op": "add",
+              "collection": "log",
+              "item": {
+                "seq": "=values.seq + 1",
+                "sku": "{item.id}",
+                "kind": "入荷",
+                "delta": "=num(inputs.qty)",
+                "after": "=item.qty + num(inputs.qty)"
+              }
+            }
+          ],
+          "values": {
+            "seq": "=values.seq + 1"
+          },
+          "reply": "{item.id} を入荷しました。",
+          "source": "designer"
+        }
+      ]
+    },
+    "出荷指示を作成": {
+      "rule": "qty>0ならshipmentsに指示として追加",
+      "ways": [
+        {
+          "name": "invalid",
+          "when": "数が0以下",
+          "if": "=num(inputs.ship_qty) <= 0",
+          "changes": [],
+          "values": {},
+          "reply": "出荷数は1以上で入力してください。",
+          "source": "designer"
+        },
+        {
+          "name": "create",
+          "when": "数が正",
+          "if": "=num(inputs.ship_qty) > 0",
+          "changes": [
+            {
+              "op": "add",
+              "collection": "shipments",
+              "item": {
+                "sku": "{inputs.sku}",
+                "qty": "=num(inputs.ship_qty)",
+                "status": "指示"
+              }
+            }
+          ],
+          "values": {},
+          "reply": "出荷指示を作成しました。",
+          "source": "designer"
+        }
+      ]
+    },
+    "ピッキング": {
+      "rule": "指示だけを出荷する。在庫不足では在庫変更なし。発注点を割り、未発注なら発注を1件だけ追加。",
+      "ways": [
+        {
+          "name": "done",
+          "when": "完了済み",
+          "if": "=get(find(collections.shipments,\"id\",item.id),\"status\") == \"出荷済\"",
+          "changes": [],
+          "values": {},
+          "reply": "すでに出荷済みです。",
+          "source": "designer"
+        },
+        {
+          "name": "short",
+          "when": "引当不可",
+          "if": "=get(find(collections.shipments,\"id\",item.id),\"status\") != \"出荷済\" && get(find(collections.items,\"id\",item.sku),\"qty\") < item.qty",
+          "changes": [
+            {
+              "op": "update",
+              "collection": "shipments",
+              "id": "{item.id}",
+              "set": {
+                "status": "在庫不足"
+              }
+            }
+          ],
+          "values": {},
+          "reply": "在庫不足のため出荷しませんでした。",
+          "source": "designer"
+        },
+        {
+          "name": "pick",
+          "when": "在庫あり",
+          "if": "=get(find(collections.shipments,\"id\",item.id),\"status\") != \"出荷済\" && item.qty > 0 && get(find(collections.items,\"id\",item.sku),\"qty\") >= item.qty",
+          "changes": [
+            {
+              "op": "let",
+              "set": {
+                "stock": "=find(collections.items,\"id\",item.sku)"
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "after": "=local.stock.qty - item.qty",
+                "order": "=local.stock.qty - item.qty < local.stock.reorder_point && !local.stock.on_order"
+              }
+            },
+            {
+              "op": "update",
+              "collection": "items",
+              "id": "{item.sku}",
+              "set": {
+                "qty": "=local.after",
+                "on_order": "=local.stock.on_order || local.order"
+              }
+            },
+            {
+              "op": "add",
+              "if": "=local.order",
+              "collection": "orders",
+              "item": {
+                "id": "PO-{item.sku}",
+                "sku": "{item.sku}",
+                "qty": "=local.stock.reorder_qty"
+              }
+            },
+            {
+              "op": "add",
+              "collection": "log",
+              "item": {
+                "seq": "=values.seq + 1",
+                "sku": "{item.sku}",
+                "kind": "出荷",
+                "delta": "=-item.qty",
+                "after": "=local.after"
+              }
+            },
+            {
+              "op": "update",
+              "collection": "shipments",
+              "id": "{item.id}",
+              "set": {
+                "status": "出荷済"
+              }
+            }
+          ],
+          "values": {
+            "seq": "=values.seq + 1"
+          },
+          "reply": "{item.sku} を出荷しました。残り {local.after} 個。",
+          "source": "designer"
+        }
+      ]
+    },
+    "監査": {
+      "rule": "品目別にログを集計し、現在庫と合わない品番と差を表示。",
+      "ways": [
+        {
+          "name": "check",
+          "when": "いつでも",
+          "changes": [
+            {
+              "op": "let",
+              "set": {
+                "diff": "=where(collections.items, row.qty != sumif(collections.log,\"delta\",\"sku\",row.id))"
+              }
+            },
+            {
+              "op": "each",
+              "collection": "items",
+              "where": "=has(local.diff,\"id\",row.id)",
+              "set": {
+                "audit": "=row.id + \" 差 \" + str(row.qty - sumif(collections.log,\"delta\",\"sku\",row.id))"
+              }
+            }
+          ],
+          "values": {
+            "audit_result": "=len(local.diff) == 0 ? \"全品目一致（\" + str(count(collections.log)) + \"件のログ）\" : join(pluck(where(collections.items, has(local.diff,\"id\",row.id)),\"audit\"), \"、\")"
+          },
+          "reply": "{values.audit_result}",
+          "source": "designer"
+        }
+      ]
+    }
+  },
+  "nextId": 8,
+  "by": "kuron 動作検証版",
+  "note": "S-1 の「ピッキング」を押すと D-400 の在庫が減り、発注が追加されます。「監査」で在庫と履歴を照合できます。"
+}

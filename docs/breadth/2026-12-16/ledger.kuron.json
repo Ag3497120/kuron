@@ -1,0 +1,453 @@
+{
+  "kuron": "kuron-stage",
+  "version": 1,
+  "made": "2026-12-16",
+  "name": "小さな会社の帳簿",
+  "lang": "ja",
+  "tz": "Asia/Tokyo",
+  "brief": "小さな会社の複式簿記。取引を1件入れると、借方1科目・貸方1科目・同じ金額の仕訳になり、仕訳帳に追加される。同時に各勘定の借方合計・貸方合計・残高、試算表、貸借対照表（資産＝負債＋純資産、純資産には当期純利益を含む）、損益計算書（収益−費用＝当期純利益）がその場で更新される。借方合計と貸方合計は常に一致する（1件の仕訳は必ず同額を借方と貸方に記入するため）。\n\n勘定：各勘定は区分（資産・負債・純資産・収益・費用）と正常残高の側（資産・費用は借方、負債・純資産・収益は貸方）を持つ。残高＝正常側の合計−反対側の合計。\n\n意図：\n- 「科目を選んで記帳する」(date, memo, debit, credit, amount)：金額が正の数で、借方と貸方が別の科目なら仕訳を追加し集計を更新。そうでなければ記帳せず理由を返す。\n- 「取引の文章から仕訳する」(text, date)：「事務用品を現金で3,300円買った」のような文章を読み、どの勘定が増え・減ったかを判断して借方・貸方の科目と金額を決め、上と同じように記帳する。科目は既存の勘定から選ぶ。金額や科目が読み取れないときは記帳せず、何が足りないかを返す。掛け・振込・現金などの手段の言葉から相手科目を判断する（掛け買い→買掛金、掛け売り→売掛金、振込→普通預金、言及なし→現金）。\n- 「この仕訳を取り消す」(仕訳)：その仕訳を削除し、借方・貸方の合計から金額を戻す。",
+  "values": {
+    "next_no": 12,
+    "total_debit": 8178800,
+    "total_credit": 8178800,
+    "total_assets": 4621200,
+    "total_liabilities": 1200000,
+    "total_capital": 3000000,
+    "revenue": 1500000,
+    "expense": 1078800,
+    "net_income": 421200,
+    "total_equity": 3421200,
+    "liab_equity": 4621200,
+    "balanced": "一致",
+    "last_message": "記帳待ち",
+    "ledger_page": "<style>\n.lg{background:#f6f4ee;color:#1f2933;font-family:-apple-system,\"Hiragino Sans\",sans-serif;padding:16px;font-size:13px}\n.lg h1{font-size:18px;margin:0 0 4px}\n.lg h2{font-size:14px;margin:0 0 8px;border-bottom:2px solid #1f2933;padding-bottom:4px}\n.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}\n.bal{background:#fff;border:2px solid #2f855a;border-radius:8px;padding:6px 12px;font-weight:600}\n.bal b{color:#2f855a}\n.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:14px}\n.card{background:#fff;border:1px solid #d9d4c7;border-radius:8px;padding:12px;margin-bottom:14px}\n.row{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}\n.lg input,.lg select,.lg textarea{border:1px solid #bbb;border-radius:4px;padding:5px;font-size:13px;background:#fff;color:#1f2933}\n.lg textarea{width:100%;box-sizing:border-box;height:46px}\n.btn{background:#1f2933;color:#fff;border:none;border-radius:4px;padding:6px 12px;cursor:pointer;font-size:13px}\n.btn.alt{background:#2b6cb0}\n.msg{color:#7b341e;font-size:12px;margin-top:4px}\ntable{width:100%;border-collapse:collapse}\nth,td{padding:3px 5px;border-bottom:1px solid #eee;text-align:left}\ntd.n,th.n{text-align:right;font-variant-numeric:tabular-nums}\ntfoot td{font-weight:700;border-top:2px solid #1f2933}\n.dr{color:#2b6cb0}.cr{color:#c05621}\n.x{color:#999;cursor:pointer;font-size:11px}\n.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}\n.sub{font-weight:700;background:#faf8f2}\n.scroll{max-height:260px;overflow:auto}\n</style>\n<div class=\"lg\">\n<div class=\"top\"><div><h1 data-from=\"said: 小さな会社の複式簿記\">小さな会社の帳簿</h1><div class=\"msg\">{last_message}</div></div>\n<div class=\"bal\" data-from=\"said: 借方と貸方の合計は常に一致する\">借方合計 {total_debit} ／ 貸方合計 {total_credit} … <b>{balanced}</b></div></div>\n<div class=\"grid\">\n<div>\n<div class=\"card\">\n<h2 data-from=\"said: 取引を入れると借方と貸方の仕訳になり\">取引を入れる</h2>\n<div class=\"row\"><input type=\"date\" name=\"date\" value=\"2026-12-11\"></div>\n<textarea name=\"text\" placeholder=\"例：事務用品を現金で3,300円買った ／ 電気代12,000円が普通預金から引き落とし\"></textarea>\n<div class=\"row\"><button class=\"btn alt\" data-intent=\"取引の文章から仕訳する\" data-from=\"added: 簿記の知識がなくても取引を文章で入れられるように\">文章から仕訳する</button></div>\n<div class=\"row\" style=\"margin-top:8px\">\n<input name=\"memo\" placeholder=\"摘要\" style=\"flex:1\">\n<select name=\"debit\" data-from=\"added: 借方科目を選ぶ\"><option value=\"\">借方科目</option><option>現金</option><option>普通預金</option><option>売掛金</option><option>備品</option><option>買掛金</option><option>借入金</option><option>資本金</option><option>売上</option><option>仕入</option><option>給料</option><option>地代家賃</option><option>消耗品費</option><option>水道光熱費</option><option>支払利息</option></select>\n<select name=\"credit\" data-from=\"added: 貸方科目を選ぶ\"><option value=\"\">貸方科目</option><option>現金</option><option>普通預金</option><option>売掛金</option><option>備品</option><option>買掛金</option><option>借入金</option><option>資本金</option><option>売上</option><option>仕入</option><option>給料</option><option>地代家賃</option><option>消耗品費</option><option>水道光熱費</option><option>支払利息</option></select>\n<input type=\"number\" name=\"amount\" placeholder=\"金額\" style=\"width:100px\">\n<button class=\"btn\" data-intent=\"科目を選んで記帳する\" data-from=\"said: 借方と貸方の仕訳になり\">記帳</button>\n</div>\n</div>\n<div class=\"card\">\n<h2 data-from=\"said: 借方と貸方の仕訳\">仕訳帳</h2>\n<div class=\"scroll\"><table><thead><tr><th>No</th><th>日付</th><th>摘要</th><th>借方</th><th>貸方</th><th class=\"n\">金額</th><th></th></tr></thead>\n<tbody><template data-each=\"entries\" data-sort=\"no\" data-empty=\"仕訳はまだありません\"><tr><td>{no}</td><td>{date}</td><td>{memo}</td><td class=\"dr\">{debit}</td><td class=\"cr\">{credit}</td><td class=\"n\">{amount}</td><td><span class=\"x\" data-intent=\"この仕訳を取り消す\" data-from=\"added: 誤入力を直すため\">取消</span></td></tr></template></tbody></table></div>\n</div>\n</div>\n<div>\n<div class=\"card\">\n<h2 data-from=\"said: 試算表\">試算表（合計残高）</h2>\n<table><thead><tr><th>科目</th><th class=\"n\">借方合計</th><th class=\"n\">貸方合計</th><th class=\"n\">残高</th></tr></thead>\n<tbody><template data-each=\"accounts\" data-sort=\"code\"><tr><td>{code} {name}</td><td class=\"n dr\">{debit_total}</td><td class=\"n cr\">{credit_total}</td><td class=\"n\">{balance}（{side}）</td></tr></template></tbody>\n<tfoot><tr><td>合計</td><td class=\"n dr\">{total_debit}</td><td class=\"n cr\">{total_credit}</td><td>{balanced}</td></tr></tfoot></table>\n</div>\n<div class=\"card\">\n<h2 data-from=\"said: 貸借対照表\">貸借対照表</h2>\n<div class=\"two\">\n<table><tbody><tr class=\"sub\"><td colspan=\"2\">資産</td></tr>\n<template data-each=\"accounts\" data-where='{\"type\":\"資産\"}' data-sort=\"code\"><tr><td>{name}</td><td class=\"n\">{balance}</td></tr></template>\n</tbody><tfoot><tr><td>資産合計</td><td class=\"n\">{total_assets}</td></tr></tfoot></table>\n<table><tbody><tr class=\"sub\"><td colspan=\"2\">負債</td></tr>\n<template data-each=\"accounts\" data-where='{\"type\":\"負債\"}' data-sort=\"code\"><tr><td>{name}</td><td class=\"n\">{balance}</td></tr></template>\n<tr class=\"sub\"><td colspan=\"2\">純資産</td></tr>\n<template data-each=\"accounts\" data-where='{\"type\":\"純資産\"}' data-sort=\"code\"><tr><td>{name}</td><td class=\"n\">{balance}</td></tr></template>\n<tr><td data-from=\"added: 貸借を一致させるため純資産に当期純利益を含める\">当期純利益</td><td class=\"n\">{net_income}</td></tr>\n</tbody><tfoot><tr><td>負債・純資産合計</td><td class=\"n\">{liab_equity}</td></tr></tfoot></table>\n</div></div>\n<div class=\"card\">\n<h2 data-from=\"said: 損益計算書\">損益計算書</h2>\n<table><tbody><tr class=\"sub\"><td colspan=\"2\">収益</td></tr>\n<template data-each=\"accounts\" data-where='{\"type\":\"収益\"}' data-sort=\"code\"><tr><td>{name}</td><td class=\"n\">{balance}</td></tr></template>\n<tr class=\"sub\"><td>収益合計</td><td class=\"n\">{revenue}</td></tr>\n<tr class=\"sub\"><td colspan=\"2\">費用</td></tr>\n<template data-each=\"accounts\" data-where='{\"type\":\"費用\"}' data-sort=\"code\"><tr><td>{name}</td><td class=\"n\">{balance}</td></tr></template>\n<tr class=\"sub\"><td>費用合計</td><td class=\"n\">{expense}</td></tr>\n</tbody><tfoot><tr><td>当期純利益</td><td class=\"n\">{net_income}</td></tr></tfoot></table>\n</div>\n</div></div></div>"
+  },
+  "collections": {
+    "accounts": [
+      {
+        "id": "現金",
+        "code": "101",
+        "name": "現金",
+        "type": "資産",
+        "side": "借方",
+        "sign": 1,
+        "debit_total": 300000,
+        "credit_total": 8800,
+        "balance": 291200
+      },
+      {
+        "id": "普通預金",
+        "code": "102",
+        "name": "普通預金",
+        "type": "資産",
+        "side": "借方",
+        "sign": 1,
+        "debit_total": 4800000,
+        "credit_total": 1270000,
+        "balance": 3530000
+      },
+      {
+        "id": "売掛金",
+        "code": "103",
+        "name": "売掛金",
+        "type": "資産",
+        "side": "借方",
+        "sign": 1,
+        "debit_total": 1200000,
+        "credit_total": 800000,
+        "balance": 400000
+      },
+      {
+        "id": "備品",
+        "code": "104",
+        "name": "備品",
+        "type": "資産",
+        "side": "借方",
+        "sign": 1,
+        "debit_total": 400000,
+        "credit_total": 0,
+        "balance": 400000
+      },
+      {
+        "id": "買掛金",
+        "code": "201",
+        "name": "買掛金",
+        "type": "負債",
+        "side": "貸方",
+        "sign": -1,
+        "debit_total": 400000,
+        "credit_total": 600000,
+        "balance": 200000
+      },
+      {
+        "id": "借入金",
+        "code": "202",
+        "name": "借入金",
+        "type": "負債",
+        "side": "貸方",
+        "sign": -1,
+        "debit_total": 0,
+        "credit_total": 1000000,
+        "balance": 1000000
+      },
+      {
+        "id": "資本金",
+        "code": "301",
+        "name": "資本金",
+        "type": "純資産",
+        "side": "貸方",
+        "sign": -1,
+        "debit_total": 0,
+        "credit_total": 3000000,
+        "balance": 3000000
+      },
+      {
+        "id": "売上",
+        "code": "401",
+        "name": "売上",
+        "type": "収益",
+        "side": "貸方",
+        "sign": -1,
+        "debit_total": 0,
+        "credit_total": 1500000,
+        "balance": 1500000
+      },
+      {
+        "id": "仕入",
+        "code": "501",
+        "name": "仕入",
+        "type": "費用",
+        "side": "借方",
+        "sign": 1,
+        "debit_total": 600000,
+        "credit_total": 0,
+        "balance": 600000
+      },
+      {
+        "id": "給料",
+        "code": "502",
+        "name": "給料",
+        "type": "費用",
+        "side": "借方",
+        "sign": 1,
+        "debit_total": 350000,
+        "credit_total": 0,
+        "balance": 350000
+      },
+      {
+        "id": "地代家賃",
+        "code": "503",
+        "name": "地代家賃",
+        "type": "費用",
+        "side": "借方",
+        "sign": 1,
+        "debit_total": 120000,
+        "credit_total": 0,
+        "balance": 120000
+      },
+      {
+        "id": "消耗品費",
+        "code": "504",
+        "name": "消耗品費",
+        "type": "費用",
+        "side": "借方",
+        "sign": 1,
+        "debit_total": 8800,
+        "credit_total": 0,
+        "balance": 8800
+      },
+      {
+        "id": "水道光熱費",
+        "code": "505",
+        "name": "水道光熱費",
+        "type": "費用",
+        "side": "借方",
+        "sign": 1,
+        "debit_total": 0,
+        "credit_total": 0,
+        "balance": 0
+      },
+      {
+        "id": "支払利息",
+        "code": "506",
+        "name": "支払利息",
+        "type": "費用",
+        "side": "借方",
+        "sign": 1,
+        "debit_total": 0,
+        "credit_total": 0,
+        "balance": 0
+      }
+    ],
+    "entries": [
+      {
+        "id": "e01",
+        "no": 1,
+        "date": "2026-12-01",
+        "memo": "元入れ",
+        "debit": "普通預金",
+        "credit": "資本金",
+        "amount": 3000000
+      },
+      {
+        "id": "e02",
+        "no": 2,
+        "date": "2026-12-01",
+        "memo": "銀行から借入",
+        "debit": "普通預金",
+        "credit": "借入金",
+        "amount": 1000000
+      },
+      {
+        "id": "e03",
+        "no": 3,
+        "date": "2026-12-02",
+        "memo": "パソコン購入",
+        "debit": "備品",
+        "credit": "普通預金",
+        "amount": 400000
+      },
+      {
+        "id": "e04",
+        "no": 4,
+        "date": "2026-12-03",
+        "memo": "商品を掛けで仕入",
+        "debit": "仕入",
+        "credit": "買掛金",
+        "amount": 600000
+      },
+      {
+        "id": "e05",
+        "no": 5,
+        "date": "2026-12-04",
+        "memo": "A社へ掛け売上",
+        "debit": "売掛金",
+        "credit": "売上",
+        "amount": 1200000
+      },
+      {
+        "id": "e06",
+        "no": 6,
+        "date": "2026-12-05",
+        "memo": "店頭現金売上",
+        "debit": "現金",
+        "credit": "売上",
+        "amount": 300000
+      },
+      {
+        "id": "e07",
+        "no": 7,
+        "date": "2026-12-07",
+        "memo": "A社売掛金の入金",
+        "debit": "普通預金",
+        "credit": "売掛金",
+        "amount": 800000
+      },
+      {
+        "id": "e08",
+        "no": 8,
+        "date": "2026-12-08",
+        "memo": "11月分給料",
+        "debit": "給料",
+        "credit": "普通預金",
+        "amount": 350000
+      },
+      {
+        "id": "e09",
+        "no": 9,
+        "date": "2026-12-08",
+        "memo": "事務所家賃",
+        "debit": "地代家賃",
+        "credit": "普通預金",
+        "amount": 120000
+      },
+      {
+        "id": "e10",
+        "no": 10,
+        "date": "2026-12-09",
+        "memo": "コピー用紙",
+        "debit": "消耗品費",
+        "credit": "現金",
+        "amount": 8800
+      },
+      {
+        "id": "e11",
+        "no": 11,
+        "date": "2026-12-10",
+        "memo": "買掛金の支払",
+        "debit": "買掛金",
+        "credit": "普通預金",
+        "amount": 400000
+      }
+    ]
+  },
+  "screens": [
+    {
+      "name": "帳簿",
+      "device": "事務所のパソコン",
+      "frame": "desktop",
+      "parts": [
+        {
+          "kind": "page",
+          "value": "ledger_page",
+          "from": "said: 小さな会社の複式簿記"
+        }
+      ]
+    }
+  ],
+  "timers": [],
+  "checks": [
+    {
+      "name": "文章の取引が仕訳され、合計が一致したまま",
+      "steps": [
+        {
+          "intent": "取引の文章から仕訳する",
+          "inputs": {
+            "text": "電気代12,000円が普通預金から引き落とし",
+            "date": "2026-12-11"
+          }
+        }
+      ],
+      "expect": [
+        "仕訳帳に（借）水道光熱費 /（貸）普通預金 12000 が追加される",
+        "普通預金の残高が3518000になる",
+        "借方合計と貸方合計がともに8190800で「一致」",
+        "当期純利益が409200、資産合計と負債・純資産合計がともに4609200"
+      ]
+    }
+  ],
+  "reality": null,
+  "output": {
+    "sounds": [],
+    "bands": []
+  },
+  "moves": {
+    "科目を選んで記帳する": {
+      "rule": "金額が正で借方≠貸方なら仕訳を追加し、両科目の合計・残高と試算表・BS・PLの集計を更新。そうでなければ記帳しない。",
+      "ways": [
+        {
+          "name": "post",
+          "when": "金額が正で、借方と貸方が別の科目",
+          "if": "=num(inputs.amount) > 0 && inputs.debit != inputs.credit && len(inputs.debit) > 0 && len(inputs.credit) > 0",
+          "changes": [
+            {
+              "op": "add",
+              "collection": "entries",
+              "item": {
+                "no": "=values.next_no",
+                "date": "{inputs.date}",
+                "memo": "{inputs.memo}",
+                "debit": "{inputs.debit}",
+                "credit": "{inputs.credit}",
+                "amount": "=num(inputs.amount)"
+              }
+            },
+            {
+              "op": "update",
+              "collection": "accounts",
+              "id": "{inputs.debit}",
+              "set": {
+                "debit_total": "=sumif(collections.entries, \"amount\", \"debit\", inputs.debit)",
+                "credit_total": "=sumif(collections.entries, \"amount\", \"credit\", inputs.debit)",
+                "balance": "=sumif(collections.accounts, \"sign\", \"name\", inputs.debit) * (sumif(collections.entries, \"amount\", \"debit\", inputs.debit) - sumif(collections.entries, \"amount\", \"credit\", inputs.debit))"
+              }
+            },
+            {
+              "op": "update",
+              "collection": "accounts",
+              "id": "{inputs.credit}",
+              "set": {
+                "debit_total": "=sumif(collections.entries, \"amount\", \"debit\", inputs.credit)",
+                "credit_total": "=sumif(collections.entries, \"amount\", \"credit\", inputs.credit)",
+                "balance": "=sumif(collections.accounts, \"sign\", \"name\", inputs.credit) * (sumif(collections.entries, \"amount\", \"debit\", inputs.credit) - sumif(collections.entries, \"amount\", \"credit\", inputs.credit))"
+              }
+            }
+          ],
+          "values": {
+            "next_no": "=values.next_no + 1",
+            "total_debit": "=sum(collections.accounts, \"debit_total\")",
+            "total_credit": "=sum(collections.accounts, \"credit_total\")",
+            "total_assets": "=sumif(collections.accounts, \"balance\", \"type\", \"資産\")",
+            "total_liabilities": "=sumif(collections.accounts, \"balance\", \"type\", \"負債\")",
+            "total_capital": "=sumif(collections.accounts, \"balance\", \"type\", \"純資産\")",
+            "revenue": "=sumif(collections.accounts, \"balance\", \"type\", \"収益\")",
+            "expense": "=sumif(collections.accounts, \"balance\", \"type\", \"費用\")",
+            "net_income": "=sumif(collections.accounts, \"balance\", \"type\", \"収益\") - sumif(collections.accounts, \"balance\", \"type\", \"費用\")",
+            "total_equity": "=sumif(collections.accounts, \"balance\", \"type\", \"純資産\") + sumif(collections.accounts, \"balance\", \"type\", \"収益\") - sumif(collections.accounts, \"balance\", \"type\", \"費用\")",
+            "liab_equity": "=sumif(collections.accounts, \"balance\", \"type\", \"負債\") + sumif(collections.accounts, \"balance\", \"type\", \"純資産\") + sumif(collections.accounts, \"balance\", \"type\", \"収益\") - sumif(collections.accounts, \"balance\", \"type\", \"費用\")",
+            "balanced": "=sum(collections.accounts, \"debit_total\") == sum(collections.accounts, \"credit_total\") ? \"一致\" : \"不一致\"",
+            "last_message": "=\"記帳しました：（借）\" + inputs.debit + \" / （貸）\" + inputs.credit + \" \" + str(num(inputs.amount)) + \"円\""
+          },
+          "reply": "記帳しました。",
+          "source": "designer"
+        },
+        {
+          "name": "reject",
+          "when": "金額が0以下か空、または借方と貸方が同じ科目・未選択",
+          "if": "=!(num(inputs.amount) > 0) || inputs.debit == inputs.credit || len(inputs.debit) == 0 || len(inputs.credit) == 0",
+          "changes": [],
+          "values": {
+            "last_message": "=!(num(inputs.amount) > 0) ? \"金額を正の数で入れてください（記帳していません）\" : \"借方と貸方には別々の科目を選んでください（記帳していません）\""
+          },
+          "reply": "記帳していません。",
+          "source": "designer"
+        }
+      ]
+    },
+    "この仕訳を取り消す": {
+      "rule": "仕訳を削除し、借方科目・貸方科目の合計と残高を残りの仕訳から計算し直し、集計を更新する。",
+      "ways": [
+        {
+          "name": "undo",
+          "when": "いつでも",
+          "changes": [
+            {
+              "op": "remove",
+              "collection": "entries",
+              "id": "{item.id}"
+            },
+            {
+              "op": "update",
+              "collection": "accounts",
+              "id": "{item.debit}",
+              "set": {
+                "debit_total": "=sumif(collections.entries, \"amount\", \"debit\", item.debit)",
+                "credit_total": "=sumif(collections.entries, \"amount\", \"credit\", item.debit)",
+                "balance": "=sumif(collections.accounts, \"sign\", \"name\", item.debit) * (sumif(collections.entries, \"amount\", \"debit\", item.debit) - sumif(collections.entries, \"amount\", \"credit\", item.debit))"
+              }
+            },
+            {
+              "op": "update",
+              "collection": "accounts",
+              "id": "{item.credit}",
+              "set": {
+                "debit_total": "=sumif(collections.entries, \"amount\", \"debit\", item.credit)",
+                "credit_total": "=sumif(collections.entries, \"amount\", \"credit\", item.credit)",
+                "balance": "=sumif(collections.accounts, \"sign\", \"name\", item.credit) * (sumif(collections.entries, \"amount\", \"debit\", item.credit) - sumif(collections.entries, \"amount\", \"credit\", item.credit))"
+              }
+            }
+          ],
+          "values": {
+            "total_debit": "=sum(collections.accounts, \"debit_total\")",
+            "total_credit": "=sum(collections.accounts, \"credit_total\")",
+            "total_assets": "=sumif(collections.accounts, \"balance\", \"type\", \"資産\")",
+            "total_liabilities": "=sumif(collections.accounts, \"balance\", \"type\", \"負債\")",
+            "total_capital": "=sumif(collections.accounts, \"balance\", \"type\", \"純資産\")",
+            "revenue": "=sumif(collections.accounts, \"balance\", \"type\", \"収益\")",
+            "expense": "=sumif(collections.accounts, \"balance\", \"type\", \"費用\")",
+            "net_income": "=sumif(collections.accounts, \"balance\", \"type\", \"収益\") - sumif(collections.accounts, \"balance\", \"type\", \"費用\")",
+            "total_equity": "=sumif(collections.accounts, \"balance\", \"type\", \"純資産\") + sumif(collections.accounts, \"balance\", \"type\", \"収益\") - sumif(collections.accounts, \"balance\", \"type\", \"費用\")",
+            "liab_equity": "=sumif(collections.accounts, \"balance\", \"type\", \"負債\") + sumif(collections.accounts, \"balance\", \"type\", \"純資産\") + sumif(collections.accounts, \"balance\", \"type\", \"収益\") - sumif(collections.accounts, \"balance\", \"type\", \"費用\")",
+            "balanced": "=sum(collections.accounts, \"debit_total\") == sum(collections.accounts, \"credit_total\") ? \"一致\" : \"不一致\"",
+            "last_message": "=\"取り消しました：No.\" + str(item.no) + \" \" + item.memo"
+          },
+          "reply": "取り消しました。",
+          "source": "designer"
+        }
+      ]
+    }
+  },
+  "nextId": 1,
+  "by": "kuron 動作検証版",
+  "note": "借方と貸方に別々の科目を選び、金額を入れて「記帳」を押してください。文章からの仕訳にはモデルが必要です。"
+}

@@ -72,6 +72,7 @@ async function refresh() {
   if (n !== refreshSeq) return;
   S = s;
   render();
+  syncCopilot(s.copilotTransfer);
 }
 function render() {
   const has = !!S.folder;
@@ -268,22 +269,23 @@ function messageNode(m) {
     if (implement) b.append(el("div", "msg-tag", "実装に進む"));
     // the person's words in .msg-body, which the English frame never translates (app/i18n.js)
     const body = el("div", "msg-body");
-    body.append(md(m.text.replace(/^IMPLEMENT\s*/, "").replace(/\n\n\[kuron\] The person changed the stage by hand[\s\S]*$/, "").replace(/\n\n\[画面の様子[\s\S]*$/, "").replace(/\n\n\[舞台で印を付けたところ\][\s\S]*$/, "").replace(/\n\n\[kuron\] The person attached [\s\S]*$/, "").replace(/^（画像）$/, "")));
+    body.append(md(m.text.replace(/^IMPLEMENT\s*/, "").replace(/\n\n\[kuron\] The person pressed "implement" and added no words[\s\S]*$/, "").replace(/\n\n\[kuron\] The person changed the stage by hand[\s\S]*$/, "").replace(/\n\n\[画面の様子[\s\S]*$/, "").replace(/\n\n\[舞台で印を付けたところ\][\s\S]*$/, "").replace(/\n\n\[kuron\] The person attached [\s\S]*$/, "").replace(/\n\n\[kuron\] The stage the person approved [\s\S]*$/, "").replace(/^（画像）$/, "")));
     b.append(body);
     if (Array.isArray(m.images) && m.images.length) {
       const row = el("div", "msg-pics");
       for (const f of m.images) { const img = el("img"); img.alt = ""; img.src = "/api/app/attachment?f=" + encodeURIComponent(f) + "&token=" + encodeURIComponent(token); row.append(img) }
       b.append(row);
     }
-    if (/\[画面の様子/.test(m.text)) b.append(el("div", "msg-note", "画面の様子（ローカルの説明）を添えました"));
+    if (/\[画面の様子/.test(m.text)) b.append(el("div", "msg-note", /\[画面の様子（モデルの説明）\]/.test(m.text) ? "画面の様子（モデルの説明。絵はこの Mac の外へ送られました）を添えました" : "画面の様子（ローカルの説明）を添えました"));
     const marks = /\[舞台で印を付けたところ\]\n([\s\S]*?)(\n\n|$)/.exec(m.text);
     if (marks) b.append(el("div", "msg-note", "舞台で印を付けたところ " + marks[1].split("\n").filter((l) => l.startsWith("- ")).length + " 件を添えました"));
     if (/\[kuron\] The person changed the stage by hand/.test(m.text)) b.append(el("div", "msg-note", "手で直したことを添えました"));
+    if (/\[kuron\] The stage the person approved /.test(m.text)) b.append(el("div", "msg-note", "舞台を .kuron/stage/ に書き出して添えました"));
     return b;
   }
   if (m.role === "ask") {
     const b = el("div", "msg ask");
-    b.append(el("div", "msg-tag", "Opus からの質問"), md(m.text));
+    b.append(el("div", "msg-tag", designerName() + " からの質問"), md(m.text));
     const row = el("div", "ask-options");
     for (const o of m.options || []) {
       const btn = el("button", "btn", o);
@@ -299,11 +301,11 @@ function messageNode(m) {
     const b = el("div", "msg kuron");
     b.append(el("div", "msg-tag", "kuron → " + designerName()));
     // what the person did stays in sight; kuron's instructions to the designer fold away
-    const cut = m.text.search(/\n(These are the person's own decisions|Bring the brief|If a change alters)/);
+    const cut = m.text.search(/\n+(These are the person's own decisions|Bring the brief|If a change alters|全体を一度見直してください|理由の原文:)/);
     if (cut > 0) {
       b.append(md(m.text.slice(0, cut).replace(/^The person changed the stage by hand in edit mode \((\d+) changes?, in order\):/, "手で直したこと（$1 件）:")));
       const more = el("details", "msg-more");
-      more.append(el("summary", "", "設計役への指示"), md(m.text.slice(cut + 1)));
+      more.append(el("summary", "", "設計役への指示"), md(m.text.slice(cut).trim()));
       b.append(more);
     } else if (m.text.length > 600) {
       b.append(md(m.text.slice(0, 280) + "…"));
@@ -319,6 +321,9 @@ function messageNode(m) {
   body.append(md(m.text || ""));
   b.append(body);
   if (m.tools?.length) b.append(toolChips(m.tools));
+  if (m.tasks?.length) b.append(taskRows(m.tasks));
+  if (m.other?.length) b.append(el("div", "msg-warn", otherModel(m.other)));
+  for (const n of m.notes || []) b.append(el("div", "msg-warn", n));
   if (m.error) b.append(el("div", "msg-error", m.error));
   if (m.text) { const c = copyButton(() => m.text || "", "コピー"); c.classList.add("msg-copy"); c.title = "この発言をコピー"; b.append(c); }
   if (m.usage) { const u = m.usage; b.append(el("div", "msg-usage", `入力 ${fmt((u.in || 0) + (u.cacheWrite || 0))} · 出力 ${fmt(u.out || 0)} · キャッシュ ${fmt(u.cacheRead || 0)}${u.cost ? " · $" + u.cost.toFixed(3) : ""}`)); }
@@ -332,8 +337,38 @@ function toolChips(tools) {
   for (const t of tools) box.append(el("div", "tool-line", t.name + " " + t.input));
   return box;
 }
+const otherModel = (names) => "頼んだモデルと違うモデルが答えました: " + names.join("・");
+// The designer's agents (ultracode), one line each: its name, how far it is, and what it used. A workflow stands over its
+// own agents. An agent's model is named under it when it is not the one that was asked for.
+const TASK_STATE = { waiting: ["待ち", ""], running: ["進行中", "writing"], completed: ["完了", "ok"], failed: ["失敗", "diff"], stopped: ["止まった", "blocked"], unknown: ["終わり方は不明", ""] };
+const clock = (s) => { const n = Math.round(s), two = (x) => String(x).padStart(2, "0"); return (n < 3600 ? "" : Math.floor(n / 3600) + ":") + (n < 3600 ? Math.floor(n / 60) : two(Math.floor(n / 60) % 60)) + ":" + two(n % 60) };
+function taskRows(tasks) {
+  const box = el("div", "tasks"), each = tasks.flatMap((t) => t.agents || [t]), counts = {};
+  for (const x of each) counts[x.state] = (counts[x.state] || 0) + 1;
+  const sum = el("div", "tasks-sum", `担当 ${each.length} 件`);
+  for (const s of new Set([...Object.keys(TASK_STATE), ...Object.keys(counts)])) if (counts[s]) sum.append(" · ", el("span", "", TASK_STATE[s]?.[0] ?? s), " " + counts[s]);
+  box.append(sum, ...["トークン", "道具", "時間"].map((x) => el("span", "tasks-head", x)));
+  const row = (x, name, cls = "") => {
+    const [word, dot] = TASK_STATE[x.state] || [x.state, ""], r = el("div", "task" + cls), n = el("span", "task-name", name);
+    n.title = name;
+    r.append(el("i", "dot " + dot), n, el("span", "task-state", word));
+    for (const v of x.tokens == null ? ["", "", ""] : [fmt(x.tokens), x.tools ?? 0, clock(x.seconds ?? 0)]) r.append(el("span", "task-num", v));
+    if (x.other) r.append(el("span", "task-other", "違うモデル: " + x.other.join("・")));
+    return r;
+  };
+  for (const t of tasks) {
+    box.append(row(t, t.name || t.id, t.agents ? " of" : ""));
+    for (const a of t.agents || []) box.append(row(a, (a.phase ? a.phase + ": " : "") + (a.label || "#" + a.n), " in"));
+  }
+  return box;
+}
+// Only someone who is at the end of the conversation follows what comes; who has gone up to read stays there.
+const atEnd = (list) => list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+const toEnd = (list) => (list.scrollTop = list.scrollHeight);
+let drawn = null; // the conversation that is in sight
 function renderChat() {
-  const list = $("messages");
+  const list = $("messages"), id = S.conversation?.id, stay = id === drawn && !atEnd(list) ? list.scrollTop : null;
+  drawn = id;
   list.textContent = "";
   const msgs = S.conversation?.messages || [];
   if (!msgs.length) list.append(el("div", "chat-empty", "作りたいもの、確かめたいこと、読みたい論文の実験などを書いてください。AI はまず舞台の上で演じて見せ、あなたが「実装に進む」を押すまでコードは作りません。"));
@@ -364,8 +399,18 @@ function renderChat() {
   $("implement").title = shared ? "共有された舞台は、自分の舞台として取り込んでから実装に進めます" : "今の舞台で実装を始める（確かめてから始まります）";
   renderSharedBar();
   renderReverseBar();
-  list.scrollTop = list.scrollHeight;
+  renderPlaying();
+  if (stay === null) toEnd(list);
+  else list.scrollTop = stay;
   renderAttachLine();
+}
+// What a model plays on a stage now: a press, a timer's or the person's, or the scenarios. It can take as long as its
+// thinking depth allows, and the next press waits for it, so it is in sight whatever is open, with a stop of its own.
+const PLAYS = { press: "操作", check: "筋書き" };
+function renderPlaying() {
+  const now = Object.keys(PLAYS).filter((k) => (S.playing || []).some((x) => x.what === k));
+  $("playing").hidden = !now.length;
+  if (now.length) $("playing-what").textContent = now.map((k) => PLAYS[k]).join("と") + "を演じています";
 }
 function streamNode() {
   const live = streaming || { text: "", tools: [] };
@@ -376,13 +421,16 @@ function streamNode() {
   body.append(md(live.text || "…"));
   b.append(body);
   if (live.tools.length) b.append(toolChips(live.tools));
+  if (live.tasks?.length) b.append(taskRows(live.tasks));
   return b;
 }
 function updateStream() {
   const old = $("live");
   if (!old) return renderChat();
-  old.replaceWith(streamNode());
-  $("messages").scrollTop = $("messages").scrollHeight;
+  const at = old.querySelector(".tasks")?.scrollTop, now = streamNode(), list = $("messages"), follow = atEnd(list);
+  old.replaceWith(now);
+  if (at) now.querySelector(".tasks").scrollTop = at; // a long list stays where the person was reading it
+  if (follow) toEnd(list);
 }
 function renderAttachLine() {
   const v = S.vision,
@@ -392,7 +440,7 @@ function renderAttachLine() {
     return;
   }
   line.hidden = false;
-  const label = { all: "毎コマ画像", changes: "変化したコマだけ画像", "local-text": "ローカルの説明（文字）", "local-only": "この Mac の中だけ" }[v.mode];
+  const label = { all: "毎コマ画像", changes: "変化したコマだけ画像", "local-text": sentAway(v) ? "モデルの説明（文字）" : "ローカルの説明（文字）", "local-only": "この Mac の中だけ" }[v.mode];
   line.textContent = `録画中 · ${label} · Opus が見るのは「vision_frames」を呼んだときだけ${v.mode === "local-text" ? "（発言には最新の説明を添えます）" : ""}`;
 }
 // pictures put in the conversation: chosen, pasted or dropped, made smaller here, sent with the next message
@@ -425,9 +473,73 @@ async function addPictures(files) {
   }
   renderPics();
 }
+const copilotDialog = $("copilot-transfer");
+if (SITE) $("choose-copilot").hidden = true;
+$("choose-copilot").onclick = () => { $("settings-form").cloudModel.value = "Microsoft Copilot"; };
+$("m365-settings").hidden = SITE;
+$("m365-designer").onclick = () => { $("settings-form").cloudModel.value = "Microsoft 365 Copilot"; };
+$("m365-event").onclick = () => { $("settings-form").eventModel.value = "Microsoft 365 Copilot"; };
+$("m365-forget").onclick = async () => {
+  try { await api("/api/app/m365/signout",{}); $("m365-info").textContent = "認証情報を消去しました。"; }
+  catch(e) { $("m365-info").textContent = e.message; }
+};
+$("m365-login").onclick = () => {
+  const url="https://microsoft.com/devicelogin";
+  if (native) ask("openURL",{url}); else window.open(url,"_blank","noopener");
+};
+function syncCopilot(transfer) {
+  if (!transfer) {
+    if (copilotDialog.open) copilotDialog.close();
+    $("copilot-prompt").value = $("copilot-answer").value = "";
+    delete copilotDialog.dataset.id;
+    delete copilotDialog.dataset.failed;
+    $("m365-message").textContent = "";
+    return;
+  }
+  if (copilotDialog.dataset.id !== transfer.id) {
+    copilotDialog.dataset.id = transfer.id;
+    $("copilot-prompt").value = transfer.prompt;
+    $("copilot-answer").value = "";
+    $("copilot-status").textContent = "";
+  }
+  const st=transfer.status, active=!!st && !st.error;
+  $("copilot-title").textContent=st?"Microsoft 365 Copilot":"Microsoft Copilot";
+  $("copilot-manual").hidden=active;
+  $("copilot-apply").hidden=active;
+  $("m365-progress").hidden=!active;
+  $("m365-login").hidden=!st?.code;
+  $("m365-message").textContent=st?.code ? "組織のアカウントでサインインし、コード "+st.code+" を入力してください。完了後に依頼を送信します。" : st?.sending ? "回答を待っています…" : "接続しています…";
+  if (st?.error && copilotDialog.dataset.failed!==transfer.id) {
+    copilotDialog.dataset.failed=transfer.id;
+    $("copilot-status").textContent=st.error+" 手動で回答を取り込むか、キャンセルしてください。";
+    $("copilot-answer").value=st.answer||"";
+  }
+  if (!copilotDialog.open) copilotDialog.showModal();
+}
+async function copilotAction(action) {
+  const id = copilotDialog.dataset.id;
+  try {
+    if (action === "open") {
+      const field = $("copilot-prompt");
+      try { await navigator.clipboard.writeText(field.value); }
+      catch {
+        field.focus(); field.select();
+        if (!document.execCommand("copy")) throw Error("⌘C でコピーし、Microsoft Copilot を開いてください。");
+      }
+    }
+    await api("/api/app/copilot",{id,action,answer:action==="apply"?$("copilot-answer").value:undefined});
+    if (action !== "open") { streaming = null; await refresh(); }
+    else $("copilot-status").textContent = "コピーしました。Copilot で ⌘V を押して送信します。";
+  } catch(e) { $("copilot-status").textContent = e.message; }
+}
+for(const action of ["open","apply","cancel"]) $("copilot-"+action).onclick=()=>copilotAction(action);
+copilotDialog.oncancel=e=>{e.preventDefault();copilotAction("cancel")};
+
 async function sendMessage(implement = false) {
   const t = $("ask").value;
   if (!t.trim() && !implement && !pics.length) return;
+  if (S.conversation?.busy || streaming) return toast("前の返答を待っています"); // the words stay in the box
+  toEnd($("messages"));
   const sending = pics; pics = []; renderPics();
   try {
     streaming = { text: "", tools: [] };
@@ -574,6 +686,14 @@ function renderStage() {
 // why the fast mode left a press to the playing model, in the page's words (kuron's own reasons, nothing guessed)
 const FAST_WHY = { "no playbook yet": "演じ方の候補を準備中", "not in the playbook": "候補にない動き", "needs exactness": "計算や照合が要る動き", "d1-3B not running yet": "d1-3B が起きるところ", "not sure enough": "d1-3B の確からしさが足りない", "none of the ways": "候補のどれにも当たらない" };
 const fastWhy = (t) => `演じるモデルが演じました（${FAST_WHY[t.reason] || (String(t.reason || "").startsWith("the hand refused") ? "候補が今の状態に合わない" : "高速モードでは扱えない動き")}）`;
+function reportPress(r) {
+  // a declared rule that could not be played: said first, in kuron's own words for the reason (the rule's, in English)
+  if (r?.ruleFailed) return toast(`決まりを実行できませんでした（${r.ruleFailed}）。演じるモデルが代わりに演じました。次の発言で設計役に伝えます`);
+  if (r?.other) toast(otherModel(r.other));
+  else if (r?.fast?.model === "rule") toast(`決まりで実行（${r.fast.way}・${r.ms || 0} ミリ秒）`);
+  else if (r?.fast) toast(`d1-3B が判断（${r.fast.way}・確からしさ ${r.fast.confidence}・${((r.ms || 0) / 1000).toFixed(1)} 秒）`);
+  else if (r?.fastTried) toast(fastWhy(r.fastTried));
+}
 function renderScreens(area) {
   const box = el("div", "screens kface");
   area.append(box);
@@ -586,8 +706,7 @@ function renderScreens(area) {
     onPress: async (ev) => {
       try {
         const r = await api("/api/app/event", ev);
-        if (r?.fast) toast(`d1-3B が判断（${r.fast.way}・確からしさ ${r.fast.confidence}・${((r.ms || 0) / 1000).toFixed(1)} 秒）`);
-        else if (r?.fastTried) toast(fastWhy(r.fastTried));
+        reportPress(r);
       } catch (e) {
         toast(e.message);
       }
@@ -597,8 +716,7 @@ function renderScreens(area) {
     onLive: async (ev) => {
       try {
         const r = await api("/api/app/event", ev);
-        if (r?.fast) toast(`d1-3B が判断（${r.fast.way}・確からしさ ${r.fast.confidence}・${((r.ms || 0) / 1000).toFixed(1)} 秒）`);
-        else if (r?.fastTried) toast(fastWhy(r.fastTried));
+        reportPress(r);
         return r;
       } catch (e) {
         toast(e.message);
@@ -665,7 +783,7 @@ function renderJobs() {
   const jobs = S.jobs || [];
   const counts = {};
   for (const j of jobs) counts[j.state] = (counts[j.state] || 0) + 1;
-  $("jobs-summary").textContent = jobs.length ? Object.entries(counts).map(([k, v]) => (STATE_LABEL[k] || k) + " " + v).join(" · ") : `まだ実装の単位はありません。「実装に進む」を押すと、ここにローカルモデル（${S.settings.localModel}）の作業と kuron の照合が並びます。`;
+  $("jobs-summary").textContent = jobs.length ? Object.entries(counts).map(([k, v]) => (STATE_LABEL[k] || k) + " " + v).join(" · ") : `まだ実装の単位はありません。「実装に進む」を押すと、ここに実装役（${S.settings.localModel}）の作業と kuron の照合が並びます。`;
   // the jobs of this conversation; the folder's other conversations' jobs only when asked
   if (S.jobsOther || S.settings.jobsAll) {
     const t = el("button", "link-btn small", S.settings.jobsAll ? "この会話の分だけ表示" : `このフォルダのほかの会話の分（${S.jobsOther}）も表示`);
@@ -701,14 +819,16 @@ async function loadJob(id) {
     if (selectedJob !== id) return;
     box.textContent = "";
     const s = d.status;
-    box.append(el("div", "jd-title", s.goal), el("div", "jd-sub", `${STATE_LABEL[s.state] || s.state} · 版 ${s.revision} · ${s.attempt} 回目 · 確かめ方「${s.check}」 · ${d.files.join(", ")}`));
+    box.append(el("div", "jd-title", s.goal), el("div", "jd-sub", `${STATE_LABEL[s.state] || s.state} · 版 ${s.revision} · ${s.attempt} 回目 · 確かめ方「${s.check}」${s.local ? ` · 実装役 ${s.local.model}${s.local.effort ? `（深さ ${s.local.effort}）` : ""}` : ""} · ${d.files.join(", ")}`));
     if (s.needs) {
       const n = el("div", "jd-needs");
-      n.append(el("b", "", "クラウドの判断が要ります: "), document.createTextNode(s.needs.reason + (s.needs.lastError ? " — " + s.needs.lastError : "")));
+      n.append(el("b", "", s.state === "needs-cloud" ? "クラウドの判断が要ります: " : "理由: "), document.createTextNode(s.needs.reason + (s.needs.lastError ? " — " + s.needs.lastError : "")));
       box.append(n);
     }
+    if (s.local?.other) box.append(el("div", "msg-warn", otherModel(s.local.other)));
     if (s.lastCheck?.firstError) box.append(el("div", "jd-error", "最後の確かめで出たエラー: " + s.lastCheck.firstError));
     if (s.changed) box.append(el("div", "jd-ok", "通過 · " + s.changed.map((c) => `${c.path} +${c.added} −${c.removed}`).join(", ")));
+    if (s.goalCheck) box.append(el("div", s.goalCheck.passing ? "jd-ok" : "jd-error", `全体の確かめ「${s.goalCheck.check}」: ` + (s.goalCheck.passing ? "通っています" : "まだ通りません。" + (s.goalCheck.firstError || ""))));
     if (d.revisions.length > 1) {
       const a = d.revisions.at(-2),
         b = d.revisions.at(-1);
@@ -735,7 +855,8 @@ async function loadJob(id) {
       row.append(b);
     };
     btn("差分を見る", () => showDiff(id));
-    if (!["passed", "needs-cloud", "failed", "stopped", "undone"].includes(s.state)) btn("止める", async () => (await api("/api/app/job/stop", { id }), refresh()));
+    // (one that waits for the designer too: left waiting, it holds back the jobs after it and the look at the whole)
+    if (!["passed", "failed", "stopped", "undone"].includes(s.state)) btn("止める", async () => (await api("/api/app/job/stop", { id }), refresh()));
     if (s.state === "passed") btn("元に戻す", async () => (await api("/api/app/job/undo", { id }), refresh()));
     box.append(row);
   } catch (e) {
@@ -752,6 +873,8 @@ async function showDiff(id) {
 
 /* ---------- seeing: the screen recorder and where its pictures may go ---------- */
 const MODE_LABEL = { all: "毎コマを Opus に", changes: "変化したコマだけ Opus に", "local-text": "ローカルで説明して文字だけ Opus に", "local-only": "この Mac の中だけ" };
+// the frames may be described by a model that is not on this Mac (Settings): then the pictures leave it, and the screen says so
+const sentAway = (v) => v.describer?.here === false;
 function renderVision() {
   const v = S.vision;
   if (!v) return;
@@ -772,7 +895,7 @@ function renderVision() {
       renderVision();
     };
     const per = v.perMinute?.[m] ?? 0;
-    lab.append(inp, el("span", "mode-name", MODE_LABEL[m]), el("span", "mode-cost", v.frames ? `約 ${fmt(per)} トークン/分` : "—"));
+    lab.append(inp, el("span", "mode-name", m === "local-text" && sentAway(v) ? `${v.describer.model} が説明して文字だけ Opus に（絵はこの Mac の外へ送られます）` : MODE_LABEL[m]), el("span", "mode-cost", v.frames ? `約 ${fmt(per)} トークン/分` : "—"));
     modes.append(lab);
   }
   $("vis-stats").textContent = v.frames ? `撮った ${v.frames} コマ · 変化した ${v.keyframes} コマ · 説明 ${v.captions} · 1 枚 ${v.tokensPerImage} トークン${v.size ? `（${v.size.w}×${v.size.h}）` : ""} · Opus に渡した 画像 ${v.sent.images} 枚・約 ${fmt(v.sent.tokens)} トークン` : v.running ? "録画を始めています…" : "録画していません";
@@ -786,7 +909,7 @@ function renderVision() {
       img.dataset.src = src;
       img.src = src;
     }
-    $("vis-caption").textContent = v.lastKey.caption || (v.mode === "local-text" ? "ローカルのモデルが説明を書いています…" : "");
+    $("vis-caption").textContent = v.lastKey.caption || (v.mode !== "local-text" ? "" : v.captionError ? "説明を書けませんでした: " + v.captionError : sentAway(v) ? "モデルが説明を書いています…" : "ローカルのモデルが説明を書いています…");
   } else img.hidden = true;
 }
 async function startVision() {
@@ -838,41 +961,76 @@ async function renderConnect() {
   if (c.site) return row(c.site.signedIn, "kuron のウェブ版（Claude Haiku 5.5）", c.site.signedIn ? `サインイン中（${c.site.login}）` : "サインインしていません", c.site.how);
   row(c.claude.found && c.claude.signedIn, "Claude（サブスク）", !c.claude.found ? "Claude Code が見つかりません" : c.claude.signedIn ? `つながっています（${c.claude.version}）` : "ログインがまだです",
     c.claude.found && c.claude.signedIn ? "Claude のモデルを選んだ役（ふだんは設計役の Opus と演じる Haiku）は、この Mac の Claude Code のログイン（Pro・Max・Team のサブスク）で動きます。" : !c.claude.found ? "Claude Code を入れてください（claude.com/claude-code）。入れたら、ターミナルで claude を開き /login で、お使いのサブスク（Pro・Max・Team）にログインします。この Mac のモデルを設計役にするときも、Claude Code の仕組みを使います。" : "ターミナルで claude を開き、/login でお使いのサブスク（Pro・Max・Team）にログインしてください。");
+  if (c.copilot) row(c.copilot.found, "Microsoft Copilot", c.copilot.found ? "Mac アプリを検出" : "ブラウザで開きます",
+    "設計役かボタンを演じるモデルに Microsoft Copilot を選び、依頼と回答をコピーして受け渡します。");
   row(c.ollama.running, "Ollama（この Mac のモデル）", c.ollama.running ? `動いています（モデル ${c.ollama.models.length} 個）` : "動いていません",
     c.ollama.running ? "設計役・実装役・演じる役・画面を説明する役のどれにも、この Mac のモデルを下の欄で選べます。" : "ollama.com から Ollama を入れて開いてください。モデルは、例えばターミナルで ollama pull qwen4:35b-a3b で入ります。");
   // how a model with no search of its own searches (the note under ウェブ検索)
   if (c.web) $("web-note").textContent = `Claude のモデルは Claude Code の検索を使います。この Mac のモデルは kuron の検索の手を使い、${c.web.way === "ollama" ? "検索は Ollama のウェブ検索（OLLAMA_API_KEY）で" : "検索は Claude（Haiku）の検索を借ります（少し費用がかかります。OLLAMA_API_KEY を設定すると Ollama のウェブ検索に変わります）"}。この Mac やネットワーク内のページは読みません。`;
   row(c.d1.ready, "高速モード（d1-3B）", c.d1.ready ? "準備できています" : "まだ入っていません", c.d1.ready ? "" : "d1-3B を ~/.kuron/d1 に入れると、高速モードが使えます（入れなくても kuron は使えます）。");
 }
+const MODEL_FIELDS = { cloudModel: "designer-models", localModel: "implementer-models", eventModel: "event-models", visionModel: "vision-models" };
+const TEXT_FIELDS = [...Object.keys(MODEL_FIELDS), "cloudEffort", "implementerEffort", "eventEffort", "skeletonModel"];
+const CHECK_FIELDS = ["ultracode", "autoEscalate", "finalReview", "fastMode", "webDesigner", "webImplementer", "outsidePort"];
+function fillSettings() {
+  const form = $("settings-form"), f = form.elements, st = S.settings;
+  f.m365Client.value = st.m365Client || "";
+  f.m365Tenant.value = st.m365Tenant || "";
+  // a field this host knows nothing of (an older host, the try site) is not shown, and not sent
+  for (const n of form.querySelectorAll("[data-needs]")) n.hidden = st[n.dataset.needs] === undefined;
+  // a skeleton model set elsewhere (kuron's API takes any name) is shown as it is
+  if (st.skeletonModel && ![...f.skeletonModel.options].some((o) => o.value === st.skeletonModel)) f.skeletonModel.append(new Option(st.skeletonModel, st.skeletonModel));
+  for (const k of TEXT_FIELDS) f[k].value = st[k] ?? "";
+  for (const k of CHECK_FIELDS) f[k].checked = !!st[k];
+}
+// What each model field offers, the same list from the host for all of them (any other name can be written), and under
+// each field where its present model runs, or that the role cannot use it. Returns what the host said of each role.
+async function showModels() {
+  const { claude = [], local = [], aliases = [], copilot = [], roles = {} } = await api("/api/app/models");
+  for (const [key, id] of Object.entries(MODEL_FIELDS)) {
+    const role = roles[key], list = $(id), p = document.querySelector(`[data-where="${key}"]`);
+    list.textContent = "";
+    for (const x of new Set([...claude, ...local, ...(key === "cloudModel" || key === "eventModel" ? copilot : []), ...aliases])) list.append(new Option(x, x));
+    p.hidden = !role;
+    p.textContent = role ? role.note : "";
+    p.classList.toggle("bad", !!role && noUse(role));
+  }
+  return roles;
+}
+const noUse = (role) => !role.usable || role.here === false;
+// what a save has to say, beside its button (a toast lies behind this window): a line, then one for each field it is about
+function saySettings(line = "", about = []) {
+  const box = $("settings-said");
+  box.hidden = !line;
+  box.textContent = "";
+  box.append(el("div", "", line));
+  for (const [key, words] of about) {
+    const row = el("div");
+    row.append(el("b", "", $("settings-form").elements[key].closest("label").firstChild.nodeValue.trim()), " — ", el("span", "", words));
+    box.append(row);
+  }
+}
 async function openSettings() {
   if (!S) return;
   renderConnect();
-  const f = $("settings-form");
-  const st = S.settings;
-  f.cloudModel.value = st.cloudModel;
-  f.cloudEffort.value = st.cloudEffort;
-  f.eventModel.value = st.eventModel;
-  f.autoEscalate.checked = !!st.autoEscalate;
-  f.fastMode.checked = !!st.fastMode;
-  f.webDesigner.checked = !!st.webDesigner;
-  f.webImplementer.checked = !!st.webImplementer;
-  try {
-    const m = await api("/api/app/models");
-    // any role can be a Claude model or a model on this Mac (Ollama)
-    const CLAUDE = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"];
-    // a chosen model that is neither on this Mac nor a Claude model says so, so a job does not fail later for it
-    const fill = (sel, names) => {
-      sel.textContent = "";
-      for (const x of new Set([st[sel.name], ...names])) sel.append(new Option(names.includes(x) || names.includes(x + ":latest") || /^claude-|^(opus|sonnet|haiku)$/.test(x) ? x : x + "（この Mac に入っていません）", x, false, x === st[sel.name]));
-    };
-    fill(f.localModel, [...m.local, ...CLAUDE]);
-    fill(f.visionModel, m.local);
-    const dm = $("designer-models"); dm.textContent = ""; for (const x of new Set(["opus", "sonnet", "haiku", ...CLAUDE.slice().reverse(), ...m.local])) dm.append(new Option(x, x));
-    // the model that plays the presses: Claude, Haiku 5.5 by default, or a local model; still free text
-    const ev = $("event-models"); ev.textContent = ""; for (const x of new Set(["claude-haiku-5-5", "claude-sonnet-5-5", ...m.local])) ev.append(new Option(x, x));
-  } catch {}
+  saySettings();
+  fillSettings();
+  await showModels().catch(() => {});
   renderChecks();
   $("settings").showModal();
+}
+async function saveSettings() {
+  const f = $("settings-form").elements, was = S.settings, b = { m365Client: f.m365Client.value, m365Tenant: f.m365Tenant.value };
+  for (const k of TEXT_FIELDS) if (was[k] !== undefined) b[k] = f[k].value;
+  for (const k of CHECK_FIELDS) if (was[k] !== undefined) b[k] = f[k].checked;
+  await api("/api/app/settings", b);
+  await refresh();
+  // the name is saved as it was written; when its role cannot use it, or it is not on this Mac, the window stays open and
+  // says so (once: a model that was there before this save does not hold it open)
+  fillSettings();
+  const roles = await showModels().catch(() => ({})), wrong = Object.entries(roles).filter(([k, role]) => S.settings[k] !== was[k] && noUse(role));
+  if (wrong.length) saySettings("保存しました。次のモデルは、このままでは動きません", wrong.map(([k, role]) => [k, role.note]));
+  else $("settings").close();
 }
 
 function renderChecks() {
@@ -1296,13 +1454,15 @@ function toast(msg) {
 /* ---------- live events ---------- */
 function listen() {
   const es = new EventSource("/api/app/events?token=" + token);
-  let pend = null;
-  const later = (fn, ms = 150) => {
-    clearTimeout(pend);
-    pend = setTimeout(fn, ms);
+  // one wait for each kind of news: what a job's end sets off in the conversation does not take back the look at the job
+  const pend = {};
+  const later = (fn, ms = 150, what = "page") => {
+    clearTimeout(pend[what]);
+    pend[what] = setTimeout(fn, ms);
   };
   es.onmessage = async (m) => {
     const e = JSON.parse(m.data);
+    if (e.type === "copilot") await refresh();
     if (e.type === "chat-start" && e.conv === S?.conversation?.id) {
       streaming = { text: "", tools: [] };
       S.conversation.busy = true;
@@ -1316,6 +1476,13 @@ function listen() {
       (streaming ||= { text: "", tools: [] }).tools.push(e.tool);
       updateStream();
     }
+    // one agent's work as it now stands, in place of what was told of it before
+    if (e.type === "chat-task" && e.conv === S?.conversation?.id) {
+      const tasks = ((streaming ||= { text: "", tools: [] }).tasks ||= []), i = tasks.findIndex((t) => t.id === e.task.id);
+      if (i < 0) tasks.push(e.task);
+      else tasks[i] = e.task;
+      updateStream();
+    }
     if (e.type === "chat-kuron" && e.conv === S?.conversation?.id) later(refresh);
     if (e.type === "chat-done" && e.conv === S?.conversation?.id) {
       streaming = null;
@@ -1326,10 +1493,14 @@ function listen() {
       later(async () => {
         await refresh();
         if (selectedJob) loadJob(selectedJob);
-      }, 120);
+      }, 120, "job");
       const say = (s) => (window.KuronI18n ? window.KuronI18n.text(s) : s);
       if (e.event.phase === "needs-cloud" && native) ask("notify", { title: "kuron", body: say("実装の単位がクラウドの判断を待っています") });
       if (e.event.phase === "passed" && native) ask("notify", { title: "kuron", body: say("実装の単位が確かめに通りました") });
+    }
+    if (e.type === "playing" && S) {
+      S.playing = e.playing;
+      renderPlaying();
     }
     if (e.type === "vision" && S) {
       S.vision = e.stats;
@@ -1402,7 +1573,8 @@ $("implement-go").onclick = async () => {
   $("ask").value = $("implement-note").value;
   await sendMessage(true);
 };
-$("stop").onclick = () => api("/api/app/stop", {}).catch((e) => toast(e.message));
+$("stop").onclick = () => api("/api/app/stop", { what: "reply" }).catch((e) => toast(e.message));
+$("stop-play").onclick = () => api("/api/app/stop", { what: "play" }).catch((e) => toast(e.message));
 $("ask").addEventListener("keydown", (e) => {
   // Enter sends; Shift+Enter starts a new line; nothing is sent while Japanese input is still being composed.
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
@@ -1413,13 +1585,10 @@ $("ask").addEventListener("keydown", (e) => {
 $("settings-btn").onclick = openSettings;
 $("settings-form").onsubmit = async (e) => {
   e.preventDefault();
-  const f = e.target;
   try {
-    await api("/api/app/settings", { cloudModel: f.cloudModel.value, cloudEffort: f.cloudEffort.value, eventModel: f.eventModel.value, localModel: f.localModel.value, visionModel: f.visionModel.value, autoEscalate: f.autoEscalate.checked, fastMode: f.fastMode.checked, webDesigner: f.webDesigner.checked, webImplementer: f.webImplementer.checked });
-    $("settings").close();
-    await refresh();
+    await saveSettings();
   } catch (err) {
-    toast(err.message);
+    saySettings(err.message);
   }
 };
 $("check-form").onsubmit = async (e) => {
@@ -1438,6 +1607,7 @@ for (const id of ["settings", "diff", "axes"]) $(id).querySelector("[data-close]
 // a press outside a dialog (on the dimmed page around it) closes it, as its close button does (nothing is saved)
 for (const id of ["settings", "diff", "axes", "implement-dlg", "share-dlg", "open-shared-dlg", "adopt-dlg"])
   $(id).addEventListener("click", (e) => {
+    if (e.target !== $(id)) return; // Enter in a field presses the save button at no place on the screen
     const r = $(id).getBoundingClientRect();
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $(id).close();
   });

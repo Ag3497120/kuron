@@ -89,13 +89,22 @@ the same checks as the designer's hands. Kuron decides nothing about what an edi
 conversation and reach the designer only when the person presses to send them (one turn), and the designer brings the
 brief in line or asks the person (`ask_person`).
 
-## The fast mode (kuron for Mac, off by default)
+## Declared moves and fast mode
 
-Once per brief the event model writes a playbook: for each intent, the ways a press can go when the brief fully decides a
-plain change (each with its `apply` changes), or that it needs exactness. On a press the local decision model (Liquid AI
-d1-3B, `tools/d1/server.py`) chooses the way, or none; the chosen way goes through `apply`. Everything else (no playbook,
-an exact intent, low confidence, a change the hand refuses) is played by the event model as before. Every press is still
-judged by a model, and the playbook is the model's own data.
+The designer shows the screens, sets up the data and timers, then calls `write_moves` with their exact intents.
+The Mac host, the try site and replay share `lib/moves.js`. A unique matching condition or a single remaining
+designer way runs without a model. An ambiguous choice or invalid expression leaves the stage untouched. A learned
+way always needs a decision. A press carrying a picture stays with the event model.
+
+Changes are evaluated in sequence on a draft. A change may have its own `if`. An `each` reads one snapshot
+of its collection and applies its matched updates together. A `let` binds values for this press alone.
+Named values and the reply are evaluated last. Only then do listeners and storage receive one update.
+The press time and the stage time zone determine clock expressions. The recorded view also keeps the collection
+names and next id, so later rule-based additions can follow a recorded model response.
+
+With fast mode enabled on Mac, d1 can select from the remaining candidates. For missing declarations the
+event model can prepare a playbook. Unresolved presses go to the event model on Mac and on the try site.
+The [offline preview and worked examples](breadth/2026-12-16/README.md) report such presses and never send them.
 
 ## Sharing stages (kuron 形式)
 
@@ -132,8 +141,8 @@ stage, and which do not and why.
 
 `pages/try/` is kuron for Mac's own page (`app/index.html`, built with `data-site="try"`) with its host played in the
 browser (`pages/try/host.js`): every `/api/app/...` call is answered there, the world is a `WorldCore`
-(`lib/world-core.js`) kept in the browser's storage, and the hands are kuron's own (`lib/hands.js`). The designer and the
-model that plays each press are both Claude Haiku 5.5, through the Worker (`live/server/try.js`): GitHub sign-in, only
+(`lib/world-core.js`) kept in the browser's storage, and the hands are kuron's own (`lib/hands.js`). Declared moves run in the browser. The designer and the
+model for remaining presses both use Claude Haiku 5.5 through the Worker (`live/server/try.js`): GitHub sign-in, only
 kuron's turns (a system prompt, messages and the hands as tools, bounded in size), the model fixed, the visitor's id sent
 only as a hash, and each call reserved against the visitor's daily cap and the site's daily and total caps, then settled
 at what it cost. What needs kuron for Mac (folders, implementing, the recorder, local models, the parts catalog, the web)

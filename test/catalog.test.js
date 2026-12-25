@@ -4,11 +4,11 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, copyFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { resolveFamily, parseRef, choiceFor, variantRef } from "../lib/modules/families.js";
-import { prove } from "../lib/modules/proof.js";
+import { prove, compare } from "../lib/modules/proof.js";
 import { catalog, catalogDir, checkFile, fields, sharedAspects } from "../lib/modules/catalog.js";
 import { library, valueOf, install } from "../lib/modules/library.js";
 import { compileAssembly } from "../lib/modules/assembly.js";
-import { register, submit, callTool } from "../lib/modules/tools.js";
+import { register, submit, callTool, describe } from "../lib/modules/tools.js";
 import { evolveFamily } from "../lib/modules/planner.js";
 import { recordReceipts, packetRules } from "../lib/modules/verify.js";
 
@@ -132,6 +132,28 @@ test("an implementation written elsewhere is compared with the part's own answer
   assert.equal(readFileSync(join(dir, "submissions.jsonl"), "utf8").trim().split("\n").length, 3);
 });
 
+test("JSON conversion cannot turn a bad answer into a match, or hide a change to the input", () => {
+  const F = resolved({
+    id: "probe.empty", version: 1, title: "Empty result", en: "Empty result", summary: "Returns null.",
+    fields: [], params: ["items:list<number>"], returns: "null", axes: [], body: "null",
+    anchors: [1, 2, 3].map((n) => ({ opt: {}, args: [[n]], expected: null })),
+    cases: [[[]], [[1]], [[2]], [[3]]], laws: ["out === null"],
+  });
+  assert.equal(compare(F, [], "null").matched, true);
+  for (const body of ["undefined", "NaN", "Infinity", "({ dropped: undefined })", "[,]", "new Date(0)"]) {
+    const r = compare(F, [], body);
+    assert.equal(r.matched, false);
+    assert.match(r.differences[0].error, /plain JSON/);
+  }
+  const mutation = compare(F, [], "items.push(1); return null");
+  assert.equal(mutation.matched, false);
+  assert.match(mutation.differences[0].error, /changed the input/);
+  const broken = compare({ ...F, source: "undefined" }, [], "null");
+  assert.equal(broken.matched, false);
+  assert.equal(broken.compared, 0);
+  assert.match(broken.differences[0].error, /reference part/);
+});
+
 test("new families enter only when every concrete part runs; an update keeps the old version callable", async (t) => {
   const dir = temp(t);
   const broken = gauge();
@@ -182,6 +204,23 @@ test("the ledger counts a family only while its file is unchanged", (t) => {
   edited.summary += "（変更）";
   writeFileSync(file, JSON.stringify({ schema: 1, families: [edited] }));
   assert.deepEqual([view().proven, view().distinct], [0, 0]);
+});
+
+test("a family description only quotes a verified count for the current contents", (t) => {
+  const dir = temp(t), user = join(dir, "families"), file = join(user, "sample.json");
+  mkdirSync(user);
+  const raw = gauge();
+  const write = () => writeFileSync(file, JSON.stringify({ schema: 1, families: [raw] }));
+  write();
+  recordReceipts(user, checkFile(file).receipts);
+  assert.equal(describe(raw.id, dir).toldApart, 6);
+  raw.summary += " changed";
+  write();
+  const edited = describe(raw.id, dir);
+  assert.equal(edited.summary, raw.summary);
+  assert.equal(edited.toldApart, null);
+  assert.equal(catalog({ user }).verifiedReceipt("probe.gauge@1"), null);
+  assert.equal(catalog({ user }).verifiedReceipt("list.page@1").distinct > 0, true);
 });
 
 test("a packet's limits are enforced by the checker, not by trust", (t) => {

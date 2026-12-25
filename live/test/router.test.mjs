@@ -14,7 +14,7 @@ const DESIGN = {
   tickets: [{ name: "splitBill", params: ["bill", "people"], spec: "Returns bill / people.", checks: ["eq(splitBill(10, 4), 2.5)"] }], start: "splitBill",
 };
 const OK_MESSAGE = { stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(DESIGN) }], usage: { input_tokens: 1000, output_tokens: 5000 } };
-const baseEnv = () => ({ SESSION_SECRET: SECRET, LIVE_ORIGIN: ORIGIN, LIVE_START: "2026-12-05T00:00:00Z", LIVE_END: "2026-12-19T00:00:00Z", DB: makeD1(SCHEMA) });
+const baseEnv = () => ({ SESSION_SECRET: SECRET, LIVE_ORIGIN: ORIGIN, LIVE_START: "2026-12-05T00:00:00Z", LIVE_END: "2026-12-19T00:00:00Z", LIVE_DESIGN: "on", DB: makeD1(SCHEMA) });
 function setup() {
   const calls = [];
   const pending = [];
@@ -88,6 +88,21 @@ test("the page on its own site may read me and design (CORS), and only that page
   const loginPre = await route(new Request(API + "/api/live/login", { method: "OPTIONS" }), env, s.deps);
   assert.equal(loginPre.status, 405);
   assert.equal(loginPre.headers.get("access-control-allow-origin"), null);
+});
+
+test("the retired live trial's design answers closed unless LIVE_DESIGN is on, and calls no model", async () => {
+  for (const flag of [undefined, "off", "yes"]) {
+    const env = { ...baseEnv(), LIVE_DESIGN: flag };
+    const s = setup();
+    const r = await route(await post({ idea: "late" }), env, s.deps);
+    assert.equal(r.status, 403, String(flag));
+    assert.deepEqual(await r.json(), { error: "closed" });
+    assert.equal(r.headers.get("access-control-allow-origin"), ORIGIN);
+    await s.settle();
+    assert.equal(s.calls.length, 0);
+    const me = await route(new Request(API + "/api/live/me"), env, s.deps);
+    assert.equal(me.status, 200, "sign-in and me stay: the try site signs in here");
+  }
 });
 
 test("without a page origin configured, nothing is shared with other sites", async () => {

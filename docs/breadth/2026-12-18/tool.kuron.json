@@ -1,0 +1,96 @@
+{
+  "kuron": "kuron-stage",
+  "version": 1,
+  "made": "2026-12-18",
+  "name": "Temperature converter",
+  "lang": "en",
+  "tz": "Asia/Tokyo",
+  "brief": "A one-screen temperature converter. Enter a numeric temperature and choose Convert °C to °F or Convert °F to °C. Show the converted value with its destination unit, rounded to two decimal places.",
+  "values": {"result": "—", "unit": ""},
+  "collections": {},
+  "screens": [
+    {
+      "name": "Temperature converter",
+      "device": "A desktop web page",
+      "frame": "website",
+      "parts": [
+        {
+          "kind": "heading",
+          "text": "Celsius ↔ Fahrenheit",
+          "from": "said: \"Create a working temperature converter between Celsius and Fahrenheit. Type a number and press a button to see the result.\""
+        },
+        {
+          "kind": "input",
+          "name": "temperature",
+          "inputType": "number",
+          "label": "Temperature",
+          "from": "said: \"Type a number and press a button to see the result.\""
+        },
+        {
+          "kind": "button",
+          "label": "Convert °C to °F",
+          "text": "Convert °C to °F",
+          "intent": "Convert Celsius to Fahrenheit",
+          "from": "said: \"Create a working temperature converter between Celsius and Fahrenheit. Type a number and press a button to see the result.\""
+        },
+        {
+          "kind": "button",
+          "label": "Convert °F to °C",
+          "text": "Convert °F to °C",
+          "intent": "Convert Fahrenheit to Celsius",
+          "from": "said: \"Create a working temperature converter between Celsius and Fahrenheit. Type a number and press a button to see the result.\""
+        },
+        {
+          "kind": "metric",
+          "label": "Result",
+          "text": "{result} {unit}",
+          "from": "said: \"Type a number and press a button to see the result.\""
+        }
+      ]
+    }
+  ],
+  "timers": [],
+  "checks": [],
+  "reality": null,
+  "output": {
+    "sounds": [],
+    "bands": []
+  },
+  "moves": {
+    "Convert Celsius to Fahrenheit": {
+      "rule": "Convert the entered Celsius temperature and label it in Fahrenheit.",
+      "ways": [
+        {
+          "name": "CelsiustoFahrenheit",
+          "when": "The person presses Convert °C to °F",
+          "changes": [],
+          "values": {
+            "result": "=round((num(inputs.temperature) * 9 / 5 + 32) * 100) / 100",
+            "unit": "°F"
+          },
+          "reply": "Converted to Fahrenheit.",
+          "source": "designer"
+        }
+      ]
+    },
+    "Convert Fahrenheit to Celsius": {
+      "rule": "Convert the entered Fahrenheit temperature and label it in Celsius.",
+      "ways": [
+        {
+          "name": "FahrenheittoCelsius",
+          "when": "The person presses Convert °F to °C",
+          "changes": [],
+          "values": {
+            "result": "=round((num(inputs.temperature) - 32) * 5 / 9 * 100) / 100",
+            "unit": "°C"
+          },
+          "reply": "Converted to Celsius.",
+          "source": "designer"
+        }
+      ]
+    }
+  },
+  "nextId": 1,
+  "by": "kuron / GitHub Copilot",
+  "note": "温度を入力し、変換方向を選びます。"
+}

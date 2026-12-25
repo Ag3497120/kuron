@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ja" data-theme="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HASH'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>kuron ｜ 手元で試す</title>
+<style>
+/* face */
+body{margin:0;background:#f1f4f6;color:#17232c;font:14px/1.6 system-ui,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 4vw;border-bottom:1px solid #d7dee4;background:white}
+header strong{font:750 23px/1.2 system-ui;letter-spacing:-.05em}header small{font-size:12px;color:#246457;display:flex;gap:8px;align-items:center}
+header small:before{content:"";background:#259070;border-radius:50%;width:8px;height:8px}
+main{max-width:1240px;margin:16px auto 30px;padding:0 3vw}
+#bar,#tabs,#timers{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#bar{justify-content:space-between}
+#bar button,#timers button{border:1px solid #c4cfd6;background:white;border-radius:7px;padding:8px 13px;color:#22313b;font:inherit;font-weight:600;cursor:pointer}
+#bar button:hover,#timers button:hover{border-color:#175e56}
+#bar button[aria-pressed="true"],#timers button[aria-pressed="true"]{background:#124f49;color:white;border-color:#124f49}
+#note{min-height:1.6em;color:#48616a;font-size:13px;margin:10px 0}
+#info{position:sticky;top:0;z-index:5;display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;border-left:3px solid #1d7768;padding:8px 12px;background:white;margin-bottom:14px}
+#info[data-unavailable]{border-color:#a45e16;color:#814409}
+#timers button{font-size:12px;padding:4px 9px}
+#status{flex:1;min-width:200px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;font-size:13px}
+#face .w-desktop:only-child,#face .w-web:only-child{width:100%}
+#face .w-desktop:only-child .sc,#face .w-web:only-child .sc{max-width:none;padding:0}
+#face .w-desktop:only-child .scr,#face .w-web:only-child .scr{height:auto;min-height:320px}
+#face .w-desktop:only-child .pg{min-width:780px}
+#face .devfit{width:100%;min-width:0}
+#face .wbar{background:#e7ecef}
+#face .addr{background:#fff}
+#face figcaption{color:#54646f}
+@media(max-width:720px){header{padding:10px 3vw}main{margin-top:12px}#bar button{font-size:12px;padding:6px 8px}#note{font-size:12px}}
+</style>
+<body>
+<header><strong>kuron</strong><small>オフライン再生</small></header>
+<main>
+  <div id="bar"><nav id="tabs" aria-label="試作を選ぶ"></nav><button id="reset" type="button">初期状態に戻す</button></div>
+  <p id="note"></p>
+  <div id="info"><output id="status" aria-live="polite"></output><div id="timers"></div></div>
+  <section id="face" class="kface" aria-label="操作画面"></section>
+</main>
+<!-- runtime -->
+const byId = (id) => document.getElementById(id);
+const root = byId("face"), tabs = byId("tabs"), timers = byId("timers");
+const btn = (to, label, press) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = label;
+  b.onclick = press;
+  to.append(b);
+  return b;
+};
+let selected, world;
+const worlds = new Map(), running = new Map();
+const status = (text, unavailable = false) => {
+  byId("status").textContent = text;
+  byId("info").toggleAttribute("data-unavailable", unavailable);
+};
+function press(ev) {
+  const start = performance.now();
+  const r = playDeclared(world, ev, Date.now());
+  const ms = (performance.now() - start).toFixed(1);
+  if (r.reply === undefined) {
+    const reason = r.problem ? "決まりを確認してください。 " + r.problem : "この操作はモデルの判断が必要です。外部への送信は行いません。";
+    status(ev.intent + "　" + reason, true);
+    return { notice: reason, keepInputs: true };
+  }
+  status(ev.intent + "　·　" + r.way + "　·　" + ms + " ms　" + r.reply);
+  face.set({ state: world.view() });
+  return { text: r.reply };
+}
+const labels = { thinking: "処理中", error: "エラー", lvFrom: "出典" };
+const face = window.KuronFace.createFace({ root, T: k => labels[k] || k, onPress: press, onLive: press });
+function open(i) {
+  for (const id of running.values()) clearInterval(id);
+  running.clear();
+  timers.replaceChildren();
+  selected = i;
+  const { stage, meta } = examples[i];
+  [...tabs.children].forEach((button, j) => button.setAttribute("aria-pressed", String(j === i)));
+  byId("note").textContent = [meta.by, meta.note].filter(Boolean).join("　·　");
+  status("画面のボタンを押すと、ここに使った決まりと処理時間が表示されます。");
+  face.reset();
+  if (!worlds.has(i)) worlds.set(i, new WorldCore(stage));
+  world = worlds.get(i);
+  face.set({ ir: window.KuronFace.faceIR(stage), state: world.view() });
+  for (const timer of stage.timers) {
+    const step = () => press({ intent: timer.intent, source: timer.name });
+    const label = stage.timers.length === 1 ? "" : timer.name + " ";
+    const every = Math.max(1, Number(timer.every) || 1);
+    btn(timers, label + "1ステップ進める", step);
+    const auto = btn(timers, every + "秒ごとに進める", () => {
+      if (running.has(timer)) {
+        clearInterval(running.get(timer));
+        running.delete(timer);
+      } else running.set(timer, setInterval(() => { if (!document.hidden) step() }, every * 1000));
+      auto.setAttribute("aria-pressed", String(running.has(timer)));
+      auto.textContent = running.has(timer) ? "自動再生を止める" : every + "秒ごとに進める";
+    });
+    auto.setAttribute("aria-pressed", "false");
+  }
+}
+examples.forEach(({ stage }, i) => btn(tabs, stage.name, () => open(i)));
+byId("reset").onclick = () => { worlds.delete(selected); open(selected) };
+open(0);

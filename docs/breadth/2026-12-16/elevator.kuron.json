@@ -1,0 +1,554 @@
+{
+  "kuron": "kuron-stage",
+  "version": 1,
+  "made": "2026-12-16",
+  "name": "エレベーター群管理（10階・3台）",
+  "lang": "ja",
+  "tz": "Asia/Tokyo",
+  "brief": "10階建てビルのエレベーター3台（A・B・C）の制御盤。管理室のモニターでビルの断面を見ながら、各階の乗り場ボタン（上・下）と各かごの行き先ボタンを押して動きを試す。\n\n世界の持ち方\n- 値: a_floor/b_floor/c_floor（1〜10）, a_dir/b_dir/c_dir（\"上\"/\"下\"/\"待機\"）, a_door/b_door/c_door（\"開\"/\"閉\"）, running（true=運転中）。\n- floors コレクション（f1〜f10）: floor, rank（11-floor、上の階から並べる用）, up/down（乗り場呼び。\"\" = なし、\"A\"/\"B\"/\"C\" = 割り当てたかご）, a/b/c（そのかごの行き先ボタンが点灯しているか）。\n\nintent\n- 乗り場の上ボタンを押す / 乗り場の下ボタンを押す（item = 階）: すでに点灯していれば何もしない。そうでなければ一番早く着くかごに割り当てる。到着見込み（階数）: 待機中なら距離。同じ向きに進んでいてその階がまだ前方なら距離。そうでなければ端まで行って折り返す道のり（上向きのかごへの下呼び = 20-かご階-呼び階、上向きのかごの後方の上呼び = 18-かご階+呼び階、下向きのかごへの上呼び = かご階+呼び階-2、下向きのかごの後方の下呼び = かご階+18-呼び階）。扉が開いていれば +1。同点なら A、B、C の順。\n- 行き先ボタンを押す（item = 階, inputs.car = A/B/C）: そのかごの行き先を点灯する。\n- 扉を開ける / 扉を閉める（inputs.car）: そのかごの扉を開ける・閉める。\n- 運転を一時停止・再開: running を切り替える。\n- 時間が進む（タイマー、5秒ごと）: running が false なら何もしない。呼びも行き先もなければ全かごの扉を閉め、待機にする。それ以外は各かごを独立に1ステップ動かす:\n  1. 扉が開いていれば閉める（この回は動かない）。\n  2. 扉が閉まっていて、今の階に止まる理由があれば扉を開け、その呼びを消す。止まる理由: そのかごの行き先ボタン／進行方向と同じ向きの乗り場呼び（他のかごに割り当て済みでも、途中で拾ってこのかごが応える）／待機中ならどちら向きの呼びでも／このかごに割り当てられた逆向きの呼びで、進行方向の先にこのかごの用事がもう無いとき。乗り場呼びに応えたら向きをその呼びの向きにする。\n  3. 止まらないなら: 進行方向の先にこのかごの用事（行き先、割り当てられた乗り場呼び）があれば1階進む。なければ逆側にあれば向きを変えて1階進む。どこにも無ければ待機。\n  階は 1〜10 を出ない。扉が開いているかごは動かない。\n動作確認用の補足：同一時刻の判定はA、B、Cの順。同時に上下とも選べる待機中のかごは上を優先。",
+  "values": {
+    "a_floor": 2,
+    "a_dir": "上",
+    "a_door": "閉",
+    "b_floor": 7,
+    "b_dir": "上",
+    "b_door": "閉",
+    "c_floor": 9,
+    "c_dir": "下",
+    "c_door": "閉",
+    "running": true,
+    "building": "<style>\n.el{justify-content:center;background:#14171c;color:#e8eaed;font-family:system-ui,sans-serif;padding:16px;display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start;min-height:100%;box-sizing:border-box}\n.el h2{font-size:15px;margin:0 0 10px;color:#cfd6de}\n.top{display:flex;gap:10px;align-items:center;margin-bottom:10px}\n.run{border:1px solid #444b55;background:#22272e;color:#e8eaed;border-radius:6px;padding:5px 12px;cursor:pointer;font-size:12px}\n.run[data-on=\"true\"]::before{content:\"● 運転中 — 押して一時停止\";color:#7bd88f}\n.run[data-on=\"false\"]::before{content:\"■ 停止中 — 押して再開\";color:#f28b82}\n.ind{display:grid;grid-template-columns:136px 84px 84px 84px;font-size:12px;margin-bottom:4px}\n.ind div{text-align:center}\n.ind b{font-size:16px}\n.dir[data-dir=\"上\"]::after{content:\" ▲\";color:#7bd88f}\n.dir[data-dir=\"下\"]::after{content:\" ▼\";color:#4fc3f7}\n.dir[data-dir=\"待機\"]::after{content:\" ・\";color:#777}\n.door[data-door=\"開\"]{color:#f5a623}\n.door[data-door=\"閉\"]{color:#9aa3ad}\n.shaft{position:relative;width:388px}\n.row{display:grid;grid-template-columns:44px 92px 84px 84px 84px;height:44px;box-sizing:border-box;border-bottom:1px solid #2a2f37;align-items:center}\n.fl{font-weight:700;color:#9aa3ad;text-align:center}\n.hall{display:flex;gap:6px}\n.hb{width:36px;height:32px;border-radius:16px;border:1px solid #444b55;background:#22272e;color:#9aa3ad;cursor:pointer;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;padding:0}\n.hb[data-call=\"A\"],.hb[data-call=\"B\"],.hb[data-call=\"C\"]{background:#f5a623;color:#111;border-color:#f5a623}\n.hb small{font-size:9px}\n.row[data-floor=\"10\"] .up{visibility:hidden}\n.row[data-floor=\"1\"] .dn{visibility:hidden}\n.cell{height:43px;border-left:1px solid #2a2f37;background:#181c22;position:relative}\n.cell[data-on=\"true\"]::after{content:\"\";position:absolute;right:4px;top:17px;width:8px;height:8px;border-radius:4px;background:#4fc3f7}\n.car{position:absolute;width:66px;height:38px;border:2px solid #cfd6de;border-radius:3px;background:#fff3c4;color:#333;overflow:hidden;transition:bottom 1.4s ease-in-out;box-sizing:border-box}\n.car .lb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px}\n.car .d{position:absolute;top:0;bottom:0;width:50%;background:#8796a6;transition:transform .8s}\n.car .l{left:0;transform-origin:left;border-right:1px solid #5d6a78}\n.car .r{right:0;transform-origin:right}\n.car[data-door=\"開\"] .d{transform:scaleX(.08)}\n.panels{display:flex;flex-direction:column;gap:14px}\n.pn{background:#1d2229;border:1px solid #2f353e;border-radius:10px;padding:10px 12px;width:250px}\n.pn h3{margin:0 0 6px;font-size:14px}\n.st{font-size:12px;color:#cfd6de;margin-bottom:8px}\n.keys{display:grid;grid-template-columns:repeat(5,40px);gap:6px}\n.k{height:34px;border-radius:17px;border:1px solid #444b55;background:#22272e;color:#cfd6de;cursor:pointer;font-weight:700}\n.k[data-on=\"true\"]{background:#4fc3f7;color:#111;border-color:#4fc3f7}\n.dr{display:flex;gap:6px;margin-top:8px}\n.dr button{flex:1;height:28px;border-radius:6px;border:1px solid #444b55;background:#22272e;color:#e8eaed;cursor:pointer;font-size:12px}\n</style>\n<div class=\"el\">\n<div>\n<h2 data-from=\"said: 10 階建てのビルのエレベーター 3 台の制御\">ビル断面（10階・3台）</h2>\n<div class=\"top\"><button class=\"run\" data-on=\"{running}\" data-intent=\"運転を一時停止・再開\" data-from=\"added: 5秒ごとに動く時間を止めて様子を確かめるため\"></button></div>\n<div class=\"ind\" data-from=\"said: 今どの階にいてどちらへ向かっているかが見える\">\n<div></div>\n<div>A <b>{a_floor}F</b><span class=\"dir\" data-dir=\"{a_dir}\"></span><br><span class=\"door\" data-door=\"{a_door}\">扉{a_door}</span></div>\n<div>B <b>{b_floor}F</b><span class=\"dir\" data-dir=\"{b_dir}\"></span><br><span class=\"door\" data-door=\"{b_door}\">扉{b_door}</span></div>\n<div>C <b>{c_floor}F</b><span class=\"dir\" data-dir=\"{c_dir}\"></span><br><span class=\"door\" data-door=\"{c_door}\">扉{c_door}</span></div>\n</div>\n<div class=\"shaft\">\n<template data-each=\"floors\" data-sort=\"rank\">\n<div class=\"row\" data-floor=\"{floor}\">\n<div class=\"fl\">{floor}F</div>\n<div class=\"hall\">\n<button class=\"hb up\" data-call=\"{up}\" data-intent=\"乗り場の上ボタンを押す\" data-from=\"said: 各階の上下ボタン\">▲<small>{up}</small></button>\n<button class=\"hb dn\" data-call=\"{down}\" data-intent=\"乗り場の下ボタンを押す\" data-from=\"said: 各階の上下ボタン\">▼<small>{down}</small></button>\n</div>\n<div class=\"cell\" data-on=\"{a}\"></div><div class=\"cell\" data-on=\"{b}\"></div><div class=\"cell\" data-on=\"{c}\"></div>\n</div>\n</template>\n<div class=\"car\" data-door=\"{a_door}\" style=\"left:145px;bottom:calc(({a_floor} - 1) * 44px + 3px)\"><div class=\"lb\">A</div><div class=\"d l\"></div><div class=\"d r\"></div></div>\n<div class=\"car\" data-door=\"{b_door}\" style=\"left:229px;bottom:calc(({b_floor} - 1) * 44px + 3px)\"><div class=\"lb\">B</div><div class=\"d l\"></div><div class=\"d r\"></div></div>\n<div class=\"car\" data-door=\"{c_door}\" style=\"left:313px;bottom:calc(({c_floor} - 1) * 44px + 3px)\"><div class=\"lb\">C</div><div class=\"d l\"></div><div class=\"d r\"></div></div>\n</div>\n<div style=\"font-size:11px;color:#8a939d;margin-top:8px\">橙＝乗り場呼び（文字は向かうかご）／青い点＝かごの行き先</div>\n</div>\n<div class=\"panels\">\n<h2 data-from=\"said: かご内の行き先ボタン\">かご内の操作盤</h2>\n<div class=\"pn\"><h3 data-from=\"said: エレベーター 3 台\">かご A</h3><div class=\"st\">{a_floor}階<span class=\"dir\" data-dir=\"{a_dir}\"></span>　<span class=\"door\" data-door=\"{a_door}\">扉{a_door}</span></div>\n<div class=\"keys\"><template data-each=\"floors\" data-sort=\"rank\"><button class=\"k\" data-on=\"{a}\" data-car=\"A\" data-intent=\"行き先ボタンを押す\" data-from=\"said: かご内の行き先ボタン\">{floor}</button></template></div>\n<div class=\"dr\"><button data-car=\"A\" data-intent=\"扉を開ける\" data-from=\"added: 扉の開閉を手で試すため\">◀▶ 開</button><button data-car=\"A\" data-intent=\"扉を閉める\" data-from=\"added: 扉の開閉を手で試すため\">▶◀ 閉</button></div></div>\n<div class=\"pn\"><h3 data-from=\"said: エレベーター 3 台\">かご B</h3><div class=\"st\">{b_floor}階<span class=\"dir\" data-dir=\"{b_dir}\"></span>　<span class=\"door\" data-door=\"{b_door}\">扉{b_door}</span></div>\n<div class=\"keys\"><template data-each=\"floors\" data-sort=\"rank\"><button class=\"k\" data-on=\"{b}\" data-car=\"B\" data-intent=\"行き先ボタンを押す\" data-from=\"said: かご内の行き先ボタン\">{floor}</button></template></div>\n<div class=\"dr\"><button data-car=\"B\" data-intent=\"扉を開ける\" data-from=\"added: 扉の開閉を手で試すため\">◀▶ 開</button><button data-car=\"B\" data-intent=\"扉を閉める\" data-from=\"added: 扉の開閉を手で試すため\">▶◀ 閉</button></div></div>\n<div class=\"pn\"><h3 data-from=\"said: エレベーター 3 台\">かご C</h3><div class=\"st\">{c_floor}階<span class=\"dir\" data-dir=\"{c_dir}\"></span>　<span class=\"door\" data-door=\"{c_door}\">扉{c_door}</span></div>\n<div class=\"keys\"><template data-each=\"floors\" data-sort=\"rank\"><button class=\"k\" data-on=\"{c}\" data-car=\"C\" data-intent=\"行き先ボタンを押す\" data-from=\"said: かご内の行き先ボタン\">{floor}</button></template></div>\n<div class=\"dr\"><button data-car=\"C\" data-intent=\"扉を開ける\" data-from=\"added: 扉の開閉を手で試すため\">◀▶ 開</button><button data-car=\"C\" data-intent=\"扉を閉める\" data-from=\"added: 扉の開閉を手で試すため\">▶◀ 閉</button></div></div>\n</div>\n</div>"
+  },
+  "collections": {
+    "floors": [
+      {
+        "id": "f1",
+        "floor": 1,
+        "rank": 10,
+        "up": "",
+        "down": "",
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      {
+        "id": "f2",
+        "floor": 2,
+        "rank": 9,
+        "up": "",
+        "down": "",
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      {
+        "id": "f3",
+        "floor": 3,
+        "rank": 8,
+        "up": "A",
+        "down": "",
+        "a": false,
+        "b": false,
+        "c": true
+      },
+      {
+        "id": "f4",
+        "floor": 4,
+        "rank": 7,
+        "up": "",
+        "down": "",
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      {
+        "id": "f5",
+        "floor": 5,
+        "rank": 6,
+        "up": "",
+        "down": "",
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      {
+        "id": "f6",
+        "floor": 6,
+        "rank": 5,
+        "up": "",
+        "down": "",
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      {
+        "id": "f7",
+        "floor": 7,
+        "rank": 4,
+        "up": "",
+        "down": "C",
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      {
+        "id": "f8",
+        "floor": 8,
+        "rank": 3,
+        "up": "",
+        "down": "",
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      {
+        "id": "f9",
+        "floor": 9,
+        "rank": 2,
+        "up": "",
+        "down": "",
+        "a": false,
+        "b": true,
+        "c": false
+      },
+      {
+        "id": "f10",
+        "floor": 10,
+        "rank": 1,
+        "up": "",
+        "down": "",
+        "a": false,
+        "b": false,
+        "c": false
+      }
+    ]
+  },
+  "screens": [
+    {
+      "name": "監視盤",
+      "device": "管理室のモニター",
+      "frame": "desktop",
+      "parts": [
+        {
+          "kind": "page",
+          "value": "building",
+          "from": "said: 扉の開閉と、今どの階にいてどちらへ向かっているかが見える"
+        }
+      ]
+    }
+  ],
+  "timers": [
+    {
+      "name": "step",
+      "every": 5,
+      "intent": "時間が進む（エレベーターが1ステップ動く）"
+    }
+  ],
+  "checks": [],
+  "reality": null,
+  "output": {
+    "sounds": [],
+    "bands": []
+  },
+  "moves": {
+    "乗り場の上ボタンを押す": {
+      "rule": "点灯済みなら何もしない。そうでなければ到着見込みが最小のかご（同点は A,B,C 順）を up に入れる。",
+      "ways": [
+        {
+          "name": "lit",
+          "when": "その階の上呼びがすでに点灯している",
+          "if": "=item.up != \"\"",
+          "changes": [],
+          "values": {},
+          "reply": "",
+          "source": "designer"
+        },
+        {
+          "name": "assign",
+          "when": "上呼びが消えている",
+          "if": "=item.up == \"\"",
+          "changes": [
+            {
+              "op": "update",
+              "collection": "floors",
+              "id": "{item.id}",
+              "set": {
+                "up": "=((values.a_dir==\"待機\" ? abs(values.a_floor-item.floor) : (values.a_dir==\"上\" ? (item.floor>=values.a_floor ? item.floor-values.a_floor : 18-values.a_floor+item.floor) : values.a_floor+item.floor-2)) + (values.a_door==\"開\" ? 1 : 0)) <= ((values.b_dir==\"待機\" ? abs(values.b_floor-item.floor) : (values.b_dir==\"上\" ? (item.floor>=values.b_floor ? item.floor-values.b_floor : 18-values.b_floor+item.floor) : values.b_floor+item.floor-2)) + (values.b_door==\"開\" ? 1 : 0)) && ((values.a_dir==\"待機\" ? abs(values.a_floor-item.floor) : (values.a_dir==\"上\" ? (item.floor>=values.a_floor ? item.floor-values.a_floor : 18-values.a_floor+item.floor) : values.a_floor+item.floor-2)) + (values.a_door==\"開\" ? 1 : 0)) <= ((values.c_dir==\"待機\" ? abs(values.c_floor-item.floor) : (values.c_dir==\"上\" ? (item.floor>=values.c_floor ? item.floor-values.c_floor : 18-values.c_floor+item.floor) : values.c_floor+item.floor-2)) + (values.c_door==\"開\" ? 1 : 0)) ? \"A\" : (((values.b_dir==\"待機\" ? abs(values.b_floor-item.floor) : (values.b_dir==\"上\" ? (item.floor>=values.b_floor ? item.floor-values.b_floor : 18-values.b_floor+item.floor) : values.b_floor+item.floor-2)) + (values.b_door==\"開\" ? 1 : 0)) <= ((values.c_dir==\"待機\" ? abs(values.c_floor-item.floor) : (values.c_dir==\"上\" ? (item.floor>=values.c_floor ? item.floor-values.c_floor : 18-values.c_floor+item.floor) : values.c_floor+item.floor-2)) + (values.c_door==\"開\" ? 1 : 0)) ? \"B\" : \"C\")"
+              }
+            }
+          ],
+          "values": {},
+          "reply": "",
+          "source": "designer"
+        }
+      ]
+    },
+    "乗り場の下ボタンを押す": {
+      "rule": "点灯済みなら何もしない。そうでなければ到着見込みが最小のかご（同点は A,B,C 順）を down に入れる。",
+      "ways": [
+        {
+          "name": "lit",
+          "when": "その階の下呼びがすでに点灯している",
+          "if": "=item.down != \"\"",
+          "changes": [],
+          "values": {},
+          "reply": "",
+          "source": "designer"
+        },
+        {
+          "name": "assign",
+          "when": "下呼びが消えている",
+          "if": "=item.down == \"\"",
+          "changes": [
+            {
+              "op": "update",
+              "collection": "floors",
+              "id": "{item.id}",
+              "set": {
+                "down": "=((values.a_dir==\"待機\" ? abs(values.a_floor-item.floor) : (values.a_dir==\"下\" ? (item.floor<=values.a_floor ? values.a_floor-item.floor : values.a_floor+18-item.floor) : 20-values.a_floor-item.floor)) + (values.a_door==\"開\" ? 1 : 0)) <= ((values.b_dir==\"待機\" ? abs(values.b_floor-item.floor) : (values.b_dir==\"下\" ? (item.floor<=values.b_floor ? values.b_floor-item.floor : values.b_floor+18-item.floor) : 20-values.b_floor-item.floor)) + (values.b_door==\"開\" ? 1 : 0)) && ((values.a_dir==\"待機\" ? abs(values.a_floor-item.floor) : (values.a_dir==\"下\" ? (item.floor<=values.a_floor ? values.a_floor-item.floor : values.a_floor+18-item.floor) : 20-values.a_floor-item.floor)) + (values.a_door==\"開\" ? 1 : 0)) <= ((values.c_dir==\"待機\" ? abs(values.c_floor-item.floor) : (values.c_dir==\"下\" ? (item.floor<=values.c_floor ? values.c_floor-item.floor : values.c_floor+18-item.floor) : 20-values.c_floor-item.floor)) + (values.c_door==\"開\" ? 1 : 0)) ? \"A\" : (((values.b_dir==\"待機\" ? abs(values.b_floor-item.floor) : (values.b_dir==\"下\" ? (item.floor<=values.b_floor ? values.b_floor-item.floor : values.b_floor+18-item.floor) : 20-values.b_floor-item.floor)) + (values.b_door==\"開\" ? 1 : 0)) <= ((values.c_dir==\"待機\" ? abs(values.c_floor-item.floor) : (values.c_dir==\"下\" ? (item.floor<=values.c_floor ? values.c_floor-item.floor : values.c_floor+18-item.floor) : 20-values.c_floor-item.floor)) + (values.c_door==\"開\" ? 1 : 0)) ? \"B\" : \"C\")"
+              }
+            }
+          ],
+          "values": {},
+          "reply": "",
+          "source": "designer"
+        }
+      ]
+    },
+    "行き先ボタンを押す": {
+      "rule": "inputs.car のかごの行き先（a/b/c）をその階で点灯する。",
+      "ways": [
+        {
+          "name": "carA",
+          "when": "かごAの行き先",
+          "if": "=inputs.car == \"A\"",
+          "changes": [
+            {
+              "op": "update",
+              "collection": "floors",
+              "id": "{item.id}",
+              "set": {
+                "a": true
+              }
+            }
+          ],
+          "values": {},
+          "reply": "",
+          "source": "designer"
+        },
+        {
+          "name": "carB",
+          "when": "かごBの行き先",
+          "if": "=inputs.car == \"B\"",
+          "changes": [
+            {
+              "op": "update",
+              "collection": "floors",
+              "id": "{item.id}",
+              "set": {
+                "b": true
+              }
+            }
+          ],
+          "values": {},
+          "reply": "",
+          "source": "designer"
+        },
+        {
+          "name": "carC",
+          "when": "かごCの行き先",
+          "if": "=inputs.car == \"C\"",
+          "changes": [
+            {
+              "op": "update",
+              "collection": "floors",
+              "id": "{item.id}",
+              "set": {
+                "c": true
+              }
+            }
+          ],
+          "values": {},
+          "reply": "",
+          "source": "designer"
+        }
+      ]
+    },
+    "扉を開ける": {
+      "rule": "inputs.car のかごの扉を開ける。",
+      "ways": [
+        {
+          "name": "A",
+          "when": "かごA",
+          "if": "=inputs.car == \"A\"",
+          "changes": [],
+          "values": {
+            "a_door": "開"
+          },
+          "reply": "",
+          "source": "designer"
+        },
+        {
+          "name": "B",
+          "when": "かごB",
+          "if": "=inputs.car == \"B\"",
+          "changes": [],
+          "values": {
+            "b_door": "開"
+          },
+          "reply": "",
+          "source": "designer"
+        },
+        {
+          "name": "C",
+          "when": "かごC",
+          "if": "=inputs.car == \"C\"",
+          "changes": [],
+          "values": {
+            "c_door": "開"
+          },
+          "reply": "",
+          "source": "designer"
+        }
+      ]
+    },
+    "扉を閉める": {
+      "rule": "inputs.car のかごの扉を閉める。",
+      "ways": [
+        {
+          "name": "A",
+          "when": "かごA",
+          "if": "=inputs.car == \"A\"",
+          "changes": [],
+          "values": {
+            "a_door": "閉"
+          },
+          "reply": "",
+          "source": "designer"
+        },
+        {
+          "name": "B",
+          "when": "かごB",
+          "if": "=inputs.car == \"B\"",
+          "changes": [],
+          "values": {
+            "b_door": "閉"
+          },
+          "reply": "",
+          "source": "designer"
+        },
+        {
+          "name": "C",
+          "when": "かごC",
+          "if": "=inputs.car == \"C\"",
+          "changes": [],
+          "values": {
+            "c_door": "閉"
+          },
+          "reply": "",
+          "source": "designer"
+        }
+      ]
+    },
+    "運転を一時停止・再開": {
+      "rule": "running を切り替える。",
+      "ways": [
+        {
+          "name": "toggle",
+          "when": "いつでも",
+          "changes": [],
+          "values": {
+            "running": "=!values.running"
+          },
+          "reply": "",
+          "source": "designer"
+        }
+      ]
+    },
+    "時間が進む（エレベーターが1ステップ動く）": {
+      "rule": "停止中は何もしない。呼びも行き先も無ければ全扉を閉めて待機。それ以外は各かごを1ステップ。 試作上の同時処理はA、B、C順。待機中で上下同時なら上を先に扱う。",
+      "ways": [
+        {
+          "name": "paused",
+          "when": "一時停止中",
+          "if": "=!values.running",
+          "changes": [],
+          "values": {},
+          "reply": "",
+          "source": "designer"
+        },
+        {
+          "name": "idle",
+          "when": "運転中で、乗り場呼びも行き先も一つも無い",
+          "if": "=values.running && count(collections.floors, \"up\", \"\") == 10 && count(collections.floors, \"down\", \"\") == 10 && count(collections.floors, \"a\", false) == 10 && count(collections.floors, \"b\", false) == 10 && count(collections.floors, \"c\", false) == 10",
+          "changes": [],
+          "values": {
+            "a_door": "閉",
+            "b_door": "閉",
+            "c_door": "閉",
+            "a_dir": "待機",
+            "b_dir": "待機",
+            "c_dir": "待機"
+          },
+          "reply": "",
+          "source": "designer"
+        },
+        {
+          "name": "run",
+          "when": "運転中で呼びまたは行き先がある",
+          "if": "=values.running && !(values.running && count(collections.floors, \"up\", \"\") == 10 && count(collections.floors, \"down\", \"\") == 10 && count(collections.floors, \"a\", false) == 10 && count(collections.floors, \"b\", false) == 10 && count(collections.floors, \"c\", false) == 10)",
+          "changes": [
+            {
+              "op": "let",
+              "set": {
+                "here": "=find(collections.floors,\"floor\",values.a_floor)",
+                "above": "=len(where(collections.floors, row.floor > values.a_floor && (row.a || row.up == \"A\" || row.down == \"A\"))) > 0",
+                "below": "=len(where(collections.floors, row.floor < values.a_floor && (row.a || row.up == \"A\" || row.down == \"A\"))) > 0",
+                "closed": "=values.a_door == \"閉\"",
+                "dir": "=values.a_dir"
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "up": "=local.here.up != \"\" && (local.dir != \"下\" || (local.here.up == \"A\" && !local.below))",
+                "down": "=local.here.down != \"\" && (local.dir != \"上\" || (local.here.down == \"A\" && !local.above))",
+                "next": "=local.dir == \"下\" && local.below ? \"下\" : local.above ? \"上\" : local.below ? \"下\" : \"待機\""
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "stop": "=local.closed && (local.here.a || local.up || local.down)",
+                "pickUp": "=local.up && (!local.down || local.dir != \"下\")"
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "a_door": "=local.stop ? \"開\" : \"閉\"",
+                "a_dir": "=!local.closed ? local.dir : local.stop ? (local.pickUp ? \"上\" : local.down ? \"下\" : local.dir) : local.next",
+                "a_floor": "=values.a_floor + (!local.closed || local.stop ? 0 : local.next == \"上\" ? 1 : local.next == \"下\" ? -1 : 0)"
+              }
+            },
+            {
+              "op": "update",
+              "if": "=local.stop",
+              "collection": "floors",
+              "id": "{local.here.id}",
+              "set": {
+                "a": false,
+                "up": "=local.pickUp ? \"\" : local.here.up",
+                "down": "=local.down && !local.pickUp ? \"\" : local.here.down"
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "here": "=find(collections.floors,\"floor\",values.b_floor)",
+                "above": "=len(where(collections.floors, row.floor > values.b_floor && (row.b || row.up == \"B\" || row.down == \"B\"))) > 0",
+                "below": "=len(where(collections.floors, row.floor < values.b_floor && (row.b || row.up == \"B\" || row.down == \"B\"))) > 0",
+                "closed": "=values.b_door == \"閉\"",
+                "dir": "=values.b_dir"
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "up": "=local.here.up != \"\" && (local.dir != \"下\" || (local.here.up == \"B\" && !local.below))",
+                "down": "=local.here.down != \"\" && (local.dir != \"上\" || (local.here.down == \"B\" && !local.above))",
+                "next": "=local.dir == \"下\" && local.below ? \"下\" : local.above ? \"上\" : local.below ? \"下\" : \"待機\""
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "stop": "=local.closed && (local.here.b || local.up || local.down)",
+                "pickUp": "=local.up && (!local.down || local.dir != \"下\")"
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "b_door": "=local.stop ? \"開\" : \"閉\"",
+                "b_dir": "=!local.closed ? local.dir : local.stop ? (local.pickUp ? \"上\" : local.down ? \"下\" : local.dir) : local.next",
+                "b_floor": "=values.b_floor + (!local.closed || local.stop ? 0 : local.next == \"上\" ? 1 : local.next == \"下\" ? -1 : 0)"
+              }
+            },
+            {
+              "op": "update",
+              "if": "=local.stop",
+              "collection": "floors",
+              "id": "{local.here.id}",
+              "set": {
+                "b": false,
+                "up": "=local.pickUp ? \"\" : local.here.up",
+                "down": "=local.down && !local.pickUp ? \"\" : local.here.down"
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "here": "=find(collections.floors,\"floor\",values.c_floor)",
+                "above": "=len(where(collections.floors, row.floor > values.c_floor && (row.c || row.up == \"C\" || row.down == \"C\"))) > 0",
+                "below": "=len(where(collections.floors, row.floor < values.c_floor && (row.c || row.up == \"C\" || row.down == \"C\"))) > 0",
+                "closed": "=values.c_door == \"閉\"",
+                "dir": "=values.c_dir"
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "up": "=local.here.up != \"\" && (local.dir != \"下\" || (local.here.up == \"C\" && !local.below))",
+                "down": "=local.here.down != \"\" && (local.dir != \"上\" || (local.here.down == \"C\" && !local.above))",
+                "next": "=local.dir == \"下\" && local.below ? \"下\" : local.above ? \"上\" : local.below ? \"下\" : \"待機\""
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "stop": "=local.closed && (local.here.c || local.up || local.down)",
+                "pickUp": "=local.up && (!local.down || local.dir != \"下\")"
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "c_door": "=local.stop ? \"開\" : \"閉\"",
+                "c_dir": "=!local.closed ? local.dir : local.stop ? (local.pickUp ? \"上\" : local.down ? \"下\" : local.dir) : local.next",
+                "c_floor": "=values.c_floor + (!local.closed || local.stop ? 0 : local.next == \"上\" ? 1 : local.next == \"下\" ? -1 : 0)"
+              }
+            },
+            {
+              "op": "update",
+              "if": "=local.stop",
+              "collection": "floors",
+              "id": "{local.here.id}",
+              "set": {
+                "c": false,
+                "up": "=local.pickUp ? \"\" : local.here.up",
+                "down": "=local.down && !local.pickUp ? \"\" : local.here.down"
+              }
+            }
+          ],
+          "values": {
+            "a_door": "=local.a_door",
+            "a_dir": "=local.a_dir",
+            "a_floor": "=local.a_floor",
+            "b_door": "=local.b_door",
+            "b_dir": "=local.b_dir",
+            "b_floor": "=local.b_floor",
+            "c_door": "=local.c_door",
+            "c_dir": "=local.c_dir",
+            "c_floor": "=local.c_floor"
+          },
+          "reply": "",
+          "source": "designer"
+        }
+      ]
+    }
+  },
+  "nextId": 1,
+  "by": "kuron 動作検証版",
+  "note": "行き先を選び「1ステップ進める」か「5秒ごとに進める」で試せます。同時の場合は A、B、C 順で、待機中は上を優先します。"
+}

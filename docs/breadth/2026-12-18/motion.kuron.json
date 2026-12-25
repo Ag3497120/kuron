@@ -1,0 +1,160 @@
+{
+  "kuron": "kuron-stage",
+  "version": 1,
+  "made": "2026-12-18",
+  "name": "Bouncing Kinetic Sculpture",
+  "lang": "en",
+  "tz": "Asia/Tokyo",
+  "brief": "A kinetic sculpture of colored balls falling under gravity, rebounding from the frame and from a paddle. Move the paddle vertically with the pointer to keep the balls in motion. The balls and paddle are animated continuously on the device.",
+  "values": {
+    "sculpture": {
+      "width": 800,
+      "height": 600,
+      "background": "#101828",
+      "bodies": [
+        {
+          "id": "ball-coral",
+          "shape": "circle",
+          "x": 170,
+          "y": 110,
+          "vx": 185,
+          "vy": 30,
+          "ay": 520,
+          "radius": 22,
+          "fill": "#ff6b6b",
+          "edges": "bounce",
+          "tags": [
+            "ball"
+          ],
+          "from": "said: Make an interactive bouncing kinetic sculpture of colored balls."
+        },
+        {
+          "id": "ball-gold",
+          "shape": "circle",
+          "x": 350,
+          "y": 170,
+          "vx": -130,
+          "vy": -40,
+          "ay": 520,
+          "radius": 18,
+          "fill": "#ffd166",
+          "edges": "bounce",
+          "tags": [
+            "ball"
+          ],
+          "from": "said: Make an interactive bouncing kinetic sculpture of colored balls."
+        },
+        {
+          "id": "ball-cyan",
+          "shape": "circle",
+          "x": 530,
+          "y": 95,
+          "vx": 110,
+          "vy": 50,
+          "ay": 520,
+          "radius": 25,
+          "fill": "#4cc9f0",
+          "edges": "bounce",
+          "tags": [
+            "ball"
+          ],
+          "from": "said: Make an interactive bouncing kinetic sculpture of colored balls."
+        },
+        {
+          "id": "ball-violet",
+          "shape": "circle",
+          "x": 270,
+          "y": 340,
+          "vx": 160,
+          "vy": -90,
+          "ay": 520,
+          "radius": 15,
+          "fill": "#c77dff",
+          "edges": "bounce",
+          "tags": [
+            "ball"
+          ],
+          "from": "said: Make an interactive bouncing kinetic sculpture of colored balls."
+        },
+        {
+          "id": "ball-lime",
+          "shape": "circle",
+          "x": 610,
+          "y": 300,
+          "vx": -175,
+          "vy": 10,
+          "ay": 520,
+          "radius": 20,
+          "fill": "#9ef01a",
+          "edges": "bounce",
+          "tags": [
+            "ball"
+          ],
+          "from": "said: Make an interactive bouncing kinetic sculpture of colored balls."
+        },
+        {
+          "id": "paddle",
+          "shape": "rect",
+          "x": 735,
+          "y": 300,
+          "w": 26,
+          "h": 150,
+          "fill": "#f8f9fa",
+          "follow": "pointer-y",
+          "tags": [
+            "paddle"
+          ],
+          "from": "said: Gravity, bounce and a moving paddle."
+        }
+      ],
+      "rules": [
+        {
+          "when": "touch",
+          "a": "ball",
+          "b": "paddle",
+          "then": [
+            {
+              "do": "bounce",
+              "who": "a"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "collections": {},
+  "screens": [
+    {
+      "name": "Sculpture",
+      "device": "desktop",
+      "frame": "desktop",
+      "parts": [
+        {
+          "kind": "heading",
+          "text": "Bouncing Kinetic Sculpture",
+          "from": "said: Make an interactive bouncing kinetic sculpture of colored balls."
+        },
+        {
+          "kind": "text",
+          "text": "Move the pointer up and down to guide the paddle.",
+          "from": "added: explains the paddle control for the requested interactive sculpture"
+        },
+        {
+          "kind": "stage",
+          "value": "sculpture",
+          "from": "said: Gravity, bounce and a moving paddle."
+        }
+      ]
+    }
+  ],
+  "timers": [],
+  "checks": [],
+  "reality": null,
+  "output": {
+    "sounds": [],
+    "bands": []
+  },
+  "nextId": 1,
+  "by": "kuron / GitHub Copilot",
+  "note": "ポインターでパドルを動かします。"
+}

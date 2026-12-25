@@ -1,6 +1,6 @@
 import { json } from "./session.js";
 import { currentUser, windowState, dayOf, caps } from "./auth.js";
-import { claimRun, releaseRun, finishRun, reserveBudget, settleBudget } from "./store.js";
+import { claimRun, releaseRun, finishRun, reserveBudget, settleBudget, budgetStatus } from "./store.js";
 import { buildDesignRequest, reserveMicros, costOf, readDesign } from "./design.js";
 
 export async function design(request, env, deps) {
@@ -26,7 +26,7 @@ export async function design(request, env, deps) {
   if (!(await claimRun(env.DB, user.id, startedAt))) return json(409, { error: "used" });
   const day = dayOf(now);
   const micros = reserveMicros(env);
-  const c = caps(env);
+  const c = caps(env, await budgetStatus(env.DB, day), day);
   if (!(await reserveBudget(env.DB, { day, micros, dayCapMicros: c.dayCapMicros, totalCapMicros: c.totalCapMicros }))) {
     await releaseRun(env.DB, user.id);
     return json(503, { error: "budget" });

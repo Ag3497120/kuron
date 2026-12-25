@@ -50,6 +50,22 @@ test("the window, the day and the caps", () => {
   assert.deepEqual(caps({ LIVE_DAILY_USD: "1.5", LIVE_BUDGET_USD: "10" }), { dayCapMicros: 1500000, totalCapMicros: 10000000 });
 });
 
+test("caps with LIVE_DAILY_USD auto: what is left before today, over the days left (UTC, today included)", () => {
+  // the try site's 11 days: $200 until the end of 12-16 in Japan (15:00 UTC), so 12 UTC days from 12-05
+  const env = { LIVE_DAILY_USD: "auto", LIVE_BUDGET_USD: "200", LIVE_END: "2026-12-16T15:00:00Z" };
+  const st = (before = 0, today = 0, reservedBefore = 0) => ({ totalSpent: before + today, totalReserved: reservedBefore, daySpent: today, dayReserved: 0 });
+  assert.deepEqual(caps(env, st(), "2026-12-05"), { dayCapMicros: Math.floor(200e6 / 12), totalCapMicros: 200e6 });
+  assert.equal(caps(env, st(0, 9e6), "2026-12-05").dayCapMicros, Math.floor(200e6 / 12), "today's own spending does not move today's cap");
+  assert.equal(caps(env, st(2e6), "2026-12-06").dayCapMicros, Math.floor(198e6 / 11), "a quiet day's share moves to the days after it");
+  assert.equal(caps(env, st(2e6, 0, 1e6), "2026-12-06").dayCapMicros, Math.floor(197e6 / 11), "money still held from an earlier day counts as used");
+  assert.equal(caps(env, st(150e6), "2026-12-16").dayCapMicros, 50e6, "the last day may use all that is left");
+  assert.equal(caps(env, st(201e6), "2026-12-16").dayCapMicros, 0);
+  assert.equal(caps(env, st(), "2026-12-17").dayCapMicros, 0, "after the end");
+  assert.equal(caps(env, null, "2026-12-06").dayCapMicros, 0, "auto without the ledger's state is closed, never open-ended");
+  assert.equal(caps({ ...env, LIVE_END: "later" }, st(), "2026-12-06").dayCapMicros, 0);
+  assert.equal(caps({ ...env, LIVE_DAILY_USD: " AUTO " }, st(), "2026-12-06").dayCapMicros, Math.floor(200e6 / 11));
+});
+
 test("login sends the visitor to GitHub with a state cookie and no scope; GitHub comes back to this API's own address", async () => {
   const r = await login(req("/api/live/login"), baseEnv(), deps());
   assert.equal(r.status, 302);

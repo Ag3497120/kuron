@@ -95,7 +95,7 @@ window.KuronI18nTable = {
     "確かめ方（このフォルダ）": "Checks (this folder)",
     "Opus · 考えています": "Opus · thinking",
     "画面のボタンを演じるモデル": "Model that plays the buttons",
-    "画面を説明するローカルモデル": "Local model that describes the screen",
+    "画面を説明するモデル": "Model that describes the screen",
     "この型のデータがまだありません": "No data for this view yet",
     "変化したコマだけ Opus に": "Only changed frames to Opus",
     "コマンド（例: npm test）": "Command (e.g. npm test)",
@@ -213,7 +213,7 @@ Object.assign(window.KuronI18nTable.exact, {
   "実装に進む": "Implement",
   "今の舞台で実装を始める（確かめてから始まります）": "Start implementing the stage (asks first)",
   "今の舞台で実装を始めますか？": "Start implementing this stage?",
-  "設計役が舞台をもとに作業票を書き、この Mac のローカルモデルが実装して、kuron が確かめます。設計役のターンの費用がかかります。": "The designer writes jobs from the stage, a local model on this Mac builds them and kuron checks them. The designer's turns cost as usual.",
+  "設計役が舞台をもとに作業票を書き、設定で選んだ実装役が実装して、kuron が確かめます。設計役と、Claude のモデルを選んだ実装役の分の費用がかかります。": "The designer writes jobs from the stage, the implementer chosen in the settings builds them and kuron checks them. The designer's turns cost as usual, and so does an implementer that is a Claude model.",
   "実装に添えること（任意）": "Anything to add (optional)",
   "例: まず案内所の端末の画面から": "e.g. start with the reception screen",
   "やめる": "Cancel",
@@ -335,7 +335,6 @@ Object.assign(window.KuronI18nTable.exact, {
   "AI に頼む": "Ask the AI",
   "ここをどうしたい？（色、大きさ、押したら何が起きるか…）": "What should change here? (colour, size, what a press does…)",
   "印の下に要素が見つかりませんでした（場所も言葉で伝えてください）": "Nothing found under the mark (say where in words too)",
-  "Opus からの質問": "A question from Opus",
   "答えました": "Answered",
   "押すとその答えを送ります。ほかの答えは下の欄に書いて送れます": "Press to send that answer, or write your own below",
   "手で直したことを添えました": "Hand edits went with it",
@@ -359,6 +358,7 @@ Object.assign(window.KuronI18nTable.exact, {
   "置く場所がもうありません（舞台が先に変わりました）": "That place is gone (the stage changed first)",
   "舞台が先に変わりました。もう一度してください": "The stage changed first. Try again",
   "高速モード: 単純な動きは手元の d1-3B が判断する（既定は切。演じ方の候補は、演じるモデルが仕様書から 1 回書く。照合が要る動きは今までどおり演じるモデル）": "Fast mode: the local d1-3B judges plain moves (off by default; the playing model writes the playbook from the brief once; anything that needs exactness is played as before)",
+  "外からの依頼を受ける: この Mac のほかのプログラム（手伝いの AI など）が、開いている会話へ「発言・ボタンの操作・値の読み取り」を頼める（既定は切。依頼はこのフォルダの記録の inbox/ に置かれたファイルで届き、誰からかを会話に残します。実装に進む・設定の変更・止めるは、ここからはできません）": "Take requests from outside: another program on this Mac (an AI that helps you, a script) can ask the open conversation to say something, press a button or read values (off by default; a request arrives as a file in this folder's record, inbox/, and the conversation keeps who sent it. To implement, to change settings and to stop cannot be asked from there)",
 });
 window.KuronI18nTable.patterns.push(
   ["手で直したこと (\\d+) 件が、まだ AI に届いていません", "$1 hand edit(s) not sent to the AI yet"],
@@ -368,6 +368,8 @@ window.KuronI18nTable.patterns.push(
   ["触れる段: (\\d+)", "Touchable: level $1"],
   ["^(\\d+) 個$", "$1"],
   ["全部（(\\d+)）", "all ($1)"],
+  ["決まりで実行（([^・]+)・(\\d+) ミリ秒）", "Local rule ($1, $2 ms)"],
+  ["決まりを実行できませんでした（(.*)）。演じるモデルが代わりに演じました。次の発言で設計役に伝えます", "A rule could not be played ($1). The playing model played it instead; the designer hears of it with your next message"],
   ["d1-3B が判断（([^・]+)・確からしさ ([\\d.]+)・([\\d.]+) 秒）", "d1-3B decided ($1, confidence $2, $3 s)"],
   ["高速モード: 演じ方の候補を書いています（([^、]+)、1 回）", "Fast mode: writing the playbook ($1, once)"],
   ["高速モード: 候補を書きました（単純な動き (\\d+)・照合が要る (\\d+)、(\\d+) 秒）", "Fast mode: playbook written ($1 plain, $2 exact, $3 s)"],
@@ -387,12 +389,14 @@ window.KuronI18nTable.phrases.push(
 // 12-05 evening: Implement is a press now; kuron's notices fold their instructions; why a press left the fast mode
 Object.assign(window.KuronI18nTable.exact, {
   "作りたいもの、確かめたいこと、読みたい論文の実験などを書いてください。AI はまず舞台の上で演じて見せ、あなたが「実装に進む」を押すまでコードは作りません。": "Write what you want to make or try. The AI first plays it on the stage, and writes no code until you press Implement.",
-  "フォルダを開くと、そのフォルダについて会話できます。AI はまず舞台で演じて見せ、「実装に進む」を押すと、この Mac のローカルモデルが実装し、kuron が確かめます。": "Open a folder to talk about it. The AI first plays your idea on the stage; when you press Implement, a local model on this Mac builds it and kuron checks it.",
+  "フォルダを開くと、そのフォルダについて会話できます。AI はまず舞台で演じて見せ、「実装に進む」を押すと、実装役のモデルが実装し、kuron が確かめます。": "Open a folder to talk about it. The AI first plays your idea on the stage; when you press Implement, the implementer's model builds it and kuron checks it.",
   "設計役への指示": "Instructions to the designer",
   "全文": "Full text",
 });
 window.KuronI18nTable.patterns.push(
-  ["まだ実装の単位はありません。「実装に進む」を押すと、ここにローカルモデル（([^）]*)）の作業と kuron の照合が並びます。", "No jobs yet. Press Implement and the local model's ($1) work and kuron's checks appear here."],
+  ["まだ実装の単位はありません。「実装に進む」を押すと、ここに実装役（([^）]*)）の作業と kuron の照合が並びます。", "No jobs yet. Press Implement and the implementer's ($1) work and kuron's checks appear here."],
+  ["^(\\S+) からの質問$", "A question from $1"],
+  ["^(\\S+) · 考えています$", "$1 · thinking"],
   ["手で直したこと（(\\d+) 件）:", "Hand edits ($1):"],
   ["演じるモデルが演じました（([^）]*)）", "Played by the playing model ($1)"],
 );
@@ -461,7 +465,7 @@ window.KuronI18nTable.patterns.push(
 Object.assign(window.KuronI18nTable.exact, {
   "設計役（指揮）": "Designer (conductor)",
   "Claude のモデルはサブスクで動きます。この Mac のモデル（Ollama）を選ぶと、同じ Claude Code の仕組みのまま、つなぐ先を Ollama にして動きます（費用 0・遅め）。": "Claude models run on your subscription. Choose a model on this Mac (Ollama) and it runs in the same Claude Code harness, connected to Ollama instead (no cost, slower).",
-  "考える深さ（Claude の設計役）": "Thinking depth (a Claude designer)",
+  "考える深さ（設計役）": "Thinking depth (designer)",
   "実装役": "Implementer",
   "実装役が直せないとき、自動で設計役に差し戻す": "When the implementer cannot finish a job, hand it back to the designer by itself",
   "ウェブ検索": "Web search",
@@ -575,7 +579,111 @@ window.KuronI18nTable.patterns.push(
   ["^部品カタログは kuron for Mac の機能です（ウェブ版にはありません）$", "The parts catalog is in kuron for Mac (not in the web version)"],
   ["^書き出しました: ダウンロード: (.+)$", "Written: downloaded $1"],
 );
-window.KuronI18nTable.patterns.push(["^(.+)（この Mac に入っていません）$", "$1 (not on this Mac)"]);
+// 2026-12-22: any model in any field, where each runs, a thinking depth for each role, and what a time limit did
+Object.assign(window.KuronI18nTable.exact, {
+  "欄を空にすると、候補が全部出ます。候補に無い名前も書けます。": "Empty a field to see every suggestion. Any other name can be written too.",
+  "別名（opus など）は、入っている Claude Code の版が指すモデルになります（2.1.352 では opus は Opus 5.5）。版を決めたいときは claude-opus-5-6 のように書きます。": "A short name (such as opus) is whichever model the installed Claude Code takes it for (in 2.1.352, opus is Opus 5.5). To fix the version, write a name such as claude-opus-5-6.",
+  "考える深さ（実装役）": "Thinking depth (implementer)",
+  "考える深さ（ボタンを演じる役）": "Thinking depth (the model that plays the buttons)",
+  "考える深さは、Claude のモデルにだけ効きます。深いほど時間と利用枠を使い、待つ時間の上限も長くなります。": "The thinking depth is for Claude models only. A deeper one takes more time and more of your plan, and kuron waits longer for it.",
+  "Claude などを選ぶと、画面の絵がこの Mac の外へ送られます。": "With Claude, or any model that is not on this Mac, pictures of the screen are sent out of it.",
+  "最初の骨組み": "First rough shape",
+  "小さなモデルが先に描く": "A small model draws it first",
+  "設計役と同じモデルで描く": "The designer's model draws it",
+  "描かない": "None",
+  "Claude Code で動きます（サブスク）": "Runs through Claude Code (your subscription)",
+  "Codex CLI で動きます": "Runs through the Codex CLI",
+  "Microsoft Copilot に受け渡します": "Handed to Microsoft Copilot",
+  "この Mac の Ollama で動きます（入っています）": "Runs on this Mac through Ollama (installed)",
+  "この Mac の Ollama に入っていません": "Not in Ollama on this Mac",
+  "この Mac の Ollama のモデルとして扱います（Ollama が動いていないので、入っているか確かめられません）": "Taken as a model on this Mac (Ollama is not running, so kuron cannot tell whether it is installed)",
+  "保存しました。次のモデルは、このままでは動きません": "Saved, but these models will not run as they are",
+  "筋書きは Microsoft Copilot では演じられません。ボタンを演じる役に、ほかのモデルを選んでください": "Microsoft Copilot cannot play the scenarios. Choose another model to play the buttons",
+  "モデルが説明を書いています…": "The model is writing a description…",
+});
+window.KuronI18nTable.patterns.push(
+  ["^(.+) は、この役では使えません。設計役に使えるのは、Claude のモデル、この Mac のモデル（Ollama）、Microsoft Copilot です$", "$1 cannot be used in this role. The designer can be a Claude model, a model on this Mac (Ollama) or Microsoft Copilot"],
+  ["^(.+) は、この役では使えません。実装役に使えるのは、Claude のモデルと、この Mac のモデル（Ollama）です$", "$1 cannot be used in this role. The implementer can be a Claude model or a model on this Mac (Ollama)"],
+  ["^(.+) は、この役では使えません。画面を説明する役に使えるのは、Claude のモデル、Codex、各社の API、この Mac のモデル（Ollama）です$", "$1 cannot be used in this role. The screen can be described by a Claude model, Codex, a maker's API or a model on this Mac (Ollama)"],
+  ["^(\\w+) の API で動きます$", "Runs through the $1 API"],
+  ["^考える深さは (\\S+) のどれかです。保存していません: ", "The thinking depth is one of $1. Not saved: "],
+  ["演じるモデルが、考える深さ (\\w+) で (\\d+) 秒を超えました", "The playing model ran past $2 seconds at thinking depth $1"],
+  ["（舞台は押す前の状態に戻しました）$", " (the stage is back as it was before the press)"],
+  ["（舞台は押す前の状態に戻しました。その間にほかでも変わった (\\d+) か所は、そのままです）$", " (the stage is back as it was before the press, but for $1 part(s) also changed elsewhere meanwhile)"],
+  ["（この操作で変わった (\\d+) か所は、その間にほかでも変わったので、そのままです）$", " ($1 part(s) this press changed were also changed elsewhere meanwhile and stay as they are)"],
+  ["^説明を書けませんでした: ", "Could not describe it: "],
+  ["Ollama が 60 秒のうちに答えませんでした$", "Ollama did not answer within 60 seconds"],
+  ["Ollama に届きません$", "cannot reach Ollama"],
+  ["返事が空でした$", "the answer was empty"],
+  ["^(.+) が説明して文字だけ Opus に（絵はこの Mac の外へ送られます）$", "$1 describes them, only text to Opus (the pictures leave this Mac)"],
+);
+window.KuronI18nTable.phrases.push(["ローカルの説明（文字）", "Local description (text)"], ["モデルの説明（文字）", "Description by a model (text)"]);
+// 2026-12-22: ultracode, its agents one line each, and a model that was not asked for
+Object.assign(window.KuronI18nTable.exact, {
+  "ultracode: 設計役が、読んで確かめる担当を何体も並べて進める（Claude のモデルだけ。時間と利用枠を多く使います。担当は、ファイルを書く道具を持ちません。舞台や実装の依頼に触る kuron の手は持っていて、使わないように伝えてあるだけです。使ったときは、返答の下に出ます）": "ultracode: the designer works with many agents side by side that read and check (Claude models only; it takes much more time and more of your plan. The agents have no tool that writes files; they do have kuron's hands, which reach the stage and the jobs, and are only told not to use them. When one is used, it is said under the reply)",
+  "トークン": "Tokens",
+  "道具": "Tools",
+  "時間": "Time",
+  "進行中": "At work",
+  "完了": "Done",
+  "止まった": "Stopped",
+  "終わり方は不明": "Ended, not known how",
+  "ultracode を頼みましたが、この claude では使えませんでした（道具に Workflow がありません）": "ultracode was asked for, but this claude could not use it (it has no Workflow tool)",
+});
+window.KuronI18nTable.patterns.push(
+  ["^担当 (\\d+) 件$", "Agents: $1"],
+  ["^違うモデル: ", "Another model: "],
+  ["^頼んだモデルと違うモデルが答えました: ", "Another model answered than the one asked for: "],
+  ["^claude からの知らせ: ", "From claude: "],
+);
+// 2026-12-22: when all the jobs have ended, and the whole-work check beside a job
+Object.assign(window.KuronI18nTable.exact, {
+  "実装の単位が全部終わったら、設計役に知らせて全体を見直させる（失敗と停止も知らせます。1 回に、設計役の 1 ターン分を使います。見直しで足した分が終わると、また見直します。あなたの発言をはさまずに続くのは 5 回までです）": "When all jobs have ended, tell the designer and have it look the whole over (failed and stopped jobs are told too; each look uses one turn of the designer. When what it adds has ended, it looks again: five times at most without a word from you)",
+  "舞台を .kuron/stage/ に書き出して添えました": "The stage was written to .kuron/stage/ and went with it",
+  "全体を一度見直してください。単位ごとの確かめは、その部分が動くことしか見ていません。delegate_diff の差分と今のファイルを、舞台（.kuron/stage/）と本人の言葉にある決まりに 1 つずつ照らして、抜けている物と違っている物を挙げ、足りなければ delegate_start で次の単位を出してください。失敗した物と止まった物は、理由を見て出し直すか、本人に伝えてください。本人が止めた物、本人に頼まれて止めた物、本人が元に戻した物は、頼まれるまで出し直さないでください。足りていれば、短くそう伝えてください（本人の使っている言語で）。": "Look the whole over once. Each job's check only says that its piece works. Hold the changes (delegate_diff) and the files as they are now against every rule in the stage (.kuron/stage/) and in the person's words, name what is missing and what differs, and hand over what is needed with delegate_start. For what failed or was stopped, see why and hand it over again, or tell the person. Leave what the person stopped, had you stop or undid as it is until they ask. When nothing is missing, say so briefly (in the person's language).",
+});
+window.KuronI18nTable.patterns.push(
+  ["^実装の単位がすべて終わりました（(\\d+) 件）。$", "All jobs have ended ($1)."],
+  ["^- 先に終わった単位 ", "- Ended before it: "],
+  ["「([^」]*)」\\(job ([0-9a-f]{12})\\): ", "“$1” (job $2): "],
+  ["(\\(job [0-9a-f]{12}\\): )一致。", "$1passed. "],
+  ["(\\(job [0-9a-f]{12}\\): )失敗しました。", "$1failed. "],
+  ["(\\(job [0-9a-f]{12}\\): )止まりました。", "$1stopped. "],
+  ["(\\(job [0-9a-f]{12}\\): )本人が止めました$", "$1stopped by the person"],
+  ["(\\(job [0-9a-f]{12}\\): )あなたが止めました$", "$1stopped by the designer"],
+  ["(\\(job [0-9a-f]{12}\\): )本人が元に戻しました$", "$1undone by the person"],
+  ["全体の確かめ「([^」]*)」: 通っています", "Whole-work check “$1”: passes"],
+  ["全体の確かめ「([^」]*)」: まだ通りません。", "Whole-work check “$1”: does not pass yet. "],
+  ["。仕様の読み直しが挙げた点 (\\d+) 件（delegate_status ([0-9a-f]{12})）$", ". Points a fresh reading of the document raised: $1 (delegate_status $2)"],
+);
+// 2026-12-22 evening: a play that can be stopped, what a turn that was cut off had used, hands that agents used, and why a
+// job ended
+Object.assign(window.KuronI18nTable.exact, {
+  "操作を演じています": "Playing a press",
+  "筋書きを演じています": "Playing the scenarios",
+  "操作と筋書きを演じています": "Playing a press and the scenarios",
+  "筋書きを演じるのを止めました": "Stopped playing the scenarios",
+  "画面の様子（モデルの説明。絵はこの Mac の外へ送られました）を添えました": "Added the screen (described by a model the pictures were sent to, outside this Mac)",
+  "Ollama のクラウドで動きます（渡した物はこの Mac の外へ送られます）": "Runs in Ollama's cloud (what it is given leaves this Mac)",
+  "Ollama のクラウドで動きます（渡した物はこの Mac の外へ送られます）。この Mac の Ollama に入っていません": "Runs in Ollama's cloud (what it is given leaves this Mac). Not in Ollama on this Mac",
+  "理由の原文:": "The reasons as kuron gives them:",
+});
+window.KuronI18nTable.patterns.push(
+  ["^止めました(?=: |（| \\()", "Stopped"],
+  ["^返答がありませんでした: ", "No reply: "],
+  ["^設計役の言葉に出ていない kuron の手が呼ばれました（担当が使ったと見られます）: ", "kuron's hands were called that are in none of the designer's own lines (its agents seem to have used them): "],
+  ["^途中で終わった前の返答の分 \\$([\\d.]+) を、会話の合計に足しました$", "$$$1 of an earlier reply that was cut off was added to the conversation's total"],
+  ["実装役 (\\S+?)（深さ (\\w+)）", "implementer $1 (depth $2)"],
+  ["実装役 (?=\\S)", "implementer "],
+  ["読ませる材料が、実装役に渡せる量を超えました", "it had more to read than the implementer is given"],
+  ["書き換えるはずのファイルが、ほかで先に変わっていました（上書きしていません）", "a file it was to change had been changed elsewhere first (nothing was written over it)"],
+  ["作業の間にファイルがほかで書き換えられました（そのままにしてあります）", "a file was changed elsewhere while it was at work (left as it is)"],
+  ["途中でアプリが閉じました（ファイルは元に戻しました）", "the app was closed in the middle of it (the files were put back)"],
+  ["実装役が、考える深さごとの時間の上限までに書き終えませんでした。深さや実装役は、設定で変えられます。", "the implementer did not finish within the time its thinking depth allows (you can change the depth, or the implementer, in the settings). "],
+  ["^理由: ?$", "Why: "],
+  ["モデルが (\\d+) 秒のうちに答えませんでした$", "the model did not answer within $1 seconds"],
+  ["(\\S.*) は、この役では使えません。設定で、画面を説明するモデルをほかの物に替えてください$", "$1 cannot be used in this role. Choose another model to describe the screen in the settings"],
+);
 // 2026-12-05 night: reverse mode (a stage made from the folder's code)
 Object.assign(window.KuronI18nTable.exact, {
   "コードから舞台を作る…": "Make a stage from code…",

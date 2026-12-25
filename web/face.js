@@ -53,7 +53,8 @@
     const parts = !window.KuronParts ? null : window.KuronParts({ tpl, rows: listOf, getState: () => state, T, readOnly, send: livePress, onScene,
       mark: (name, html) => (editing && window.KuronEditScan ? window.KuronEditScan.mark(html, name) : html) });
 
-    function tpl(text, row) {
+    function tpl(text, row, attribute = false) {
+      const display = v => attribute && typeof v === "boolean" ? String(v) : show(v);
       return String(text || "").replace(/\{([^{}]+)\}/g, (_, k) => {
         k = k.trim();
         if (k.startsWith("count:")) {
@@ -61,9 +62,9 @@
           if (!cond) return v.length;
           const [p, val] = cond.split("="); return v.filter(x => x && typeof x === "object" && matches(x[p.trim()], val)).length;
         }
-        if (row && typeof row === "object" && get(row, k) !== undefined) return show(get(row, k));
-        if (row != null && typeof row !== "object" && (k === "value" || k === "." || k === "item")) return show(row);
-        const v = get(state, k); return v === undefined ? "{" + k + "}" : show(v);
+        if (row && typeof row === "object" && get(row, k) !== undefined) return display(get(row, k));
+        if (row != null && typeof row !== "object" && (k === "value" || k === "." || k === "item")) return display(row);
+        const v = get(state, k); return v === undefined ? "{" + k + "}" : display(v);
       });
     }
     function listOf(c) {
@@ -482,7 +483,7 @@
       toast, say: t => live.say(t),
       label(text) { for (const k of Object.keys(busy)) busy[k].label = text; render() },
       setReality(r) { R = r; live.setReality() },
-      reset() { live.reset(); Object.keys(cur).forEach(k => delete cur[k]); Object.keys(forms).forEach(k => delete forms[k]) },
+      reset() { live.reset(); parts?.reset(); Object.keys(cur).forEach(k => delete cur[k]); Object.keys(forms).forEach(k => delete forms[k]) },
       devices: () => devices().map(d => ({ key: d.key, label: d.label, form: d.form, platform: d.platform, viewport: d.viewport, screen: cur[d.key], screens: d.screens.map(s => s.name) })),
     };
   }

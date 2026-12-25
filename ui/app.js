@@ -67,7 +67,8 @@ async function api(path, body) {
 /* ---------- templates and lists ---------- */
 const get = (obj, path) => path.split(".").reduce((o, k) => (o == null ? o : o[k]), obj);
 function show(v) { if (v == null) return ""; if (typeof v === "boolean") return v ? "✓" : "—"; if (Array.isArray(v)) return v.map(show).join(", "); if (typeof v === "object") return Object.values(v).map(show).join(" / "); return String(v) }
-function tpl(text, row) {
+function tpl(text, row, attribute = false) {
+  const display = v => attribute && typeof v === "boolean" ? String(v) : show(v);
   return String(text || "").replace(/\{([^{}]+)\}/g, (_, k) => {
     k = k.trim();
     if (k.startsWith("count:")) {
@@ -75,9 +76,9 @@ function tpl(text, row) {
       if (!cond) return v.length;
       const [p, val] = cond.split("="); return v.filter(x => x && typeof x === "object" && matches(x[p.trim()], val)).length;
     }
-    if (row && typeof row === "object" && get(row, k) !== undefined) return show(get(row, k));
-    if (row != null && typeof row !== "object" && (k === "value" || k === "." || k === "item")) return show(row);
-    const v = get(state, k); return v === undefined ? "{" + k + "}" : show(v);
+    if (row && typeof row === "object" && get(row, k) !== undefined) return display(get(row, k));
+    if (row != null && typeof row !== "object" && (k === "value" || k === "." || k === "item")) return display(row);
+    const v = get(state, k); return v === undefined ? "{" + k + "}" : display(v);
   });
 }
 // Filter values are written by the compiler LLM; booleans as "true"/"false". No word lists here.

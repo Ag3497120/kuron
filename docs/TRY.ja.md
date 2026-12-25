@@ -13,10 +13,15 @@ Claude Haiku 5.5 です。
 
 - 受け口は `/api/try/me` と `/api/try/messages`（`live/server/try.js`）。モデルは `TRY_MODEL` に固定し、送れるのは kuron の
   ターンの形（指示文・やりとり・kuron の手）だけ。大きさにも上限があります。
-- 1 回ごとに、訪問者の 1 日の上限（`TRY_USER_DAILY_USD`、既定 $0.5）と、サイト全体の 1 日（`LIVE_DAILY_USD`）・合計
-  （`LIVE_BUDGET_USD`、$200）の上限から取り置き、使った額で精算します（D1 の `try_usage` と `budget`）。
+- 1 回ごとに、訪問者の 1 日の上限（`TRY_USER_DAILY_USD`、いまは $1）と、サイト全体の 1 日（`LIVE_DAILY_USD`）・合計
+  （`LIVE_BUDGET_USD`、$200）の上限から取り置き、使った額で精算します（D1 の `try_usage` と `budget`）。日付は UTC
+  （日本時間の朝 9 時に変わります）。
+- サイト全体の 1 日は `auto` で、合計の残り（前の日までに使った額を引いたもの）を、`LIVE_END` までの残りの日数（今日を
+  含む）で割った額です。使わなかった日の分は次の日以降に回るので、期間の終わりまでに合計を使い切れます。決まった額に
+  するなら、ドルの数を書きます。
 - 訪問者の GitHub の ID は、ハッシュにしてだけ Anthropic に送ります（`metadata.user_id`）。
-- 試せる期間は live 試験と同じ `LIVE_START`〜`LIVE_END` です。
+- 試せる期間は `LIVE_START`〜`LIVE_END`（いまは 12/16 の日本時間の終わりまで）です。名前は live 試験の名残りで、
+  live 試験の受け口（`/api/live/design`）は閉じています（`LIVE_DESIGN = "on"` のときだけ動きます）。
 - サインインの前に、サイトの説明と注意（18 歳以上、AI が答えること、Anthropic とは関係ないこと、人の情報を書かないこと、
   会話はブラウザにだけ残ること、上限）を見せ、同意してから GitHub に進みます。
 

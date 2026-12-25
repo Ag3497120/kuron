@@ -32,7 +32,7 @@ const ORIGIN = "https://pages.test";
 const API = "https://api.test";
 const env = () => ({
   SESSION_SECRET: SECRET, LIVE_ORIGIN: ORIGIN, LIVE_PAGE_URL: ORIGIN + "/kuron/live/", ANTHROPIC_API_KEY: "sk-test-key",
-  LIVE_START: "2000-01-01T00:00:00Z", LIVE_END: "2999-01-01T00:00:00Z", DB: makeD1(SCHEMA),
+  LIVE_START: "2000-01-01T00:00:00Z", LIVE_END: "2999-01-01T00:00:00Z", LIVE_DESIGN: "on", DB: makeD1(SCHEMA),
 });
 const ctx = () => {
   const waited = [];

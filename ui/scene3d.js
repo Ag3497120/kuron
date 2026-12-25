@@ -937,6 +937,7 @@ fn shaft(p: vec3f, t: f32) -> f32 {
   }
 
   async function mount(canvas, getDef, opts = {}) {
+    if (getDef()?.regions?.length && window.KuronRegions) return window.KuronRegions(canvas,getDef,opts);
     const live = window.KuronLive, V = live ? live.values : {};
     const dev = await device();
     const ctx = canvas.getContext("webgpu"), fmt = navigator.gpu.getPreferredCanvasFormat();

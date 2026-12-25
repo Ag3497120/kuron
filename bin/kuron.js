@@ -28,6 +28,10 @@ async function main() {
   if (cmd === "models") return (await import("../lib/models.js")).modelsCLI(args);
   // `kuron app`: the desktop app's host. The Mac app starts it and opens the address it prints.
   if (cmd === "app") {
+    // The Mac app ends this host with SIGTERM when it quits. Leaving through exit() lets the host stop, on its way out,
+    // the claude it has at work (lib/app/server.js, lib/llm.js); the signal alone would leave them running. (Ctrl-C and a
+    // closed terminal reach them by themselves.)
+    process.on("SIGTERM", () => process.exit(143));
     // Started by the Mac app: when that app goes away (even by a crash), its end of stdin closes and the host leaves too.
     if (args.includes("--exit-with-stdin")) {
       args.splice(args.indexOf("--exit-with-stdin"), 1);

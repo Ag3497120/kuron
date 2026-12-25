@@ -57,11 +57,11 @@
       "try.n2": "AI（Claude Haiku 5.5）が答えます。まちがうことがあります。",
       "try.n3": "kuron は個人のプロジェクトで、Anthropic とは関係ありません。",
       "try.n4": "書いたことと舞台の中身は、答えを作るために Anthropic の API に送られます。名前・連絡先・パスワードなど、人の情報は書かないでください。",
-      "try.n5": "会話と舞台は、このブラウザにだけ残ります。サーバーは、使った量の上限のために GitHub の ID と使った額だけを記録します。",
+      "try.n5": "会話と舞台は、このブラウザにだけ残ります。アカウントは要りません。サーバーは、使った量の上限のために、つないでいる住所（IP アドレス）から作った番号と使った額だけを記録します。",
       "try.n6": "使える量には、1 人あたりとサイト全体の 1 日の上限があります。",
       "try.agree": " 上のことに同意します", "try.signin": "GitHub でサインインして始める", "try.start": "始める", "try.mac": "Mac 版をダウンロード",
       "try.preparing": "試すサイトのサーバーを準備しています。それまでは Mac 版か、共有された舞台の下見でお試しください。",
-      "try.offline": "サーバーにつながりません。少し待ってから開き直してください。", "try.closed": "今は試せる期間の外です。", "try.budget": "今日の上限に達しました。明日またお試しください。",
+      "try.region": "この国・地域からは使えません。Claude が提供されている国と地域だけで動きます。", "try.offline": "サーバーにつながりません。少し待ってから開き直してください。", "try.closed": "今は試せる期間の外です。", "try.budget": "今日の上限に達しました。明日またお試しください。",
     },
     zh: {
       "nav.home": "首页", "nav.try": "试用", "nav.share": "共享的舞台", "nav.download": "下载",
@@ -115,11 +115,11 @@
       "try.n2": "由 AI（Claude Haiku 5.5）回答，可能会出错。",
       "try.n3": "kuron 是个人项目，与 Anthropic 无关。",
       "try.n4": "你写的内容和舞台内容会发送到 Anthropic 的 API 以生成回答。请不要填写姓名、联系方式、密码等个人信息。",
-      "try.n5": "对话和舞台只保存在这个浏览器中。服务器只为用量上限记录 GitHub ID 和使用金额。",
+      "try.n5": "对话和舞台只保存在这个浏览器中。无需账号。服务器只为用量上限记录由 IP 地址生成的编号和使用金额。",
       "try.n6": "每人和整个网站每天的用量都有上限。",
       "try.agree": " 我同意以上内容", "try.signin": "用 GitHub 登录并开始", "try.start": "开始", "try.mac": "下载 Mac 版",
       "try.preparing": "试用网站的服务器正在准备中。在此之前，请试用 Mac 版或预览共享的舞台。",
-      "try.offline": "无法连接服务器。请稍后重新打开。", "try.closed": "现在不在试用期内。", "try.budget": "今天的上限已用完，请明天再试。",
+      "try.region": "此国家或地区无法使用。仅在提供 Claude 的国家和地区运行。", "try.offline": "无法连接服务器。请稍后重新打开。", "try.closed": "现在不在试用期内。", "try.budget": "今天的上限已用完，请明天再试。",
     },
   };
   // English, for the words share.js and the try page write themselves
@@ -136,11 +136,11 @@
     "try.n2": "An AI (Claude Haiku 5.5) answers. It can be wrong.",
     "try.n3": "kuron is a personal project, not affiliated with Anthropic.",
     "try.n4": "What you write and what is on the stage are sent to Anthropic's API to make the answers. Do not write personal details such as names, contacts or passwords.",
-    "try.n5": "Your conversations and stages stay in this browser only. The server records only your GitHub id and what you spent, for the limits.",
+    "try.n5": "Your conversations and stages stay in this browser only. No account is needed. For the limits, the server records only a number made from your IP address and what you spent.",
     "try.n6": "There are daily limits per person and for the whole site.",
     "try.agree": " I agree to the above", "try.signin": "Sign in with GitHub to start", "try.start": "Start", "try.mac": "Download for Mac",
     "try.preparing": "The try site's server is being set up. Until then, try the Mac app or the previews of shared stages.",
-    "try.offline": "The server cannot be reached. Please open this page again in a moment.", "try.closed": "The trial period is not open now.", "try.budget": "Today's limit has been reached. Please come back tomorrow.",
+    "try.region": "This country or region is not served. It works only where Claude is offered.", "try.offline": "The server cannot be reached. Please open this page again in a moment.", "try.closed": "The trial period is not open now.", "try.budget": "Today's limit has been reached. Please come back tomorrow.",
   };
   const pick = () => {
     try { const s = localStorage.getItem("kuron.site.lang"); if (s === "en" || s === "ja" || s === "zh") return s; } catch {}

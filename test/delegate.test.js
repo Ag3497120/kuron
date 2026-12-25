@@ -167,7 +167,7 @@ test("a revision hands the writer its last failed answer and the designer's note
   assert.match(seen[0].previous.check.output, /expected 5/);
 });
 
-test("a passed job reports the person's goal check on the whole repository", async (t) => {
+test("a passed job keeps its goal, and reports the person's goal check on the whole repository beside it", async (t) => {
   const { d, D, spec } = await repo(t);
   writeFileSync(join(d, "goal.mjs"), 'import { add } from "./src/calc.mjs";\nimport { existsSync } from "node:fs";\nif (!existsSync("./src/mul.mjs")) { console.error("Error: src/mul.mjs is missing"); process.exit(1); }\n');
   D.allowCheck(d, "goal", "node goal.mjs", 30, { goal: true });
@@ -175,10 +175,12 @@ test("a passed job reports the person's goal check on the whole repository", asy
   await D.runJob(job.id, { write: async () => answer("return a + b;"), poll: 20 });
   const s = D.status(job.id);
   assert.equal(s.state, "passed");
-  assert.equal(s.goal.check, "goal");
-  assert.equal(s.goal.passing, false);
-  assert.match(s.goal.firstError, /mul\.mjs is missing/);
-  assert.match(s.goal.says, /not done/);
+  assert.equal(s.goal, "add two numbers");
+  assert.equal(D.jobs()[0].goal, "add two numbers");
+  assert.equal(s.goalCheck.check, "goal");
+  assert.equal(s.goalCheck.passing, false);
+  assert.match(s.goalCheck.firstError, /mul\.mjs is missing/);
+  assert.match(s.goalCheck.says, /not done/);
   // one goal per repository: marking another moves the mark
   D.allowCheck(d, "unit", "node check.mjs", 30, { goal: true });
   assert.deepEqual(Object.entries(D.readChecks(d)).filter(([, c]) => c.goal).map(([n]) => n), ["unit"]);
@@ -205,8 +207,8 @@ test("a fresh reading lists the rules the code breaks, by the specification's li
   await D.runJob(job.id, { write: async () => answer("return a + b;"), poll: 20 });
   const s = D.status(job.id);
   assert.equal(s.state, "passed");
-  assert.equal(s.goal.passing, true);
-  assert.ok(s.goal.review, "a reading was attempted");
+  assert.equal(s.goalCheck.passing, true);
+  assert.ok(s.goalCheck.review, "a reading was attempted");
   assert.ok(llm);
 });
 

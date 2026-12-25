@@ -23,19 +23,19 @@ const copy = (from, to) => existsSync(join(ROOT, from)) && cpSync(join(ROOT, fro
 copy("pages", ".");
 rmSync(join(OUT, "build.mjs"), { force: true });
 copy("docs/images", "img");
-for (const f of ["ui/parts.js", "ui/scene3d.js", "web/face.js", "web/face.css", "web/devices.js", "web/stage-format.js", "web/edit.js", "web/edit-scan.js"]) copy(f, f);
+for (const f of ["ui/parts.js", "ui/three.min.js", "ui/regions.js", "ui/scene3d.js", "web/face.js", "web/face.css", "web/devices.js", "web/stage-format.js", "web/edit.js", "web/edit-scan.js"]) copy(f, f);
 copy("app", "app");
 
 // the try site: the app's page as it is, with its host played in the browser (host.js runs before app.js)
 for (const f of ["app", "web", "ui"]) copy(f, "try/" + f);
-for (const f of ["lib/world-core.js", "lib/hands.js", "lib/realworld.js", "lib/prompts.js", "lib/provenance.js", "lib/skeleton.js", "lib/expr.js"]) copy(f, "try/" + f);
+for (const f of ["lib/world-core.js", "lib/hands.js", "lib/realworld.js", "lib/prompts.js", "lib/provenance.js", "lib/skeleton.js", "lib/expr.js", "lib/moves.js"]) copy(f, "try/" + f);
 rmSync(join(OUT, "try", "api.txt"), { force: true });
 const api = (process.env.KURON_TRY_API || (existsSync(join(ROOT, "pages/try/api.txt")) ? readFileSync(join(ROOT, "pages/try/api.txt"), "utf8") : "")).trim().replace(/\/$/, "");
 if (api && !/^https:\/\/[\w.-]+(:\d+)?$|^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(api)) throw Error("KURON_TRY_API must be an https origin: " + api);
 const csp = `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'${api ? " " + api : ""}; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'`;
 let page = readFileSync(join(ROOT, "app", "index.html"), "utf8");
 page = page.replace('<html lang="ja">', '<html lang="ja" data-site="try">')
-  .replace("<title>kuron</title>", `<title>Try kuron in your browser</title>\n<meta name="description" content="kuron for Mac's stage in your browser: describe an idea, the AI builds it and plays every press. Claude Haiku 5.5, free within daily limits.">\n<meta http-equiv="Content-Security-Policy" content="${csp}">\n<meta name="kuron-try-api" content="${api}">\n<link rel="icon" href="../img/kuron-icon.png">`)
+  .replace("<title>kuron</title>", `<title>Try kuron in your browser</title>\n<meta name="description" content="kuron for Mac's stage in your browser: describe an idea, the AI builds it and declared rules run locally. Claude Haiku 5.5, free within daily limits.">\n<meta http-equiv="Content-Security-Policy" content="${csp}">\n<meta name="kuron-try-api" content="${api}">\n<link rel="icon" href="../img/kuron-icon.png">`)
   .replace('<script src="app/i18n-table.js"></script>', '<script src="../kit/lang.js"></script>\n<script src="app/i18n-table.js"></script>')
   .replace('<script type="module" src="app/app.js"></script>', '<script type="module" src="host.js"></script>\n<script type="module" src="app/app.js"></script>');
 if (!page.includes('src="host.js"') || !page.includes('data-site="try"')) throw Error("app/index.html changed: the try site could not be made from it");

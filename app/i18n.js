@@ -8,7 +8,7 @@
   try { saved = localStorage.getItem("kuron.lang") } catch { }
   const lang = saved === "en" || saved === "ja" ? saved : String(navigator.language || "ja").toLowerCase().startsWith("ja") ? "ja" : "en";
   const japanese = /[\u3040-\u30ff\u3400-\u9fff]/;
-  const skip = "#view-area, .msg.user .msg-body, .msg.assistant .msg-body, .tool-line, pre, code, .logo";
+  const skip = "#view-area, .msg.user .msg-body, .msg.assistant .msg-body, .tool-line, .task-name, pre, code, .logo";
   // The frame's own words inside the stage: kuron's messages and the views' labels, never what the designer put there.
   const frame = ".stage-empty, .v-computed, .v-error, .v-empty, .v-value-label, .v-trans > caption";
   const mine = (el) => !el.closest(skip) || !!el.closest(frame);

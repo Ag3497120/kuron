@@ -1,6 +1,6 @@
 {
   "name": "kuron",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Use your idea before anyone writes code for it: describe a system, and an AI plays it on screen. No code is written for the idea.",
   "type": "module",
   "bin": {

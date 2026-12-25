@@ -20,7 +20,7 @@
       const intent = n.dataset.intent, d = plain(n.dataset), item = n.__item || null, field = /^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName);
       const go = e => {
         if (e) e.stopPropagation(); if (n.__dragged) { n.__dragged = false; return }
-        const inputs = { ...o.inputs(), ...d };
+        const inputs = { ...o.inputs(item), ...d };
         if (n.hasAttribute("data-point") && e && e.clientX != null) { const b = n.getBoundingClientRect(); inputs.px = +((e.clientX - b.left) / (b.width || 1)).toFixed(3); inputs.py = +((e.clientY - b.top) / (b.height || 1)).toFixed(3) }
         o.fire(intent, { screen: o.screen, item, inputs });
       };
@@ -44,7 +44,7 @@
           const pe = n.style.pointerEvents; n.style.pointerEvents = "none";
           const under = (n.getRootNode().elementFromPoint || document.elementFromPoint).call(n.getRootNode(), ev.clientX, ev.clientY), target = under && under.closest && under.closest("[data-drop-intent]");
           n.style.pointerEvents = pe; n.style.transform = was;
-          if (target && target !== n) o.fire(target.dataset.dropIntent, { screen: o.screen, item: target.__item || null, inputs: { ...o.inputs(), ...plain(target.dataset), dragged: { ...plain(n.dataset), ...(n.__item ? { item: n.__item } : {}) } } });
+          if (target && target !== n) o.fire(target.dataset.dropIntent, { screen: o.screen, item: target.__item || null, inputs: { ...o.inputs(target.__item), ...plain(target.dataset), dragged: { ...plain(n.dataset), ...(n.__item ? { item: n.__item } : {}) } } });
         };
         n.addEventListener("pointermove", move); n.addEventListener("pointerup", up); n.addEventListener("pointercancel", up);
       });
@@ -316,15 +316,29 @@
     const fill = (node, row) => {
       for (const n of [...node.childNodes]) {
         if (n.nodeType === 3) { if (n.nodeValue.includes("{")) n.nodeValue = tpl(n.nodeValue, row) }
-        else if (n.nodeType === 1 && !/^(style|template)$/i.test(n.tagName)) { for (const a of [...n.attributes]) if (a.value.includes("{")) a.value = tpl(a.value, row); fill(n, row) }
+        else if (n.nodeType === 1 && !/^(style|template)$/i.test(n.tagName)) {
+          for (const a of [...n.attributes]) if (a.value.includes("{")) {
+            const value = tpl(a.value, row, true);
+            // data-* and ARIA expect true/false. Native boolean attributes are true even when set to "false".
+            if (value === "false" && /^(checked|selected|hidden|disabled|required|readonly|multiple|open)$/.test(a.name))
+              n.removeAttribute(a.name);
+            else a.value = value;
+          }
+          fill(n, row);
+        }
       }
     };
 
     /* ---------- page: a screen in the LLM's own HTML and CSS ---------- */
+    // A repeated template may give every row the same input name. Bind its draft to the stable
+    // collection/id pair, so sorting or redrawing cannot move an edit to a different item.
+    const rowOf = f => f.type !== "radio" && f.__item?.id != null ? f.__item : null;
+    const fieldKey = f => JSON.stringify([rowOf(f)?.collection, rowOf(f)?.id, f.name]);
+    const belongs = (f, item) => !rowOf(f) || (rowOf(f).collection === item?.collection && rowOf(f).id === item.id);
     function page(c, key, ctx) {
-      const r = reg[key] ||= { box: el("div", "pg"), values: {} };
+      const r = reg[key] ||= { box: el("div", "pg"), values: new Map(), images: new Map() };
       if (!r.root) { r.root = r.box.attachShadow({ mode: "open" }); shadows.add(r.root); r.root.addEventListener("submit", e => e.preventDefault()) }
-      const src = String((getState() || {})[c.field] || ""), html = mark ? mark(c.field, src) : src, active = r.root.activeElement, focus = active && active.getAttribute("name");
+      const src = String((getState() || {})[c.field] || ""), html = mark ? mark(c.field, src) : src, active = r.root.activeElement, focus = active?.name && fieldKey(active);
       r.root.textContent = "";
       if (!html.trim()) { r.root.append(el("small", "", T("lvNoDrawing"))); return r.box }
       const doc = new DOMParser().parseFromString(html, "text/html"), body = doc.body;
@@ -353,7 +367,7 @@
         const out = doc.createDocumentFragment();
         for (const { item } of list) {
           const f = t.content.cloneNode(true); fill(f, item);
-          f.querySelectorAll("[data-intent],[data-drop-intent],[data-drag]").forEach(n => n.__item = item && typeof item === "object" ? { collection: d.each, ...item } : null);
+          f.querySelectorAll("[data-intent],[data-drop-intent],[data-drag],input[name],select[name],textarea[name]").forEach(n => n.__item = item && typeof item === "object" ? { collection: d.each, ...item } : null);
           out.append(f);
         }
         if (!list.length && d.empty) out.append(doc.createTextNode(d.empty));
@@ -372,25 +386,39 @@
       const base = el("style"); base.textContent = ":host{display:block;contain:layout paint}[data-intent]:not(input):not(select):not(textarea){cursor:pointer;transition:transform .06s}[data-intent]:not(input):not(select):not(textarea):active{transform:translateY(1px) scale(.97);filter:brightness(.92)}[data-drag]{cursor:grab}";
       r.root.append(base, ...[...body.childNodes].map(n => document.adoptNode(n)));
       const fields = [...r.root.querySelectorAll("input[name],select[name],textarea[name]")], val = f => f.type === "checkbox" ? f.checked : f.value;
+      const present = new Set(fields.map(fieldKey));
+      for (const map of [r.values, r.images]) for (const k of map.keys()) if (!present.has(k)) map.delete(k);
       fields.forEach(f => {
+        const k = fieldKey(f);
         if (f.type === "file") {
           // a file the person chooses: its text (CSV, JSON, plain text…) goes with the next press as an input; a picture
           // goes as the press's picture (the system model sees it with look); anything else goes by name, type and size
           f.disabled = f.disabled || readOnly;
           f.addEventListener("change", async () => {
-            const file = f.files && f.files[0]; if (!file) return;
+            const file = f.files && f.files[0];
+            r.images.delete(k); r.values.delete(k);
+            if (!file) return;
             const about = { name: file.name, type: file.type || "", size: file.size };
             if (/^image\//.test(file.type)) {
               const url = await new Promise(ok => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1024 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", 0.8)) }; im.onerror = () => ok(null); im.src = URL.createObjectURL(file) });
-              r.images = url ? [url] : []; r.values[f.name] = { ...about, picture: !!url };
+              if (url) r.images.set(k, url); r.values.set(k, { ...about, picture: !!url });
             } else if (/^text\/|json|csv|xml|yaml|markdown/.test(file.type) || /\.(csv|tsv|txt|md|json|xml|ya?ml|log|html?|svg)$/i.test(file.name)) {
-              const t = await file.text(); r.values[f.name] = { ...about, text: t.slice(0, 100000), ...(t.length > 100000 ? { cut: true } : {}) };
-            } else r.values[f.name] = { ...about, note: "kuron passes on the text of text files and pictures; this file's contents were not read" };
+              const t = await file.text(); r.values.set(k, { ...about, text: t.slice(0, 100000), ...(t.length > 100000 ? { cut: true } : {}) });
+            } else r.values.set(k, { ...about, note: "kuron passes on the text of text files and pictures; this file's contents were not read" });
           });
           return;
         }
-        if (r.values[f.name] !== undefined) { if (f.type === "checkbox") f.checked = !!r.values[f.name]; else f.value = r.values[f.name] } else r.values[f.name] = val(f);
-        f.addEventListener("input", () => r.values[f.name] = val(f)); f.disabled = f.disabled || readOnly;
+        if (r.values.has(k)) {
+          const saved = r.values.get(k);
+          if (f.type === "checkbox") f.checked = !!saved;
+          else if (f.type === "radio") f.checked = f.value === saved;
+          else if (f.tagName !== "SELECT" || [...f.options].some(o => o.value === saved)) f.value = saved;
+          else r.values.delete(k);
+        }
+        const update = () => { if (f.type !== "radio" || f.checked) r.values.set(k, val(f)) };
+        f.addEventListener("input", update);
+        f.addEventListener("change", update);
+        f.disabled = f.disabled || readOnly;
       });
       // data-download="value" data-filename="report.csv": touching it saves that value as a file on the device
       r.root.querySelectorAll("[data-download]").forEach(n => {
@@ -403,10 +431,23 @@
           const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: type + ";charset=utf-8" })); a.download = name; document.body.append(a); a.click(); setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 1000);
         });
       });
-      const inputs = () => Object.fromEntries(fields.map(f => [f.name, r.values[f.name]]));
+      const sentFields = item => fields.filter(f => belongs(f, item) && (f.type !== "radio" || f.checked));
+      const inputs = item => Object.fromEntries(sentFields(item).map(f => [f.name, f.type === "file" ? r.values.get(fieldKey(f)) : val(f)]));
       wire(r.root, { screen: ctx.screen, inputs, hasFields: fields.length > 0, readOnly,
-        fire: (intent, payload) => fire(key, intent, { ...payload, ...(r.images && r.images.length ? { images: r.images } : {}) }).then(() => { r.images = []; for (const f of r.root.querySelectorAll("input[name],textarea[name]")) if (!/^(checkbox|radio|range|color)$/.test(f.type)) { r.values[f.name] = ""; f.value = "" } }) });
-      if (focus) { const f = r.root.querySelector(`[name="${CSS.escape(focus)}"]`); if (f) f.focus({ preventScroll: true }) }
+        fire: async (intent, payload) => {
+          const sent = new Map(sentFields(payload.item).map(f => [fieldKey(f), r.values.get(fieldKey(f))]));
+          const images = [...sent.keys()].map(k => r.images.get(k)).filter(Boolean);
+          const reply = await fire(key, intent, { ...payload, ...(images.length ? { images } : {}) });
+          if (reply?.keepInputs) return;
+          // The host may already have rendered a new page or the user may have typed ahead.
+          for (const f of r.root.querySelectorAll("input[name],textarea[name]")) {
+            const k = fieldKey(f);
+            if (!sent.has(k) || sent.get(k) !== r.values.get(k) || /^(checkbox|radio|range|color)$/.test(f.type)) continue;
+            r.images.delete(k); r.values.delete(k);
+            f.value = f.type === "file" ? "" : f.defaultValue;
+          }
+        } });
+      if (focus) fields.find(f => fieldKey(f) === focus)?.focus({ preventScroll: true });
       // where each element came from (data-from), shown when the person rests the pointer on it
       r.root.querySelectorAll("[data-from]").forEach(n => { if (!n.title) n.title = T("lvFrom") === "lvFrom" ? "from: " + n.dataset.from : T("lvFrom") + ": " + n.dataset.from });
       // live values the page binds (data-live-*): sensed many times a second; a data-live-when turning true presses once
@@ -418,7 +459,7 @@
     const num = v => Array.isArray(v) ? +v[0] + Math.random() * (+v[1] - +v[0]) : +v || 0;
     const is = (b, sel) => sel != null && (b.id === sel || b.tags.includes(sel));
     function make(b, S) {
-      const size = num(b.size) || 24, r = num(b.r), text = b.text == null ? null : String(b.text);
+      const size = num(b.size) || 24, r = num(b.r ?? (b.shape === "circle" ? b.radius : 0)), text = b.text == null ? null : String(b.text);
       const w = num(b.w) || (r ? r * 2 : b.shape === "text" ? size * Math.max(1, [...(text || "")].length) * 0.9 : 20), h = num(b.h) || (r ? r * 2 : b.shape === "text" ? size * 1.2 : 20);
       const o = { id: b.id || "", tags: [].concat(b.tags || []), shape: b.shape || "rect", x: num(b.x), y: num(b.y), w, h, vx: num(b.vx), vy: num(b.vy), ax: num(b.ax), ay: num(b.ay),
         fill: b.fill || "#8aa", stroke: b.stroke || null, text, size, edges: b.edges || "none", follow: b.follow || null, keys: b.keys || null, life: num(b.life), born: S.t, radius: num(b.radius), on: {} };

@@ -2,9 +2,11 @@
 // (pages/try/host.js) and asks here for one model call at a time. Only Claude Haiku 5.5 (TRY_MODEL), only what kuron's
 // turns send (a system prompt, the messages, kuron's hands as tools), bounded in size. Each call is reserved against the
 // visitor's own daily cap (try_usage) and the site's daily and total caps (the live trial's ledger), and settled at what
-// it cost. The visitor's GitHub id reaches Anthropic only as a hash (metadata.user_id).
+// it cost. No account: only visitors in a country where Claude is offered are answered (region.js), and the visitor is
+// known for the cap only by a hash of their address, which is all that reaches Anthropic (metadata.user_id).
 import { json } from "./session.js";
-import { currentUser, windowState, dayOf, caps } from "./auth.js";
+import { windowState, dayOf, caps } from "./auth.js";
+import { whereOf, claudeOffered, visitorId } from "./region.js";
 import { reserveBudget, settleBudget, budgetStatus, reserveUser, settleUser, userStatus } from "./store.js";
 
 const num = (v, d) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : d; };
@@ -54,15 +56,21 @@ async function userHash(id, env) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("kuron-try:" + id + ":" + (env.SESSION_SECRET || "")));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
 }
+// the visitor, or why they are not answered
+async function visitor(request, env, deps) {
+  const where = whereOf(request, deps);
+  if (!claudeOffered(where)) return { problem: "region", where };
+  const id = await visitorId(request, env);
+  return id === null ? { problem: "region", where } : { id, where };
+}
 
 export async function tryMe(request, env, deps) {
-  const now = deps.now(), day = dayOf(now), w = windowState(env, now), user = await currentUser(request, env, deps);
-  const s = await budgetStatus(env.DB, day), c = caps(env), need = num(env.TRY_HINT_MICROS, 20000);
+  const now = deps.now(), day = dayOf(now), w = windowState(env, now), v = await visitor(request, env, deps);
+  const s = await budgetStatus(env.DB, day), c = caps(env, s, day), need = num(env.TRY_HINT_MICROS, 20000);
   const site = s.daySpent + s.dayReserved + need <= c.dayCapMicros && s.totalSpent + s.totalReserved + need <= c.totalCapMicros;
-  const body = { open: w.open, start: w.start, end: w.end, budget: site, signedIn: user !== null, model: env.TRY_MODEL || "claude-haiku-5-5" };
-  if (user !== null) {
-    const u = await userStatus(env.DB, user.id, day);
-    body.login = user.login;
+  const body = { open: w.open, start: w.start, end: w.end, budget: site, allowed: !v.problem, country: v.where.country, model: env.TRY_MODEL || "claude-haiku-5-5" };
+  if (!v.problem) {
+    const u = await userStatus(env.DB, v.id, day);
     body.spentToday = u.spent / 1e6;
     body.capToday = userCap(env) / 1e6;
     body.budget = site && u.spent + u.reserved + need <= userCap(env);
@@ -71,18 +79,18 @@ export async function tryMe(request, env, deps) {
 }
 
 export async function tryMessages(request, env, deps) {
-  const user = await currentUser(request, env, deps);
-  if (user === null) return json(401, { error: "not-signed-in" });
+  const v = await visitor(request, env, deps);
+  if (v.problem) return json(403, { error: "region" });
   const now = deps.now(), day = dayOf(now);
   if (!windowState(env, now).open) return json(403, { error: "closed" });
   let body;
   try { body = await request.json(); } catch { return json(400, { error: "bad-request" }); }
-  const { req, problem } = readTryRequest(body, env, await userHash(user.id, env));
+  const { req, problem } = readTryRequest(body, env, await userHash(v.id, env));
   if (problem) return json(problem === "too-large" ? 413 : 400, { error: problem });
-  const micros = tryReserve(req, env), c = caps(env);
-  if (!(await reserveUser(env.DB, { ghId: user.id, day, micros, capMicros: userCap(env) }))) return json(429, { error: "user-budget" });
+  const micros = tryReserve(req, env), c = caps(env, await budgetStatus(env.DB, day), day);
+  if (!(await reserveUser(env.DB, { ghId: v.id, day, micros, capMicros: userCap(env) }))) return json(429, { error: "user-budget" });
   if (!(await reserveBudget(env.DB, { day, micros, dayCapMicros: c.dayCapMicros, totalCapMicros: c.totalCapMicros }))) {
-    await settleUser(env.DB, { ghId: user.id, day, reservedMicros: micros, spentMicros: 0 });
+    await settleUser(env.DB, { ghId: v.id, day, reservedMicros: micros, spentMicros: 0 });
     return json(429, { error: "budget" });
   }
   let message = null, spent = 0;
@@ -93,7 +101,7 @@ export async function tryMessages(request, env, deps) {
     message = null;
   } finally {
     await settleBudget(env.DB, { day, reservedMicros: micros, spentMicros: spent });
-    await settleUser(env.DB, { ghId: user.id, day, reservedMicros: micros, spentMicros: spent });
+    await settleUser(env.DB, { ghId: v.id, day, reservedMicros: micros, spentMicros: spent });
   }
   if (!message) return json(502, { error: "model" });
   return json(200, { content: message.stop_reason === "refusal" ? [] : message.content, stop_reason: message.stop_reason, usage: message.usage, cost: spent / 1e6 });

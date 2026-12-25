@@ -9,6 +9,8 @@
 <script src="app/i18n-table.js"></script>
 <script src="app/i18n.js"></script>
 <script src="ui/parts.js"></script>
+<script src="ui/three.min.js"></script>
+<script src="ui/regions.js"></script>
 <script src="ui/scene3d.js"></script>
 <script src="web/face.js"></script>
 <script src="web/devices.js"></script>
@@ -37,7 +39,7 @@
   <div class="welcome-card">
     <div class="logo big" aria-hidden="true">空</div>
     <h1>kuron</h1>
-    <p>フォルダを開くと、そのフォルダについて会話できます。AI はまず舞台で演じて見せ、「実装に進む」を押すと、この Mac のローカルモデルが実装し、kuron が確かめます。</p>
+    <p>フォルダを開くと、そのフォルダについて会話できます。AI はまず舞台で演じて見せ、「実装に進む」を押すと、実装役のモデルが実装し、kuron が確かめます。</p>
     <button type="button" id="open-folder" class="btn primary">フォルダを開く…</button>
     <div class="recent-title">最近のフォルダ</div>
     <div id="recent"></div>
@@ -74,6 +76,7 @@
       <textarea id="ask" rows="3" placeholder="要望・直してほしいところ（Enter で送る、Shift+Enter で改行）"></textarea>
       <div class="composer-row">
         <span id="busy" class="busy" hidden><span class="spin" aria-hidden="true"></span>返答中<button type="button" id="stop" class="link">止める</button></span>
+        <span id="playing" class="busy" hidden><span class="spin" aria-hidden="true"></span><span id="playing-what"></span><button type="button" id="stop-play" class="link">止める</button></span>
         <button type="button" id="attach" class="btn attach-btn" title="画像を添える（貼り付け・ドラッグでも添えられます）" aria-label="画像を添える">＋ 画像</button>
         <input type="file" id="attach-file" accept="image/*" multiple hidden>
         <div class="spacer"></div>
@@ -151,33 +154,76 @@
   </section>
 </main>
 
+<dialog id="copilot-transfer" style="width:min(580px,90vw)">
+  <h2 id="copilot-title">Microsoft Copilot</h2>
+  <div id="m365-progress" hidden>
+    <p id="m365-message" role="status"></p>
+    <button type="button" class="btn" id="m365-login">Microsoft のサインイン画面を開く</button>
+  </div>
+  <div id="copilot-manual">
+  <p>内容を確認し、Copilot に貼り付けて送信してください。試作のデータも含まれる場合があります。</p>
+  <textarea id="copilot-prompt" rows="6" aria-label="依頼内容" style="width:100%;box-sizing:border-box"></textarea>
+  <button id="copilot-open" type="button" class="btn">依頼をコピーして Copilot を開く</button>
+  <p>Copilot の回答を下に貼り付けてください。</p>
+  <textarea id="copilot-answer" rows="6" aria-label="Copilot の回答" style="width:100%;box-sizing:border-box" placeholder="回答の JSON を貼り付け"></textarea>
+  </div>
+  <p role="status" id="copilot-status"></p>
+  <div class="row-end"><button class="btn" id="copilot-cancel">キャンセル</button><button class="btn primary" id="copilot-apply">舞台に反映</button></div>
+</dialog>
 <dialog id="settings">
   <form id="settings-form" method="dialog">
     <h2>設定</h2>
     <section class="connect" aria-label="つなぐ"><h3>つなぐ</h3><div id="connect-rows" class="connect-rows"><p class="muted small">確かめています…</p></div></section>
     <h3>モデル</h3>
-    <label>設計役（指揮） <input name="cloudModel" list="designer-models"></label>
+    <p class="muted small field-note">欄を空にすると、候補が全部出ます。候補に無い名前も書けます。</p>
+    <label>設計役（指揮） <button class="btn mac-copilot" type="button" id="choose-copilot">Microsoft Copilot を選ぶ</button> <input name="cloudModel" list="designer-models" autocapitalize="off" spellcheck="false"></label>
     <datalist id="designer-models"></datalist>
+    <p class="muted small field-note where" data-where="cloudModel" hidden></p>
+    <p class="muted small field-note">別名（opus など）は、入っている Claude Code の版が指すモデルになります（2.1.352 では opus は Opus 5.5）。版を決めたいときは claude-opus-5-6 のように書きます。</p>
+    <label>考える深さ（設計役） <select name="cloudEffort"><option value="low">low</option><option value="medium">medium</option><option value="high">high</option><option value="xhigh">xhigh</option><option value="max">max</option></select></label>
+    <label class="check" data-needs="ultracode"><input type="checkbox" name="ultracode"> ultracode: 設計役が、読んで確かめる担当を何体も並べて進める（Claude のモデルだけ。時間と利用枠を多く使います。担当は、ファイルを書く道具を持ちません。舞台や実装の依頼に触る kuron の手は持っていて、使わないように伝えてあるだけです。使ったときは、返答の下に出ます）</label>
+    <details id="m365-settings">
+      <summary>Microsoft 365 Copilot 自動連携（組織向け・プレビュー）</summary>
+      <p class="muted small">組織の Entra アプリの ID を入力し、役割を選んで保存します。最初の依頼でサインインします。依頼と現在の舞台データが Microsoft 365 に送られ、回答が自動反映されます。共有元の舞台を開いた直後は手動で確認します。</p>
+      <label>テナント ID <input name="m365Tenant" autocomplete="off"></label>
+      <label>クライアント ID <input name="m365Client" autocomplete="off"></label>
+      <button class="btn" type="button" id="m365-designer">設計役に指定</button>
+      <button class="btn" type="button" id="m365-event">ボタン操作に指定</button>
+      <button class="btn" type="button" id="m365-forget">接続情報をメモリから消去</button>
+      <p id="m365-info" role="status"></p>
+    </details>
     <p class="muted small field-note">Claude のモデルはサブスクで動きます。この Mac のモデル（Ollama）を選ぶと、同じ Claude Code の仕組みのまま、つなぐ先を Ollama にして動きます（費用 0・遅め）。</p>
-    <label>考える深さ（Claude の設計役） <select name="cloudEffort"><option value="low">low</option><option value="medium">medium</option><option value="high">high</option></select></label>
-    <label>実装役 <select name="localModel"></select></label>
-    <label>画面のボタンを演じるモデル <input name="eventModel" list="event-models"></label>
+    <label>実装役 <input name="localModel" list="implementer-models" autocapitalize="off" spellcheck="false"></label>
+    <datalist id="implementer-models"></datalist>
+    <p class="muted small field-note where" data-where="localModel" hidden></p>
+    <label data-needs="implementerEffort">考える深さ（実装役） <select name="implementerEffort"><option value="low">low</option><option value="medium">medium</option><option value="high">high</option><option value="xhigh">xhigh</option><option value="max">max</option></select></label>
+    <label>画面のボタンを演じるモデル <input name="eventModel" list="event-models" autocapitalize="off" spellcheck="false"></label>
     <datalist id="event-models"></datalist>
-    <label>画面を説明するローカルモデル <select name="visionModel"></select></label>
+    <p class="muted small field-note where" data-where="eventModel" hidden></p>
+    <label data-needs="eventEffort">考える深さ（ボタンを演じる役） <select name="eventEffort"><option value="low">low</option><option value="medium">medium</option><option value="high">high</option><option value="xhigh">xhigh</option><option value="max">max</option></select></label>
+    <p class="muted small field-note">考える深さは、Claude のモデルにだけ効きます。深いほど時間と利用枠を使い、待つ時間の上限も長くなります。</p>
+    <label>画面を説明するモデル <input name="visionModel" list="vision-models" autocapitalize="off" spellcheck="false"></label>
+    <datalist id="vision-models"></datalist>
+    <p class="muted small field-note where" data-where="visionModel" hidden></p>
+    <p class="muted small field-note">Claude などを選ぶと、画面の絵がこの Mac の外へ送られます。</p>
+    <label data-needs="skeletonModel">最初の骨組み <select name="skeletonModel"><option value="auto">小さなモデルが先に描く</option><option value="designer">設計役と同じモデルで描く</option><option value="">描かない</option></select></label>
     <label class="check"><input type="checkbox" name="autoEscalate"> 実装役が直せないとき、自動で設計役に差し戻す</label>
+    <label class="check" data-needs="finalReview"><input type="checkbox" name="finalReview"> 実装の単位が全部終わったら、設計役に知らせて全体を見直させる（失敗と停止も知らせます。1 回に、設計役の 1 ターン分を使います。見直しで足した分が終わると、また見直します。あなたの発言をはさまずに続くのは 5 回までです）</label>
+    <label class="check" data-needs="outsidePort"><input type="checkbox" name="outsidePort"> 外からの依頼を受ける: この Mac のほかのプログラム（手伝いの AI など）が、開いている会話へ「発言・ボタンの操作・値の読み取り」を頼める（既定は切。依頼はこのフォルダの記録の inbox/ に置かれたファイルで届き、誰からかを会話に残します。実装に進む・設定の変更・止めるは、ここからはできません）</label>
     <label class="check"><input type="checkbox" name="fastMode"> 高速モード: 単純な動きは手元の d1-3B が判断する（既定は切。演じ方の候補は、演じるモデルが仕様書から 1 回書く。照合が要る動きは今までどおり演じるモデル）</label>
     <h3>ウェブ検索</h3>
     <label class="check"><input type="checkbox" name="webDesigner"> 設計役が調べられる</label>
     <label class="check"><input type="checkbox" name="webImplementer"> 実装役が調べられる</label>
     <p id="web-note" class="muted small field-note">Claude のモデルは Claude Code の検索を使います。この Mac のモデルは kuron の検索の手を使います。</p>
     <label>Language / 言語 <select id="lang-select"><option value="ja">日本語</option><option value="en">English</option></select></label>
+    <div id="settings-said" class="settings-said small" role="status" hidden></div>
     <div class="row-end"><button type="button" class="btn" data-close>閉じる</button><button type="submit" class="btn primary">保存</button></div>
   </form>
   <h3>確かめ方（このフォルダ）</h3>
   <div id="checks"></div>
   <form id="check-form" class="check-form">
-    <input name="cname" placeholder="名前（例: unit）" required pattern="[a-z][a-z0-9-]{0,40}" aria-label="確かめ方の名前">
-    <input name="crun" placeholder="コマンド（例: npm test）" required aria-label="コマンド">
+    <input name="cname" placeholder="名前（例: unit）" required pattern="[a-z][a-z0-9-]{0,40}" aria-label="確かめ方の名前" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">
+    <input name="crun" placeholder="コマンド（例: npm test）" required aria-label="コマンド" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">
     <input name="ctimeout" type="number" value="300" min="5" max="3600" aria-label="制限時間（秒）">
     <button type="submit" class="btn">許可する</button>
   </form>
@@ -185,7 +231,7 @@
 <dialog id="implement-dlg" class="implement-dlg">
   <form method="dialog">
     <h2>今の舞台で実装を始めますか？</h2>
-    <p class="muted">設計役が舞台をもとに作業票を書き、この Mac のローカルモデルが実装して、kuron が確かめます。設計役のターンの費用がかかります。</p>
+    <p class="muted">設計役が舞台をもとに作業票を書き、設定で選んだ実装役が実装して、kuron が確かめます。設計役と、Claude のモデルを選んだ実装役の分の費用がかかります。</p>
     <label class="impl-note">実装に添えること（任意）<textarea id="implement-note" rows="3" placeholder="例: まず案内所の端末の画面から"></textarea></label>
     <div class="row-end"><button type="button" class="btn" id="implement-cancel">やめる</button><button type="button" class="btn primary" id="implement-go">実装を始める</button></div>
   </form>

@@ -39,7 +39,7 @@ const P = "http://127.0.0.1:" + pages.address().port;
 process.env.KURON_OLLAMA = P;
 process.env.FAKE_SEARCH = JSON.stringify([{ title: "Widget docs", url: "https://example.com/widget", snippet: "widget() makes one." }]);
 
-const H = await macHost(world({ name: "テスト" }), { FAKE_MS: "120" }, { cloudModel: "opus", cloudEffort: "medium" });
+const H = await macHost(world({ name: "テスト" }), { FAKE_MS: "120" }, { cloudModel: "opus", cloudEffort: "medium", skeletonModel: "" }); // no first rough shape: only the turns are counted here
 const base = "http://127.0.0.1:" + H.host.port;
 const api = async (path, body) => (await fetch(base + path, { method: body ? "POST" : "GET", headers: { "x-kuron-token": H.host.token, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined })).json();
 const chatCalls = () => H.calls().filter((c) => c.role === "chat");
@@ -141,7 +141,7 @@ try {
   await until(() => c.evaluate(`!!document.getElementById("settings-btn")`), 15000, "the page");
   await c.evaluate(`document.getElementById("settings-btn").click()`);
   await until(() => c.evaluate(`document.getElementById("settings").open`), 3000, "the settings");
-  const opts = await until(() => c.evaluate(`(() => { const o = [...document.querySelector("[name=localModel]").options].map((x) => x.value); return o.includes("claude-opus-5-5") && o })()`), 8000, "Claude models for the implementer");
+  const opts = await until(() => c.evaluate(`(() => { const o = [...document.querySelector("[name=localModel]").list.options].map((x) => x.value); return o.includes("claude-opus-5-5") && o })()`), 8000, "Claude models for the implementer");
   assert.ok(opts.includes("claude-haiku-5-5") && opts.includes("claude-sonnet-5-5"));
   assert.ok(await c.evaluate(`document.querySelector("[name=webDesigner]").checked && !document.querySelector("[name=webImplementer]").checked`), "the web as saved");
   assert.ok(await c.evaluate(`[...document.getElementById("designer-models").options].some((o) => o.value === "opus")`));

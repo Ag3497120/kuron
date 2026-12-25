@@ -17,11 +17,13 @@ workers_dev = true
 # (where the sign-in returns).
 LIVE_ORIGIN = "https://ag3497120.github.io"
 LIVE_PAGE_URL = "https://ag3497120.github.io/kuron/live/"
-# The trial window (UTC). Outside it, nothing calls the model.
+# The trial window (UTC). Outside it, nothing calls the model. It ends with 12-16 in Japan (15:00 UTC): $200 in 11 days.
 LIVE_START = "2026-12-05T00:00:00Z"
-LIVE_END = "2026-12-19T00:00:00Z"
+LIVE_END = "2026-12-16T15:00:00Z"
 # Budget caps in US dollars, counted in this Worker's own ledger (D1). The Anthropic workspace limit is the hard stop.
-LIVE_DAILY_USD = "15"
+# LIVE_DAILY_USD is a fixed amount a day, or "auto": what is left of LIVE_BUDGET_USD, shared evenly over the days left
+# (UTC days, today included), so a quiet day's share moves to the days after it.
+LIVE_DAILY_USD = "auto"
 LIVE_BUDGET_USD = "200"
 # GitHub accounts younger than this many days are turned away (makes throwaway accounts less useful).
 LIVE_MIN_ACCOUNT_DAYS = "30"
@@ -31,15 +33,18 @@ LIVE_MAX_TOKENS = "12000"
 # Server-side refusal fallbacks stay off: a refused idea would be run again on another model at that model's prices
 # (up to 2.5 times Sonnet's), which the ledger above cannot price. Remove this line to turn them on.
 LIVE_FALLBACKS = "off"
+# The live trial is retired: its one call (/api/live/design) answers "closed" unless LIVE_DESIGN = "on".
 # The try site (pages/try/ on GitHub Pages): kuron in the visitor's browser, both roles on Claude Haiku 5.5 through
 # /api/try/messages, with each visitor's own daily cap on top of the caps above (same ledger, same window).
+# No sign-in: only visitors in a country where Claude is offered are answered (server/region.js, Cloudflare's
+# request.cf.country), and each visitor is counted by a hash of their address. GitHub sign-in is only the retired trial's.
 TRY_PAGE_URL = "https://ag3497120.github.io/kuron/try/"
 TRY_MODEL = "claude-haiku-5-5"
-TRY_USER_DAILY_USD = "0.5"
+TRY_USER_DAILY_USD = "1"
 TRY_PRICE_IN = "0.1"
 TRY_PRICE_OUT = "0.5"
 # The Client ID of the GitHub OAuth app (public; the secret is set with wrangler, above).
-GITHUB_CLIENT_ID = ""
+GITHUB_CLIENT_ID = "Ov23liKYScgb1E9WXj4B"
 
 # One run per GitHub account and the budget ledger. Create it with  npx wrangler d1 create kuron-live ,
 # put the id it prints below, then  npx wrangler d1 execute kuron-live --remote --file schema.sql
