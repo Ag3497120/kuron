@@ -1,0 +1,35 @@
+# kuron connect: kuron as a connector for Claude. Step by step: docs/CONNECT.ja.md
+# A Worker of its own, apart from live/ (which holds the Anthropic key): this one calls no model and has no key.
+# Secrets never go in this file. Set each once, in this folder:
+#   npx wrangler secret put GITHUB_CLIENT_SECRET   the client secret of this connector's own GitHub OAuth app
+#   npx wrangler secret put SESSION_SECRET         32 or more random characters (signs the stage pages' sign-in)
+name = "kuron-connect"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+# global_fetch_strictly_public: needed to read Claude's client document safely (the OAuth library checks for it)
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+workers_dev = true
+preview_urls = false
+
+[build]
+command = "node build.mjs"
+
+[assets]
+directory = "public"
+html_handling = "none"
+
+[vars]
+# this Worker's own address, without a slash at the end
+PUBLIC_ORIGIN = ""
+GITHUB_CLIENT_ID = ""
+# the GitHub account numbers that may use it, separated by commas. Empty: nobody.
+ALLOWED_GITHUB_IDS = ""
+
+[[kv_namespaces]]
+binding = "OAUTH_KV"
+id = "REPLACE-WITH-THE-ID"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kuron-connect"
+database_id = "REPLACE-WITH-THE-ID"
