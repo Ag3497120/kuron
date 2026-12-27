@@ -1,0 +1,427 @@
+{
+  "kuron": "kuron-stage",
+  "version": 1,
+  "made": "2026-12-16",
+  "name": "Warehouse stock",
+  "lang": "en",
+  "tz": "Asia/Tokyo",
+  "brief": "One screen for a warehouse clerk: stock, receiving, picking, purchase orders and an audit.\nCollections: items (id = part number, name, qty, reorder_point, reorder_qty, on_order), shipments (id, sku, qty, status: to pick / shipped / short), orders (id = PO-part number, sku, qty), log (seq, sku, kind: opening / receive / ship, delta, after). The value seq is the last log number.\n- Receive (a row's button, inputs.qty): only when qty > 0. Adds qty to the stock and a log row; if the part is on order, that order is removed.\n- Create a shipment (inputs.sku, inputs.ship_qty): when qty > 0, adds a shipment to pick.\n- Pick (a shipment's row): with enough stock, takes it, logs it and marks the shipment shipped. With too little, takes nothing and marks it short (no partial shipments). When the stock falls below the reorder point and nothing is on order, one purchase order is added. At most one order per part.\n- Audit (a button): adds up each part's log and compares it with the stock.\nThe stock never changes except through the log.",
+  "values": {
+    "seq": 7,
+    "audit_result": "Not audited yet",
+    "wh_page": "<style>\n.w{background:#f4f5f7;color:#1d2330;font-family:-apple-system,sans-serif;padding:16px;display:grid;grid-template-columns:1.3fr 1fr;gap:14px}\n.c{background:#fff;border:1px solid #dde1e8;border-radius:8px;padding:12px}\nh2{font-size:14px;margin:0 0 8px;color:#334}\ntable{width:100%;border-collapse:collapse;font-size:13px}\ntd,th{padding:5px 6px;border-bottom:1px solid #eef0f3;text-align:left}\nth{color:#667;font-weight:600;font-size:12px}\n.n{text-align:right;font-variant-numeric:tabular-nums}\nbutton{background:#2f6fde;color:#fff;border:0;border-radius:5px;padding:4px 10px;font-size:12px;cursor:pointer}\nbutton.g{background:#4a5568}\ninput,select{border:1px solid #cbd2dc;border-radius:5px;padding:4px 6px;font-size:13px;width:70px;background:#fff;color:#1d2330}\n.bar{display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:13px}\n.st{font-size:11px;padding:2px 6px;border-radius:9px;background:#e8edf5}\n.st-short{background:#fde2e2;color:#a12}\n.st-shipped{background:#e1f4e6;color:#176}\n.oo-true{color:#b56a00;font-weight:600}\n.audit{font-size:13px;padding:8px;background:#eef4ff;border-radius:6px;margin-top:8px}\n.log{max-height:260px;overflow:auto}\n.span2{grid-column:1/3}\n</style>\n<div class=\"w\">\n<div class=\"c\">\n<h2 data-from=\"said: warehouse stock\">Stock</h2>\n<div class=\"bar\">Quantity <input type=\"number\" name=\"qty\" value=\"100\"> <span style=\"color:#667\">→ press Receive on a row</span></div>\n<table><tr><th>Part</th><th>Name</th><th class=\"n\">Stock</th><th class=\"n\">Reorder at</th><th>On order</th><th></th></tr>\n<template data-each=\"items\" data-sort=\"id\"><tr><td>{id}</td><td>{name}</td><td class=\"n\"><b>{qty}</b></td><td class=\"n\">{reorder_point}</td><td class=\"oo-{on_order}\">{on_order}</td><td><button data-intent=\"Receive\" data-from=\"said: receiving raises the count\">Receive</button></td></tr></template>\n</table>\n</div>\n<div class=\"c\">\n<h2 data-from=\"said: picking a shipment lowers it\">Shipments</h2>\n<div class=\"bar\"><select name=\"sku\" style=\"width:90px\"><option>A-100</option><option>B-200</option><option>C-300</option><option>D-400</option></select> qty <input type=\"number\" name=\"ship_qty\" value=\"10\"> <button class=\"g\" data-intent=\"Create a shipment\" data-from=\"said: shipments\">Create</button></div>\n<table><tr><th>Shipment</th><th>Part</th><th class=\"n\">Qty</th><th>Status</th><th></th></tr>\n<template data-each=\"shipments\" data-sort=\"id\" data-empty=\"No shipments\"><tr><td>{id}</td><td>{sku}</td><td class=\"n\">{qty}</td><td><span class=\"st st-{status}\">{status}</span></td><td><button data-intent=\"Pick\" data-from=\"said: picking lowers it\">Pick</button></td></tr></template>\n</table>\n<h2 style=\"margin-top:14px\" data-from=\"said: orders are made automatically\">Purchase orders (automatic)</h2>\n<table><tr><th>On order</th><th>Part</th><th class=\"n\">Quantity</th></tr>\n<template data-each=\"orders\" data-sort=\"id\" data-empty=\"No orders\"><tr><td>{id}</td><td>{sku}</td><td class=\"n\">{qty}</td></tr></template>\n</table>\n</div>\n<div class=\"c span2\">\n<h2 data-from=\"said: every change stays in the audit log\">Audit log</h2>\n<div class=\"log\"><table><tr><th class=\"n\">#</th><th>Part</th><th>Kind</th><th class=\"n\">Change</th><th class=\"n\">Left</th></tr>\n<template data-each=\"log\" data-sort=\"seq\"><tr><td class=\"n\">{seq}</td><td>{sku}</td><td>{kind}</td><td class=\"n\">{delta}</td><td class=\"n\">{after}</td></tr></template>\n</table></div>\n<div class=\"audit\"><button class=\"g\" data-intent=\"Audit\" data-from=\"said: adding up the log always gives the stock\">Add up the log and compare</button> &nbsp;{audit_result}</div>\n</div>\n</div>"
+  },
+  "collections": {
+    "items": [
+      {
+        "id": "A-100",
+        "name": "Bolt M6",
+        "qty": 120,
+        "reorder_point": 50,
+        "reorder_qty": 200,
+        "on_order": false
+      },
+      {
+        "id": "B-200",
+        "name": "Nut M6",
+        "qty": 40,
+        "reorder_point": 60,
+        "reorder_qty": 300,
+        "on_order": true
+      },
+      {
+        "id": "C-300",
+        "name": "Washer",
+        "qty": 80,
+        "reorder_point": 30,
+        "reorder_qty": 100,
+        "on_order": false
+      },
+      {
+        "id": "D-400",
+        "name": "L bracket",
+        "qty": 12,
+        "reorder_point": 10,
+        "reorder_qty": 40,
+        "on_order": false
+      }
+    ],
+    "orders": [
+      {
+        "id": "PO-B-200",
+        "sku": "B-200",
+        "qty": 300
+      }
+    ],
+    "log": [
+      {
+        "seq": 1,
+        "sku": "A-100",
+        "kind": "opening",
+        "delta": 150,
+        "after": 150,
+        "id": "i1"
+      },
+      {
+        "seq": 2,
+        "sku": "B-200",
+        "kind": "opening",
+        "delta": 100,
+        "after": 100,
+        "id": "i2"
+      },
+      {
+        "seq": 3,
+        "sku": "C-300",
+        "kind": "opening",
+        "delta": 80,
+        "after": 80,
+        "id": "i3"
+      },
+      {
+        "seq": 4,
+        "sku": "D-400",
+        "kind": "opening",
+        "delta": 20,
+        "after": 20,
+        "id": "i4"
+      },
+      {
+        "seq": 5,
+        "sku": "A-100",
+        "kind": "ship",
+        "delta": -30,
+        "after": 120,
+        "id": "i5"
+      },
+      {
+        "seq": 6,
+        "sku": "B-200",
+        "kind": "ship",
+        "delta": -60,
+        "after": 40,
+        "id": "i6"
+      },
+      {
+        "seq": 7,
+        "sku": "D-400",
+        "kind": "ship",
+        "delta": -8,
+        "after": 12,
+        "id": "i7"
+      }
+    ],
+    "shipments": [
+      {
+        "id": "S-1",
+        "sku": "D-400",
+        "qty": 5,
+        "status": "to pick"
+      },
+      {
+        "id": "S-2",
+        "sku": "A-100",
+        "qty": 80,
+        "status": "to pick"
+      },
+      {
+        "id": "S-3",
+        "sku": "C-300",
+        "qty": 100,
+        "status": "to pick"
+      }
+    ]
+  },
+  "screens": [
+    {
+      "name": "Warehouse",
+      "device": "Warehouse office PC",
+      "frame": "desktop",
+      "parts": [
+        {
+          "kind": "page",
+          "value": "wh_page",
+          "from": "said: warehouse stock"
+        }
+      ]
+    }
+  ],
+  "timers": [],
+  "checks": [
+    {
+      "name": "Pick below the reorder point, an order is made, receiving closes it, the audit matches",
+      "steps": [
+        {
+          "intent": "Pick",
+          "item": "shipment S-2 (80 of A-100)"
+        },
+        {
+          "intent": "Receive",
+          "item": "part A-100",
+          "inputs": {
+            "qty": 200
+          }
+        },
+        {
+          "intent": "Audit"
+        }
+      ],
+      "expect": [
+        "after S-2, A-100 has 40 left and PO-A-100 for 200 is made",
+        "after receiving, A-100 has 240, PO-A-100 is gone and on_order=false",
+        "the log has ship -80 and receive +200",
+        "the audit says that all parts match"
+      ]
+    }
+  ],
+  "reality": null,
+  "output": {
+    "sounds": [],
+    "bands": []
+  },
+  "moves": {
+    "Create a shipment": {
+      "rule": "when qty > 0: add it to shipments, to pick",
+      "ways": [
+        {
+          "name": "invalid",
+          "when": "quantity is 0 or less",
+          "if": "=num(inputs.ship_qty) <= 0",
+          "changes": [],
+          "values": {},
+          "reply": "Enter a quantity of 1 or more.",
+          "source": "designer"
+        },
+        {
+          "name": "create",
+          "when": "quantity is above 0",
+          "if": "=num(inputs.ship_qty) > 0",
+          "changes": [
+            {
+              "op": "add",
+              "collection": "shipments",
+              "item": {
+                "sku": "{inputs.sku}",
+                "qty": "=num(inputs.ship_qty)",
+                "status": "to pick"
+              }
+            }
+          ],
+          "values": {},
+          "reply": "Shipment created.",
+          "source": "designer"
+        }
+      ]
+    },
+    "Pick": {
+      "rule": "Ships what was asked. With too little stock nothing changes. Below the reorder point, one order is added if there is none.",
+      "ways": [
+        {
+          "name": "done",
+          "when": "already done",
+          "if": "=get(find(collections.shipments,\"id\",item.id),\"status\") == \"shipped\"",
+          "changes": [],
+          "values": {},
+          "reply": "Already shipped.",
+          "source": "designer"
+        },
+        {
+          "name": "short",
+          "when": "not enough stock",
+          "if": "=get(find(collections.shipments,\"id\",item.id),\"status\") != \"shipped\" && get(find(collections.items,\"id\",item.sku),\"qty\") < item.qty",
+          "changes": [
+            {
+              "op": "update",
+              "collection": "shipments",
+              "id": "{item.id}",
+              "set": {
+                "status": "short"
+              }
+            }
+          ],
+          "values": {},
+          "reply": "Not shipped: not enough stock.",
+          "source": "designer"
+        },
+        {
+          "name": "pick",
+          "when": "enough stock",
+          "if": "=get(find(collections.shipments,\"id\",item.id),\"status\") != \"shipped\" && item.qty > 0 && get(find(collections.items,\"id\",item.sku),\"qty\") >= item.qty",
+          "changes": [
+            {
+              "op": "let",
+              "set": {
+                "stock": "=find(collections.items,\"id\",item.sku)"
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "after": "=local.stock.qty - item.qty",
+                "order": "=local.stock.qty - item.qty < local.stock.reorder_point && !local.stock.on_order"
+              }
+            },
+            {
+              "op": "update",
+              "collection": "items",
+              "id": "{item.sku}",
+              "set": {
+                "qty": "=local.after",
+                "on_order": "=local.stock.on_order || local.order"
+              }
+            },
+            {
+              "op": "add",
+              "if": "=local.order",
+              "collection": "orders",
+              "item": {
+                "id": "PO-{item.sku}",
+                "sku": "{item.sku}",
+                "qty": "=local.stock.reorder_qty"
+              }
+            },
+            {
+              "op": "add",
+              "collection": "log",
+              "item": {
+                "seq": "=values.seq + 1",
+                "sku": "{item.sku}",
+                "kind": "ship",
+                "delta": "=-item.qty",
+                "after": "=local.after"
+              }
+            },
+            {
+              "op": "update",
+              "collection": "shipments",
+              "id": "{item.id}",
+              "set": {
+                "status": "shipped"
+              }
+            }
+          ],
+          "values": {
+            "seq": "=values.seq + 1"
+          },
+          "reply": "{item.sku} shipped. {local.after} left.",
+          "source": "designer"
+        }
+      ]
+    },
+    "Audit": {
+      "rule": "Adds up the log for each part and shows the parts that differ from the stock.",
+      "ways": [
+        {
+          "name": "check",
+          "when": "always",
+          "changes": [
+            {
+              "op": "let",
+              "set": {
+                "diff": "=where(collections.items, row.qty != sumif(collections.log,\"delta\",\"sku\",row.id))"
+              }
+            },
+            {
+              "op": "each",
+              "collection": "items",
+              "where": "=has(local.diff,\"id\",row.id)",
+              "set": {
+                "audit": "=row.id + \" off by \" + str(row.qty - sumif(collections.log,\"delta\",\"sku\",row.id))"
+              }
+            }
+          ],
+          "values": {
+            "audit_result": "=len(local.diff) == 0 ? \"All parts match (\" + str(count(collections.log)) + \" log rows)\" : join(pluck(where(collections.items, has(local.diff,\"id\",row.id)),\"audit\"), \", \")"
+          },
+          "reply": "{values.audit_result}",
+          "source": "designer"
+        }
+      ]
+    },
+    "Receive": {
+      "rule": "when qty > 0: add it to the stock and the log, and remove the order if there is one",
+      "ways": [
+        {
+          "name": "invalid",
+          "when": "quantity is 0 or less",
+          "if": "=num(inputs.qty) <= 0",
+          "changes": [],
+          "values": {},
+          "reply": "Enter a quantity of 1 or more.",
+          "source": "designer"
+        },
+        {
+          "name": "withorder",
+          "when": "receiving a part that is on order",
+          "if": "=num(inputs.qty) > 0 && item.on_order == true",
+          "changes": [
+            {
+              "op": "update",
+              "collection": "items",
+              "id": "{item.id}",
+              "set": {
+                "qty": "=item.qty + num(inputs.qty)",
+                "on_order": false
+              }
+            },
+            {
+              "op": "add",
+              "collection": "log",
+              "item": {
+                "seq": "=values.seq + 1",
+                "sku": "{item.id}",
+                "kind": "receive",
+                "delta": "=num(inputs.qty)",
+                "after": "=item.qty + num(inputs.qty)"
+              }
+            },
+            {
+              "op": "remove",
+              "collection": "orders",
+              "id": "PO-{item.id}"
+            }
+          ],
+          "values": {
+            "seq": "=values.seq + 1"
+          },
+          "reply": "{item.id} received, and its order is closed.",
+          "source": "designer"
+        },
+        {
+          "name": "plain",
+          "when": "receiving a part that is not on order",
+          "if": "=num(inputs.qty) > 0 && item.on_order != true",
+          "changes": [
+            {
+              "op": "update",
+              "collection": "items",
+              "id": "{item.id}",
+              "set": {
+                "qty": "=item.qty + num(inputs.qty)"
+              }
+            },
+            {
+              "op": "add",
+              "collection": "log",
+              "item": {
+                "seq": "=values.seq + 1",
+                "sku": "{item.id}",
+                "kind": "receive",
+                "delta": "=num(inputs.qty)",
+                "after": "=item.qty + num(inputs.qty)"
+              }
+            }
+          ],
+          "values": {
+            "seq": "=values.seq + 1"
+          },
+          "reply": "{item.id} received.",
+          "source": "designer"
+        }
+      ]
+    }
+  },
+  "nextId": 8,
+  "by": "kuron (checked version)",
+  "note": "The same stage as the Japanese one, with its words translated; the rules are unchanged. Press Pick on S-1: the brackets fall below their reorder point and an order is made by itself. Audit checks the stock against the log."
+}

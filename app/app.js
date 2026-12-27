@@ -958,7 +958,7 @@ async function renderConnect() {
     box.append(r);
   };
   // the try site reaches one model through the site's server
-  if (c.site) return row(c.site.signedIn, "kuron のウェブ版（Claude Haiku 5.5）", c.site.signedIn ? `サインイン中（${c.site.login}）` : "サインインしていません", c.site.how);
+  if (c.site) return row(c.site.signedIn, "kuron のウェブ版", c.site.signedIn ? "使えます" : "使えません", c.site.how);
   row(c.claude.found && c.claude.signedIn, "Claude（サブスク）", !c.claude.found ? "Claude Code が見つかりません" : c.claude.signedIn ? `つながっています（${c.claude.version}）` : "ログインがまだです",
     c.claude.found && c.claude.signedIn ? "Claude のモデルを選んだ役（ふだんは設計役の Opus と演じる Haiku）は、この Mac の Claude Code のログイン（Pro・Max・Team のサブスク）で動きます。" : !c.claude.found ? "Claude Code を入れてください（claude.com/claude-code）。入れたら、ターミナルで claude を開き /login で、お使いのサブスク（Pro・Max・Team）にログインします。この Mac のモデルを設計役にするときも、Claude Code の仕組みを使います。" : "ターミナルで claude を開き、/login でお使いのサブスク（Pro・Max・Team）にログインしてください。");
   if (c.copilot) row(c.copilot.found, "Microsoft Copilot", c.copilot.found ? "Mac アプリを検出" : "ブラウザで開きます",

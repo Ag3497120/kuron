@@ -595,6 +595,10 @@ html[data-site="try"] #settings h3:has(+ #checks) { display: none; }
 .try-gate-box h2 { margin: 4px 0 0; font-size: 22px; font-weight: 600; letter-spacing: .04em; }
 .try-gate-box p { margin: 0; line-height: 1.7; }
 .try-notes { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.75; color: var(--muted); }
+.try-left { width: 100%; font-size: 14px; }
+.try-left progress { width: 100%; height: 8px; margin-top: 6px; accent-color: #6a52e3; }
+.try-samples { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; padding-top: 12px; border-top: 1px solid var(--rim); font-size: 13.5px; }
+.try-samples p { width: 100%; }
 .try-reason { color: #9a4a12; font-size: 13.5px; }
 .try-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .try-agree { font-size: 13.5px; display: inline-flex; align-items: center; gap: 6px; }

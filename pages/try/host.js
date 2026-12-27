@@ -1,24 +1,28 @@
 // kuron on its website (the try site). The page is kuron for Mac's own (app/), and this file plays its host: every
 // /api/app/... call the page makes is answered here, in the browser. The world and the conversations are kept in this
-// browser only (localStorage). Declared rules run locally. The designer and remaining presses use Claude Haiku 5.5, reached
-// through kuron's Worker (live/server/try.js): no sign-in; it answers in the countries where Claude is offered, with caps
-// on what each visitor and the whole site spend.
+// browser only (localStorage). Declared rules run locally. The designer and the remaining presses use the models the site's
+// Worker names (live/server/try.js, /api/try/me): no sign-in; it answers in the countries where Claude is offered, for as
+// long as the trial and its credits last. The finished stages (try/samples/) work without any model, also when it is over.
 // The hands are kuron's own (lib/hands.js), so a stage behaves as it does in the app. What needs kuron for Mac (folders,
 // implementing with a model on the Mac, the screen recorder, Ollama, the parts catalog, web search) is not here: a stage
 // can be written as a kuron file and opened in kuron for Mac.
 import { WorldCore } from "./lib/world-core.js";
 import { playDeclared } from "./lib/moves.js";
-import { HANDS, handsFor, shapeProblems, VIEW_TYPES } from "./lib/hands.js";
+import { HANDS, shapeProblems, VIEW_TYPES } from "./lib/hands.js";
+import { WEB_HANDS, EVENT_HANDS } from "./lib/web-turns.js";
 import { check as checkSources, report as sourcesReport } from "./lib/provenance.js";
-import { SKELETON_PROMPT, SKELETON_SCHEMA, normalize as normalizeSkeleton, emptyStage } from "./lib/skeleton.js";
-import { ROLE_PROMPTS, contextText, SHARED_PROMPT, ORIGIN_PROMPT } from "./lib/prompts.js";
+import { normalize as normalizeSkeleton, emptyStage } from "./lib/skeleton.js";
+import { contextText } from "./lib/prompts.js";
 import { stageOf, readStage, summary, ownerOf } from "./web/stage-format.js";
 
-const MODEL = "claude-haiku-5-5";
 const API = (document.querySelector('meta[name="kuron-try-api"]')?.content || "").replace(/\/$/, "");
 const SHARE_SITE = new URL("../share/", location.href).href;
 const realFetch = window.fetch.bind(window);
 const RealEventSource = window.EventSource;
+
+// what the Worker says of the trial (/api/try/me): whether it answers this visitor, its models, and what is left
+let me = { allowed: false, open: false, budget: false, models: { design: "claude-opus-5-6", press: "claude-haiku-5-5" } };
+const modelName = (id) => { const m = /^claude-([a-z]+)-(\d+)-(\d+)/.exec(id || ""); return m ? `Claude ${m[1][0].toUpperCase() + m[1].slice(1)} ${m[2]}.${m[3]}` : String(id || "AI"); };
 
 /* ---------- what this browser keeps ---------- */
 const KEY = "kuron.try.";
@@ -43,14 +47,25 @@ window.EventSource = function (url, opts) { return String(url).includes("/api/ap
 const send = (ev) => { for (const s of sources) s.emit(ev); };
 
 /* ---------- the model, through kuron's Worker ---------- */
-const ERRORS = { region: "この国・地域からは使えません（Claude が提供されている国と地域だけで動きます）", closed: "試せる期間の外です", budget: "このサイト全体の今日の上限に達しました。明日またお試しください", "user-budget": "今日あなたが使える分を使い切りました。明日またお試しください", refused: "この内容には答えられません（安全のための判定）", "too-large": "一度に送る内容が大きすぎます", "bad-request": "送り方が正しくありません" };
+const ERRORS = { region: "この国・地域からは使えません（Claude が提供されている国と地域だけで動きます）", closed: "試せる期間の外です", budget: "今回の分のクレジットを使い切りました。見本の舞台は、このあとも触れます", "user-budget": "おひとりが使える分を使い切りました。見本の舞台は、このあとも触れます", busy: "混み合っています。少し待ってから、もう一度送ってください", model: "AI から返事がありませんでした。もう一度送ってください", refused: "この内容には答えられません（安全のための判定）", "too-large": "一度に送る内容が大きすぎます", "bad-request": "送り方が正しくありません" };
+// why the model does not answer any more: the way in comes back with the reason and the finished stages
+const OVER = { region: "try.region", closed: "try.closed", budget: "try.budget", "user-budget": "try.mine" };
+const BUSY_WAITS = [4000, 10000, 20000];
+const pause = (ms, signal) => new Promise((done, stop) => { const t = setTimeout(done, ms); signal?.addEventListener("abort", () => { clearTimeout(t); stop(Error("aborted")); }, { once: true }); });
 async function model(body, signal) {
   if (!API) throw Error("試すサイトのサーバーがまだ用意されていません（準備中）");
-  const r = await realFetch(API + "/api/try/messages", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
-  const j = await r.json().catch(() => ({}));
-  if (j.error === "region") gate("try.region");
-  if (!r.ok) throw Error(ERRORS[j.error] || j.error || "サーバーが " + r.status + " を返しました");
-  return j; // { content, stop_reason, usage, cost }
+  // a finished stage opens without the notes; the first call to the model waits for them
+  if (!load("agreed", false)) { gate("try.first"); throw Error("はじめに、サイトの説明を読んで同意してください"); }
+  for (let i = 0; ; i++) {
+    const r = await realFetch(API + "/api/try/messages", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
+    const j = await r.json().catch(() => ({}));
+    // a crowded moment does not lose the turn: what is on the stage so far is kept and the same call is made again
+    if (j.error === "busy" && i < BUSY_WAITS.length) { await pause(BUSY_WAITS[i], signal); continue; }
+    if (OVER[j.error]) gate(OVER[j.error]);
+    if (!r.ok) throw Error(ERRORS[j.error] || j.error || "サーバーが " + r.status + " を返しました");
+    if (j.left && me.left) me.left = j.left;
+    return j; // { content, stop_reason, usage, cost, left }
+  }
 }
 
 /* ---------- conversations and their worlds ---------- */
@@ -89,21 +104,7 @@ function removeConversation(id) {
   if (conv?.id === id) { const next = list()[0]; next ? openConversation(next) : newConversation(); }
 }
 
-/* ---------- the designer (Haiku 5.5): one turn of tool calls with kuron's hands ---------- */
-const WEB_PROMPT = `You are the designer inside kuron's web version, where people try kuron. The person describes an idea; you make it exist on the stage as a system they can use by hand right now, through your hands (tools). Never write implementation code: everything on the stage happens through the hands, and declared rules and the system model play presses through the same hands, so nothing on the stage is a picture of a state.
-- First decide what it is to the person using it (a tool for work, a game, a board, a map, an instrument, something else) and choose the face that fits: ordinary parts for records and queues; a page in your own HTML and CSS (write_page and a page part) when the look and layout are part of the idea; a drawing that can be touched (draw); a stage of moving bodies (set_stage) for what must answer many times a second; a 3D world drawn on the GPU in real time (set_scene and a part of kind scene) when the idea is a place to see or move through. Then: write_brief (the name, the language, and what the system does for each intent, including judgements ordinary code could not make); apply (the collections with realistic test data, so it can be tried at once); define_screen (a screen for each device or role, only what the core needs; buttons carry intents in plain words); set_timer when time passing matters. Show the first screen early, then write_moves for intents the brief decides, with = expressions and mutually exclusive conditions. Pages name values in braces and list collections with templates, so they follow the world as presses change it.
-- When the person asks for a change, make it through the hands and keep everything else as it is. Write what several pages share once with write_page into a value of its own and include it with <div data-include="that value"></div>; change a written page with edit_page instead of writing it again.
-- Systems that are not apps (AI internals, protocols, schedulers, data structures, signals, game scenes, circuits) go on the stage through show_scene, with the view types that fit.
-- What must follow the device many times a second (where the viewer is from the camera, the phone's tilt, a sound's pitch or a clap, the place, keys held down, the mouse's movement) goes in a page as live bindings (data-live-style, data-live-text, data-live-when, and data-live-var for values kept from frame to frame, such as a camera flown with held keys; see write_page): they run on the device without a turn of yours, so never make each step of a movement a press. A file the person brings in is an <input type="file" name="…"> in a page (its text, or the picture, comes with the next press), and one they take away is data-download.
-- When the idea needs something no hand can do (a capability kuron does not have yet, such as making a picture from a photo), say so with report_missing (what, why, and how the stage stands it in), stand it in as closely as the hands allow and go on; never pretend a stand-in is the real thing.
-- On the first message a skeleton may already be on the stage (parts marked skeleton), laid out in seconds from the person's words while you work. Define again (define_screen) every skeleton screen you keep, under the same name; a skeleton screen you do not define again is removed when your turn ends.
-- Everything that carries meaning says where it came from: a from on screen parts and stage bodies, data-from on page elements that do something and on headings, sources in write_brief. said: quotes the person's own words exactly; added: marks your own addition and says why. Before you end a turn that changed the stage, call check_sources and fix what it lists.
-- This web version has no implementing, no catalog of parts and no web search. When the person wants to build it for real, tell them to write the stage as a kuron file (the 共有 button) and open it in kuron for Mac.
-- Reply in a sentence or two: what you made or changed and, in a word, what is still undecided. Reply in the person's language.`;
-// the hands on the web: the stage's own, the scene, asking the person (no jobs, no catalog, no recorder)
-const WEB_HANDS = [...handsFor("shared"), ...HANDS.filter((h) => ["report_missing", "check_sources"].includes(h.name))].filter((h) => !h.name.startsWith("parts_"));
-const EVENT_HANDS = handsFor("event");
-const toolsOf = (hands) => hands.map((h) => ({ name: h.name, description: h.description, input_schema: h.input }));
+/* ---------- the designer: one turn of tool calls with kuron's hands (the prompts and hands: lib/web-turns.js) ---------- */
 const brief = (input) => { const s = JSON.stringify(input ?? {}); return s.length > 160 ? s.slice(0, 157) + "…" : s; };
 const resultText = (res) => (res.content || []).map((c) => (c.type === "text" ? c.text : "[image]")).join("\n");
 
@@ -154,12 +155,12 @@ async function runHand(turn, name, args) {
   }
 }
 // one model turn: rounds of tool calls until the model answers in words
-async function modelTurn({ role, system, text, hands, rounds, effort, onText, onTool, signal, turn }) {
+async function modelTurn({ role, from, text, hands, rounds, onText, onTool, signal, turn }) {
   const messages = [{ role: "user", content: text }];
   const used = { in: 0, out: 0, cacheRead: 0, cacheWrite: 0, cost: 0 };
   let said = "";
   for (let i = 0; i < rounds; i++) {
-    const r = await model({ role, system, messages, tools: toolsOf(hands), max_tokens: role === "event" ? 4000 : 12000, effort }, signal);
+    const r = await model({ role, ...(from ? { from } : {}), messages }, signal);
     const u = r.usage || {};
     used.in += u.input_tokens || 0; used.out += u.output_tokens || 0; used.cacheRead += u.cache_read_input_tokens || 0; used.cacheWrite += u.cache_creation_input_tokens || 0; used.cost += Number(r.cost) || 0;
     const blocks = r.content || [];
@@ -199,11 +200,10 @@ function chatTurn(c, message, { kind = "user" } = {}) {
   const ctl = new AbortController(), w = world;
   running.set(c.id, ctl);
   const turn = { role: c.shared ? "shared" : "chat", world: w, hands: WEB_HANDS, asks: [], calls: [], images: [], emit: send };
-  const system = WEB_PROMPT + (c.shared ? "\n" + SHARED_PROMPT : c.origin ? "\n" + ORIGIN_PROMPT : "");
-  const reply = { role: "assistant", text: "", tools: [], at: now(), models: [MODEL] };
+  const reply = { role: "assistant", text: "", tools: [], at: now(), models: [me.models.design] };
   send({ type: "chat-start", conv: c.id });
   modelTurn({
-    role: "chat", system, hands: WEB_HANDS, rounds: 24, effort: "medium", signal: ctl.signal, turn,
+    role: "chat", from: c.shared ? "shared" : c.origin ? "origin" : "", hands: WEB_HANDS, rounds: 24, signal: ctl.signal, turn,
     text: digest(c) + contextText(w, message, "chat"),
     onText: (t) => { reply.text += (reply.text ? "\n\n" : "") + t; send({ type: "chat-delta", conv: c.id, text: (reply.text === t ? "" : "\n\n") + t }); },
     onTool: (t) => { reply.tools.push(t); send({ type: "chat-tool", conv: c.id, tool: t }); },
@@ -219,7 +219,7 @@ function chatTurn(c, message, { kind = "user" } = {}) {
     c.messages.push(reply);
     for (const q of turn.asks) c.messages.push(q);
     for (const k of ["in", "out", "cacheRead", "cacheWrite", "cost"]) c.usage[k] = (c.usage[k] || 0) + (reply.usage?.[k] || 0);
-    c.usage.models = [MODEL];
+    c.usage.models = [me.models.design];
     c.usage.turns = (c.usage.turns || 0) + 1;
     if (c.title === "新しい会話") c.title = String(c.messages.find((m) => m.role === "user")?.text || "会話").slice(0, 40);
     saveConv(c);
@@ -242,11 +242,11 @@ function userSays(text, { implement = false } = {}) {
   chatTurn(conv, message);
   if (first) sketch(conv, String(text || "").trim()).catch((e) => console.warn("kuron: the skeleton failed: " + (e.message || e)));
 }
-// the skeleton (lib/skeleton.js): Haiku lays the stage out roughly in seconds, unless the designer drew first
+// the skeleton (lib/skeleton.js): the pressing model lays the stage out roughly in seconds, unless the designer drew first
 async function sketch(c, words) {
   const w = world, t0 = Date.now();
   // the reply is the JSON as text (the shape is in the prompt); a model that calls a tool anyway is read too
-  const r = await model({ role: "chat", system: SKELETON_PROMPT + "\nThe JSON has this shape: " + JSON.stringify(SKELETON_SCHEMA), messages: [{ role: "user", content: words }], max_tokens: 3000, effort: "low" });
+  const r = await model({ role: "sketch", messages: [{ role: "user", content: words }] });
   if (c.usage) { c.usage.cost = (c.usage.cost || 0) + (Number(r.cost) || 0); }
   const sk = normalizeSkeleton(skeletonOf(r.content));
   if (!sk) return console.warn("kuron: the skeleton came back without a layout", r.content);
@@ -254,7 +254,7 @@ async function sketch(c, words) {
   w.data.screens = sk.screens;
   if (sk.name && !w.data.name) w.data.name = sk.name;
   if (sk.lang && !w.data.lang) w.data.lang = sk.lang;
-  w.data.skeleton = { at: now(), model: MODEL, ms: Date.now() - t0 };
+  w.data.skeleton = { at: now(), model: me.models.press, ms: Date.now() - t0 };
   w.changed("state");
   const s2 = ((Date.now() - t0) / 1000).toFixed(1);
   const note = /^en/i.test(sk.lang || "") ? `A first rough shape is on the stage (${sk.screens.length} screens, ${s2} s). The designer is filling it in; say now if the direction is wrong.` : `骨組みを出しました（${sk.screens.length} 画面、${s2} 秒）。中身は設計役が埋めています。方向が違えば、今のうちに言ってください。`;
@@ -294,7 +294,7 @@ async function playEvent(ev) {
   if (local.reply !== undefined) return { text: local.reply, ms: Date.now() - t0, turns: 0, cost: 0, fast: { model: "rule", way: local.way } };
   const msg = `EVENT: ${ev.intent}${ev.screen ? `\nON SCREEN: ${ev.screen}` : ""}${ev.item ? `\nITEM: ${JSON.stringify(ev.item)}` : ""}${ev.inputs && Object.keys(ev.inputs).length ? `\nINPUTS: ${JSON.stringify(ev.inputs)}` : ""}${images.length ? "\nA picture came with it (use look)." : ""}${ev.source ? `\nFROM: ${ev.source}` : ""}`;
   const turn = { role: "event", world, hands: EVENT_HANDS, asks: [], calls: [], images, sound: null, emit: send };
-  const r = await modelTurn({ role: "event", system: ROLE_PROMPTS.event, text: contextText(world, msg, "event"), hands: EVENT_HANDS, rounds: 8, effort: "low", turn });
+  const r = await modelTurn({ role: "event", text: contextText(world, msg, "event"), hands: EVENT_HANDS, rounds: 8, turn });
   if (conv) { conv.usage.cost = (conv.usage.cost || 0) + r.usage.cost; conv.usage.in = (conv.usage.in || 0) + r.usage.in; conv.usage.out = (conv.usage.out || 0) + r.usage.out; saveConv(); }
   return { text: r.text, ms: Date.now() - t0, turns: r.turns, cost: r.usage.cost };
 }
@@ -426,8 +426,7 @@ function shareAdopt() {
 
 /* ---------- what the page reads ---------- */
 const FOLDER = { path: "browser", name: "このブラウザ" };
-let me = { allowed: false, open: false, budget: false };
-const settings = () => ({ cloudModel: MODEL, cloudEffort: "medium", eventModel: MODEL, localModel: "—", visionModel: "—", autoEscalate: false, fastMode: false, webDesigner: false, webImplementer: false, recent: [], shareName: load("shareName", ""), site: "try" });
+const settings = () => ({ cloudModel: me.models.design, cloudEffort: "medium", eventModel: me.models.press, localModel: "—", visionModel: "—", autoEscalate: false, fastMode: false, webDesigner: false, webImplementer: false, recent: [], shareName: load("shareName", ""), site: "try" });
 function state() {
   const ids = list();
   return {
@@ -459,7 +458,7 @@ async function handle(P, method, b, q) {
   if (P === "/api/app/state") return state();
   if (P === "/api/app/models") return { local: [] };
   if (P === "/api/app/home") return home();
-  if (P === "/api/app/connections") return { site: { signedIn: me.allowed, login: "", how: me.allowed ? "決まりで確定する操作はブラウザ内で動きます。設計とその他の操作には Claude Haiku 5.5 を使います。使える量には、1 人あたりとサイト全体の 1 日の上限があります。会話と舞台は、このブラウザにだけ残ります。" : "この国・地域からは使えません。" }, claude: { found: true, signedIn: me.allowed, version: "" }, ollama: { running: false, models: [] }, d1: { ready: false } };
+  if (P === "/api/app/connections") return { site: { signedIn: me.allowed, login: "", how: me.allowed ? "決まりで確定する操作はブラウザ内で動きます。設計とその他の操作には Claude を使います。用意したクレジットの分だけ、早い者勝ちで使えます。会話と舞台は、このブラウザにだけ残ります。" : "この国・地域からは使えません。" }, claude: { found: true, signedIn: me.allowed, version: "" }, ollama: { running: false, models: [] }, d1: { ready: false } };
   if (P === "/api/app/settings" && method === "POST") return { settings: settings() };
   if (P === "/api/app/folder") return NOT_HERE("フォルダ");
   if (P === "/api/app/conversations/new" && method === "POST") return newConversation(), { ok: true };
@@ -498,9 +497,10 @@ window.fetch = async (input, init = {}) => {
   }
 };
 
-/* ---------- the way in: what this site is, sign-in, and the caps ---------- */
+/* ---------- the way in: what this site is, and what is left of its credits ---------- */
 // the words of the way in, in the language chosen on the site (pages/kit/lang.js; English when it is not there)
-const tt = (k) => (window.kuronT ? window.kuronT(k) : k);
+const tt = (k, vals) => (window.kuronT ? window.kuronT(k, vals) : k);
+const names = () => ({ design: modelName(me.models.design), press: modelName(me.models.press) });
 let gateReason = "";
 function gate(reason = gateReason) {
   gateReason = reason;
@@ -525,16 +525,27 @@ function gate(reason = gateReason) {
     b.onclick = () => (window.kuronSetLang ? window.kuronSetLang(l) : null);
     langs.append(b);
   }
-  box.append(langs, h("div", "空", "logo big"), h("h2", tt("try.title")), h("p", tt("try.lead"), "muted"));
+  box.append(langs, h("div", "空", "logo big"), h("h2", tt("try.title")), h("p", tt("try.lead", names()), "muted"));
   const notes = document.createElement("ul");
   notes.className = "try-notes";
-  for (const k of ["try.n1", "try.n2", "try.n3", "try.n4", "try.n5", "try.n6"]) notes.append(h("li", tt(k)));
+  for (const k of ["try.n1", "try.n2", "try.n3", "try.n4", "try.n5", "try.n6"]) notes.append(h("li", tt(k, names())));
   box.append(notes);
   if (reason) box.append(h("p", tt(reason), "try-reason"));
+  const ready = API && me.allowed && me.open && me.budget;
+  if (ready && me.left) {
+    // the whole site's credits, first come first served: what is left, and until when
+    const left = document.createElement("div");
+    left.className = "try-left";
+    const bar = document.createElement("progress");
+    bar.max = me.left.of; bar.value = me.left.usd;
+    const until = new Date(me.end).toLocaleString(window.kuronLang?.() || "en", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    left.append(h("p", tt("try.left", { usd: Math.floor(me.left.usd), of: Math.round(me.left.of), until })), bar);
+    box.append(left);
+  }
   const row = document.createElement("div");
   row.className = "try-row";
   if (!API) row.append(h("p", tt("try.preparing"), "muted"));
-  else if (me.allowed && me.open && me.budget) {
+  else if (ready) {
     // no account: agreeing to the notes above is the way in (kept in this browser)
     const agree = document.createElement("label");
     agree.className = "try-agree";
@@ -553,19 +564,38 @@ function gate(reason = gateReason) {
   mac.href = "https://github.com/Ag3497120/kuron/releases/latest";
   row.append(mac);
   box.append(row);
+  if (samples.length) {
+    // finished stages whose every press has a declared rule: no model, no notes to agree to, open also when the trial is over
+    const own = samples.filter((x) => (x.lang === "ja") === (window.kuronLang?.() === "ja")), list = own.length ? own : samples;
+    const more = document.createElement("div");
+    more.className = "try-samples";
+    more.append(h("p", tt("try.samples"), "muted"));
+    for (const x of list) {
+      const b = h("button", x.name, "btn");
+      b.type = "button";
+      b.onclick = async () => { try { await shareOpen({ url: "samples/" + x.file, name: x.file }); g.remove(); } catch (e) { b.disabled = true; b.title = String(e.message || e); } };
+      more.append(b);
+    }
+    box.append(more);
+  }
   g.replaceChildren(box);
 }
+let samples = [];
 async function hello() {
+  try { samples = (await (await realFetch("samples/index.json")).json()).samples || []; } catch {}
   if (!API) return gate();
   try {
     const r = await realFetch(API + "/api/try/me");
-    me = await r.json();
+    const j = await r.json();
+    // a Worker from before this page (no answer on whether this visitor is served) is not a country turned away
+    if (typeof j.allowed !== "boolean") return gate("try.preparing");
+    me = { ...me, ...j };
   } catch {
     return gate("try.offline");
   }
   if (!me.allowed) return gate("try.region");
   if (!me.open) return gate("try.closed");
-  if (!me.budget) return gate("try.budget");
+  if (!me.budget) return gate(me.why === "user-budget" ? "try.mine" : "try.budget");
   if (!load("agreed", false)) return gate();
 }
 

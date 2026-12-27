@@ -1,7 +1,8 @@
 # kuron を試すサイト（ブラウザ版）
 
-`https://ag3497120.github.io/kuron/try/` で、kuron for Mac と同じ画面をブラウザで試せます。設計役も、舞台のボタンを演じる役も
-Claude Haiku 5.5 です。
+`https://ag3497120.github.io/kuron/try/` で、kuron for Mac と同じ画面をブラウザで試せます。設計役は
+Claude Opus 5.6、舞台のボタンを演じる役（と最初の骨組み）は Claude Haiku 5.5 です。サインインは要りません。用意した
+クレジットの分だけ早い者勝ちで動き、期間の外や使い切ったあとも、完成済みの見本は AI なしで触れます。
 
 ## しくみ
 
@@ -9,21 +10,36 @@ Claude Haiku 5.5 です。
 |---|---|---|
 | ページ | GitHub Pages（`pages/try/`。`pages/build.mjs` が `app/index.html` から作る） | kuron for Mac の画面そのもの。`pages/try/host.js` が土台の代わりに、ブラウザの中で答える |
 | 舞台と会話 | 訪問者のブラウザ（localStorage） | サーバーには残らない |
-| モデルへの入口 | Cloudflare Worker（`live/`、live 試験と同じ Worker） | GitHub でサインイン、Haiku 5.5 だけを通す、1 人あたりとサイト全体の上限 |
+| モデルへの入口 | Cloudflare Worker（`live/`、live 試験と同じ Worker） | kuron のターンだけを通す、サイト全体の残りと 1 人あたりのゆるい上限 |
 
-- 受け口は `/api/try/me` と `/api/try/messages`（`live/server/try.js`）。モデルは `TRY_MODEL` に固定し、送れるのは kuron の
-  ターンの形（指示文・やりとり・kuron の手）だけ。大きさにも上限があります。
-- 1 回ごとに、訪問者の 1 日の上限（`TRY_USER_DAILY_USD`、いまは $1）と、サイト全体の 1 日（`LIVE_DAILY_USD`）・合計
-  （`LIVE_BUDGET_USD`、$200）の上限から取り置き、使った額で精算します（D1 の `try_usage` と `budget`）。日付は UTC
-  （日本時間の朝 9 時に変わります）。
-- サイト全体の 1 日は `auto` で、合計の残り（前の日までに使った額を引いたもの）を、`LIVE_END` までの残りの日数（今日を
-  含む）で割った額です。使わなかった日の分は次の日以降に回るので、期間の終わりまでに合計を使い切れます。決まった額に
-  するなら、ドルの数を書きます。
-- 訪問者の GitHub の ID は、ハッシュにしてだけ Anthropic に送ります（`metadata.user_id`）。
-- 試せる期間は `LIVE_START`〜`LIVE_END`（いまは 12/16 の日本時間の終わりまで）です。名前は live 試験の名残りで、
-  live 試験の受け口（`/api/live/design`）は閉じています（`LIVE_DESIGN = "on"` のときだけ動きます）。
-- サインインの前に、サイトの説明と注意（18 歳以上、AI が答えること、Anthropic とは関係ないこと、人の情報を書かないこと、
-  会話はブラウザにだけ残ること、上限）を見せ、同意してから GitHub に進みます。
+- 受け口は `/api/try/me` と `/api/try/messages`（`live/server/try.js`）。ページが送るのは役（`chat`・`event`・`sketch`）と
+  やりとりだけです。指示文・道具・モデル・大きさは Worker が自分で付けます（`lib/web-turns.js` をページと Worker の両方が
+  読む）。ログインなしで開くので、受け口をただの Opus として使われないようにするためです。
+- 費用: 指示文と道具、それまでのやりとりをキャッシュから読みます（`cache_control`）。料金は `try.js` の `PRICES` にあり、
+  そこにないモデルは呼びません。
+- 1 回ごとに、サイト全体（`LIVE_BUDGET_USD`）と訪問者（`TRY_USER_USD`）の上限から取り置き、使った額で精算します
+  （D1 の `budget`・`try_usage`・`try_holds`）。どちらも `LIVE_START` の日から数えるので、前の期間に使った額は入りません。
+  途中でページを閉じられて精算できなかった取り置きは、10 分後に戻します。
+- Anthropic が「残高が足りない」と答えたら、全員に「使い切りました」と見せ、30 分ごとに 1 回だけ確かめ直します（`try_state`）。
+- 訪問者は、つないでいる住所（IP アドレス）から作った番号で数えます。Anthropic に送るのは、そのハッシュだけです
+  （`metadata.user_id`）。同じ回線の人どうしは 1 人と数えます。
+
+| 変えたいこと | `live/wrangler.toml` | いま |
+|---|---|---|
+| 期間（UTC） | `LIVE_START`・`LIVE_END` | 2027-01-12〜01-17 の日本時間の朝 9 時（仮。クレジットの期限は 1/18 19:35） |
+| 全体で使う額 | `LIVE_BUDGET_USD` | $195 |
+| 1 日の区切り | `LIVE_DAILY_USD` | `all`（区切らない。`auto` は残り日数で割る、数字は 1 日の額） |
+| 1 人の上限（期間を通して） | `TRY_USER_USD` | $20 |
+| 設計役／演じる役のモデル | `TRY_DESIGN_MODEL`・`TRY_MODEL` | Opus 5.6／Haiku 5.5 |
+
+変えたら `cd live && npx --yes wrangler@4 deploy`。
+
+### 完成済みの見本
+
+`pages/try/samples/` の `.kuron.json` が、入口の「完成済みの見本」に並びます（画面の言葉と同じ言語のもの）。載るのは、すべての
+ボタンに決まり（`write_moves`）がある舞台だけです。足りないものは `pages/build.mjs` が名前を出して外します。kuron for Mac の
+「共有」で書き出したファイルを置けば増やせます。いまの 4 つは、`docs/breadth/2026-12-16/` の倉庫とエレベーター
+（決まりを手で補ったもの）と、その言葉だけを英語にしたものです。
 
 ## 本人がすること（台本でまとめて）
 
@@ -41,11 +57,11 @@ cd ~/Downloads/simureal/kuron/live && npx --yes wrangler@4 secret put ANTHROPIC_
 
 鍵はチャットに貼らず、ご自分の端末で入れてください。
 
-1. Anthropic の Console で、Team プランの $200 がある組織に、このサイト用のワークスペースと鍵を作り、ワークスペースに
-   使う額の上限をかける。
+1. Anthropic の Console で、使うクレジットが Billing の Promotional credits に見えている組織を開き、このサイト用の
+   ワークスペースと鍵を作って、ワークスペースに使う額の上限をかける。自動の追加購入（auto-reload）は切っておく。
 2. `cd kuron/live` で `npx wrangler login`。
 3. `npx wrangler d1 create kuron-live` で出た id を `live/wrangler.toml` の `database_id` に入れ、
-   `npx wrangler d1 execute kuron-live --remote --file schema.sql`（`try_usage` の表も入ります）。
+   `npx wrangler d1 execute kuron-live --remote --file schema.sql`（足りない表だけが入ります。前からある記録は残ります）。
 4. `npx wrangler deploy` で、Worker のアドレス（`https://kuron-live.<あなたの名前>.workers.dev`）を知る。
 5. GitHub の OAuth アプリを作る（Callback URL は `<Worker のアドレス>/api/live/callback`）。Client ID を `live/wrangler.toml` の
    `GITHUB_CLIENT_ID` に入れる。
@@ -58,7 +74,7 @@ cd ~/Downloads/simureal/kuron/live && npx --yes wrangler@4 secret put ANTHROPIC_
 ## 手元で確かめる
 
 ```bash
-node .kuron/checks/try-site.mjs
+node --test test/try-site.test.js test/browser-press.test.js live/test/*.test.mjs
 ```
 
-サイトを組み立て、本物の Worker のコードに、台本どおりに答える代役のモデルをつないで、Chrome で端から端まで動かします。
+サイトを組み立て、本物の Worker のコードに、台本どおりに答える代役のモデルをつないで、端から端まで動かします（jsdom）。

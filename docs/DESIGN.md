@@ -141,11 +141,12 @@ stage, and which do not and why.
 
 `pages/try/` is kuron for Mac's own page (`app/index.html`, built with `data-site="try"`) with its host played in the
 browser (`pages/try/host.js`): every `/api/app/...` call is answered there, the world is a `WorldCore`
-(`lib/world-core.js`) kept in the browser's storage, and the hands are kuron's own (`lib/hands.js`). Declared moves run in the browser. The designer and the
-model for remaining presses both use Claude Haiku 5.5 through the Worker (`live/server/try.js`): GitHub sign-in, only
-kuron's turns (a system prompt, messages and the hands as tools, bounded in size), the model fixed, the visitor's id sent
-only as a hash, and each call reserved against the visitor's daily cap and the site's daily and total caps, then settled
-at what it cost. What needs kuron for Mac (folders, implementing, the recorder, local models, the parts catalog, the web)
+(`lib/world-core.js`) kept in the browser's storage, and the hands are kuron's own (`lib/hands.js`). Declared moves run in the browser. The designer (Claude
+Opus 5.6) and the model for remaining presses (Claude Haiku 5.5) are reached through the Worker (`live/server/try.js`): no
+sign-in; the page sends only the talk, and the prompt, the hands, the model and the sizes are the Worker's own
+(`lib/web-turns.js`); the visitor's id is sent only as a hash, and each call is reserved against the credits set aside for
+the trial and the visitor's loose cap, then settled at what it cost. Finished stages whose every press has a declared rule
+(`pages/try/samples/`) open without a model, also when the trial is over. What needs kuron for Mac (folders, implementing, the recorder, local models, the parts catalog, the web)
 is not there.
 
 ## Any LLM

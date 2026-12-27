@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS budget (
   reserved_micros INTEGER NOT NULL DEFAULT 0
 );
 
--- try_usage: the try site's calls per GitHub account and day (UTC), against each visitor's own daily cap.
+-- try_usage: the try site's calls per visitor (a number made from their address) and day (UTC), against their own cap.
 CREATE TABLE IF NOT EXISTS try_usage (
   gh_id INTEGER NOT NULL,
   day TEXT NOT NULL,
@@ -25,4 +25,20 @@ CREATE TABLE IF NOT EXISTS try_usage (
   reserved_micros INTEGER NOT NULL DEFAULT 0,
   calls INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (gh_id, day)
+);
+
+-- try_state: one note of the try site's: when Anthropic last said that the credits are used up (credits-out).
+CREATE TABLE IF NOT EXISTS try_state (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+-- try_holds: the try site's calls under way, with what each holds back. A page closed in the middle of a call can end the
+-- Worker before it settles; a hold older than ten minutes is given back (store.js, sweepHolds).
+CREATE TABLE IF NOT EXISTS try_holds (
+  id TEXT PRIMARY KEY,
+  gh_id INTEGER NOT NULL,
+  day TEXT NOT NULL,
+  micros INTEGER NOT NULL,
+  at TEXT NOT NULL
 );

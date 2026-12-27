@@ -1,0 +1,554 @@
+{
+  "kuron": "kuron-stage",
+  "version": 1,
+  "made": "2026-12-16",
+  "name": "Three lifts in a ten-storey building",
+  "lang": "en",
+  "tz": "Asia/Tokyo",
+  "brief": "The control panel of three lifts (A, B, C) in a ten-storey building. On the control room's monitor you see the building in section, press the up and down buttons of each floor and the floor buttons in each car, and watch how they move.\n\nHow the world is kept\n- values: a_floor/b_floor/c_floor (1-10), a_dir/b_dir/c_dir (\"up\"/\"down\"/\"idle\"), a_door/b_door/c_door (\"open\"/\"closed\"), running (true = in service).\n- collection floors (f1-f10): floor, rank (11-floor, to list from the top), up/down (a hall call: \"\" = none, \"A\"/\"B\"/\"C\" = the car it was given to), a/b/c (whether that car's button for the floor is lit).\n\nIntents\n- Press the up button / Press the down button (item = floor): nothing if it is lit already; otherwise the call goes to the car that gets there first, counted in floors (an open door adds 1; ties go to A, then B, then C).\n- Press a floor button (item = floor, inputs.car = A/B/C): lights that car's button.\n- Open the doors / Close the doors (inputs.car).\n- Pause or resume: switches running.\n- Time passes (a timer, every 5 seconds): nothing while paused. With no calls at all, every car closes its doors and goes idle. Otherwise each car takes one step: an open door closes; a closed car with a reason to stop here opens and clears that call; otherwise it moves one floor towards its next errand, turning round when there is none ahead.\nA car never leaves floors 1-10 and never moves with its doors open. Cars are handled in the order A, B, C; an idle car called both ways at once takes the call up first.",
+  "values": {
+    "a_floor": 2,
+    "a_dir": "up",
+    "a_door": "closed",
+    "b_floor": 7,
+    "b_dir": "up",
+    "b_door": "closed",
+    "c_floor": 9,
+    "c_dir": "down",
+    "c_door": "closed",
+    "running": true,
+    "building": "<style>\n.el{justify-content:center;background:#14171c;color:#e8eaed;font-family:system-ui,sans-serif;padding:16px;display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start;min-height:100%;box-sizing:border-box}\n.el h2{font-size:15px;margin:0 0 10px;color:#cfd6de}\n.top{display:flex;gap:10px;align-items:center;margin-bottom:10px}\n.run{border:1px solid #444b55;background:#22272e;color:#e8eaed;border-radius:6px;padding:5px 12px;cursor:pointer;font-size:12px}\n.run[data-on=\"true\"]::before{content:\"● Running: press to pause\";color:#7bd88f}\n.run[data-on=\"false\"]::before{content:\"■ Paused: press to resume\";color:#f28b82}\n.ind{display:grid;grid-template-columns:136px 84px 84px 84px;font-size:12px;margin-bottom:4px}\n.ind div{text-align:center}\n.ind b{font-size:16px}\n.dir[data-dir=\"up\"]::after{content:\" ▲\";color:#7bd88f}\n.dir[data-dir=\"down\"]::after{content:\" ▼\";color:#4fc3f7}\n.dir[data-dir=\"idle\"]::after{content:\" ·\";color:#777}\n.door[data-door=\"open\"]{color:#f5a623}\n.door[data-door=\"closed\"]{color:#9aa3ad}\n.shaft{position:relative;width:388px}\n.row{display:grid;grid-template-columns:44px 92px 84px 84px 84px;height:44px;box-sizing:border-box;border-bottom:1px solid #2a2f37;align-items:center}\n.fl{font-weight:700;color:#9aa3ad;text-align:center}\n.hall{display:flex;gap:6px}\n.hb{width:36px;height:32px;border-radius:16px;border:1px solid #444b55;background:#22272e;color:#9aa3ad;cursor:pointer;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;padding:0}\n.hb[data-call=\"A\"],.hb[data-call=\"B\"],.hb[data-call=\"C\"]{background:#f5a623;color:#111;border-color:#f5a623}\n.hb small{font-size:9px}\n.row[data-floor=\"10\"] .up{visibility:hidden}\n.row[data-floor=\"1\"] .dn{visibility:hidden}\n.cell{height:43px;border-left:1px solid #2a2f37;background:#181c22;position:relative}\n.cell[data-on=\"true\"]::after{content:\"\";position:absolute;right:4px;top:17px;width:8px;height:8px;border-radius:4px;background:#4fc3f7}\n.car{position:absolute;width:66px;height:38px;border:2px solid #cfd6de;border-radius:3px;background:#fff3c4;color:#333;overflow:hidden;transition:bottom 1.4s ease-in-out;box-sizing:border-box}\n.car .lb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px}\n.car .d{position:absolute;top:0;bottom:0;width:50%;background:#8796a6;transition:transform .8s}\n.car .l{left:0;transform-origin:left;border-right:1px solid #5d6a78}\n.car .r{right:0;transform-origin:right}\n.car[data-door=\"open\"] .d{transform:scaleX(.08)}\n.panels{display:flex;flex-direction:column;gap:14px}\n.pn{background:#1d2229;border:1px solid #2f353e;border-radius:10px;padding:10px 12px;width:250px}\n.pn h3{margin:0 0 6px;font-size:14px}\n.st{font-size:12px;color:#cfd6de;margin-bottom:8px}\n.keys{display:grid;grid-template-columns:repeat(5,40px);gap:6px}\n.k{height:34px;border-radius:17px;border:1px solid #444b55;background:#22272e;color:#cfd6de;cursor:pointer;font-weight:700}\n.k[data-on=\"true\"]{background:#4fc3f7;color:#111;border-color:#4fc3f7}\n.dr{display:flex;gap:6px;margin-top:8px}\n.dr button{flex:1;height:28px;border-radius:6px;border:1px solid #444b55;background:#22272e;color:#e8eaed;cursor:pointer;font-size:12px}\n</style>\n<div class=\"el\">\n<div>\n<h2 data-from=\"said: control of three lifts in a ten-storey building\">The building (10 floors, 3 lifts)</h2>\n<div class=\"top\"><button class=\"run\" data-on=\"{running}\" data-intent=\"Pause or resume\" data-from=\"added: to stop the 5-second clock and look closely\"></button></div>\n<div class=\"ind\" data-from=\"said: you can see which floor each is on and where it is heading\">\n<div></div>\n<div>A <b>{a_floor}F</b><span class=\"dir\" data-dir=\"{a_dir}\"></span><br><span class=\"door\" data-door=\"{a_door}\">door {a_door}</span></div>\n<div>B <b>{b_floor}F</b><span class=\"dir\" data-dir=\"{b_dir}\"></span><br><span class=\"door\" data-door=\"{b_door}\">door {b_door}</span></div>\n<div>C <b>{c_floor}F</b><span class=\"dir\" data-dir=\"{c_dir}\"></span><br><span class=\"door\" data-door=\"{c_door}\">door {c_door}</span></div>\n</div>\n<div class=\"shaft\">\n<template data-each=\"floors\" data-sort=\"rank\">\n<div class=\"row\" data-floor=\"{floor}\">\n<div class=\"fl\">{floor}F</div>\n<div class=\"hall\">\n<button class=\"hb up\" data-call=\"{up}\" data-intent=\"Press the up button\" data-from=\"said: up and down buttons on each floor\">▲<small>{up}</small></button>\n<button class=\"hb dn\" data-call=\"{down}\" data-intent=\"Press the down button\" data-from=\"said: up and down buttons on each floor\">▼<small>{down}</small></button>\n</div>\n<div class=\"cell\" data-on=\"{a}\"></div><div class=\"cell\" data-on=\"{b}\"></div><div class=\"cell\" data-on=\"{c}\"></div>\n</div>\n</template>\n<div class=\"car\" data-door=\"{a_door}\" style=\"left:145px;bottom:calc(({a_floor} - 1) * 44px + 3px)\"><div class=\"lb\">A</div><div class=\"d l\"></div><div class=\"d r\"></div></div>\n<div class=\"car\" data-door=\"{b_door}\" style=\"left:229px;bottom:calc(({b_floor} - 1) * 44px + 3px)\"><div class=\"lb\">B</div><div class=\"d l\"></div><div class=\"d r\"></div></div>\n<div class=\"car\" data-door=\"{c_door}\" style=\"left:313px;bottom:calc(({c_floor} - 1) * 44px + 3px)\"><div class=\"lb\">C</div><div class=\"d l\"></div><div class=\"d r\"></div></div>\n</div>\n<div style=\"font-size:11px;color:#8a939d;margin-top:8px\">Orange = a call from a floor (the letter is the car coming) / blue dot = a car's stop</div>\n</div>\n<div class=\"panels\">\n<h2 data-from=\"said: floor buttons in the cars\">Inside the cars</h2>\n<div class=\"pn\"><h3 data-from=\"said: three lifts\">Car A</h3><div class=\"st\">{a_floor}F <span class=\"dir\" data-dir=\"{a_dir}\"></span> <span class=\"door\" data-door=\"{a_door}\">door {a_door}</span></div>\n<div class=\"keys\"><template data-each=\"floors\" data-sort=\"rank\"><button class=\"k\" data-on=\"{a}\" data-car=\"A\" data-intent=\"Press a floor button\" data-from=\"said: floor buttons in the cars\">{floor}</button></template></div>\n<div class=\"dr\"><button data-car=\"A\" data-intent=\"Open the doors\" data-from=\"added: to try the doors by hand\">◀▶ Open</button><button data-car=\"A\" data-intent=\"Close the doors\" data-from=\"added: to try the doors by hand\">▶◀ Close</button></div></div>\n<div class=\"pn\"><h3 data-from=\"said: three lifts\">Car B</h3><div class=\"st\">{b_floor}F <span class=\"dir\" data-dir=\"{b_dir}\"></span> <span class=\"door\" data-door=\"{b_door}\">door {b_door}</span></div>\n<div class=\"keys\"><template data-each=\"floors\" data-sort=\"rank\"><button class=\"k\" data-on=\"{b}\" data-car=\"B\" data-intent=\"Press a floor button\" data-from=\"said: floor buttons in the cars\">{floor}</button></template></div>\n<div class=\"dr\"><button data-car=\"B\" data-intent=\"Open the doors\" data-from=\"added: to try the doors by hand\">◀▶ Open</button><button data-car=\"B\" data-intent=\"Close the doors\" data-from=\"added: to try the doors by hand\">▶◀ Close</button></div></div>\n<div class=\"pn\"><h3 data-from=\"said: three lifts\">Car C</h3><div class=\"st\">{c_floor}F <span class=\"dir\" data-dir=\"{c_dir}\"></span> <span class=\"door\" data-door=\"{c_door}\">door {c_door}</span></div>\n<div class=\"keys\"><template data-each=\"floors\" data-sort=\"rank\"><button class=\"k\" data-on=\"{c}\" data-car=\"C\" data-intent=\"Press a floor button\" data-from=\"said: floor buttons in the cars\">{floor}</button></template></div>\n<div class=\"dr\"><button data-car=\"C\" data-intent=\"Open the doors\" data-from=\"added: to try the doors by hand\">◀▶ Open</button><button data-car=\"C\" data-intent=\"Close the doors\" data-from=\"added: to try the doors by hand\">▶◀ Close</button></div></div>\n</div>\n</div>"
+  },
+  "collections": {
+    "floors": [
+      {
+        "id": "f1",
+        "floor": 1,
+        "rank": 10,
+        "up": "",
+        "down": "",
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      {
+        "id": "f2",
+        "floor": 2,
+        "rank": 9,
+        "up": "",
+        "down": "",
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      {
+        "id": "f3",
+        "floor": 3,
+        "rank": 8,
+        "up": "A",
+        "down": "",
+        "a": false,
+        "b": false,
+        "c": true
+      },
+      {
+        "id": "f4",
+        "floor": 4,
+        "rank": 7,
+        "up": "",
+        "down": "",
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      {
+        "id": "f5",
+        "floor": 5,
+        "rank": 6,
+        "up": "",
+        "down": "",
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      {
+        "id": "f6",
+        "floor": 6,
+        "rank": 5,
+        "up": "",
+        "down": "",
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      {
+        "id": "f7",
+        "floor": 7,
+        "rank": 4,
+        "up": "",
+        "down": "C",
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      {
+        "id": "f8",
+        "floor": 8,
+        "rank": 3,
+        "up": "",
+        "down": "",
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      {
+        "id": "f9",
+        "floor": 9,
+        "rank": 2,
+        "up": "",
+        "down": "",
+        "a": false,
+        "b": true,
+        "c": false
+      },
+      {
+        "id": "f10",
+        "floor": 10,
+        "rank": 1,
+        "up": "",
+        "down": "",
+        "a": false,
+        "b": false,
+        "c": false
+      }
+    ]
+  },
+  "screens": [
+    {
+      "name": "Control panel",
+      "device": "Control room monitor",
+      "frame": "desktop",
+      "parts": [
+        {
+          "kind": "page",
+          "value": "building",
+          "from": "said: the doors opening and closing, which floor each is on and where it is heading"
+        }
+      ]
+    }
+  ],
+  "timers": [
+    {
+      "name": "step",
+      "every": 5,
+      "intent": "Time passes (the lifts take one step)"
+    }
+  ],
+  "checks": [],
+  "reality": null,
+  "output": {
+    "sounds": [],
+    "bands": []
+  },
+  "moves": {
+    "Press the up button": {
+      "rule": "Nothing if lit already; otherwise the car that gets there first (ties: A, B, C) goes into up.",
+      "ways": [
+        {
+          "name": "lit",
+          "when": "the up call is lit already",
+          "if": "=item.up != \"\"",
+          "changes": [],
+          "values": {},
+          "reply": "",
+          "source": "designer"
+        },
+        {
+          "name": "assign",
+          "when": "the up call is not lit",
+          "if": "=item.up == \"\"",
+          "changes": [
+            {
+              "op": "update",
+              "collection": "floors",
+              "id": "{item.id}",
+              "set": {
+                "up": "=((values.a_dir==\"idle\" ? abs(values.a_floor-item.floor) : (values.a_dir==\"up\" ? (item.floor>=values.a_floor ? item.floor-values.a_floor : 18-values.a_floor+item.floor) : values.a_floor+item.floor-2)) + (values.a_door==\"open\" ? 1 : 0)) <= ((values.b_dir==\"idle\" ? abs(values.b_floor-item.floor) : (values.b_dir==\"up\" ? (item.floor>=values.b_floor ? item.floor-values.b_floor : 18-values.b_floor+item.floor) : values.b_floor+item.floor-2)) + (values.b_door==\"open\" ? 1 : 0)) && ((values.a_dir==\"idle\" ? abs(values.a_floor-item.floor) : (values.a_dir==\"up\" ? (item.floor>=values.a_floor ? item.floor-values.a_floor : 18-values.a_floor+item.floor) : values.a_floor+item.floor-2)) + (values.a_door==\"open\" ? 1 : 0)) <= ((values.c_dir==\"idle\" ? abs(values.c_floor-item.floor) : (values.c_dir==\"up\" ? (item.floor>=values.c_floor ? item.floor-values.c_floor : 18-values.c_floor+item.floor) : values.c_floor+item.floor-2)) + (values.c_door==\"open\" ? 1 : 0)) ? \"A\" : (((values.b_dir==\"idle\" ? abs(values.b_floor-item.floor) : (values.b_dir==\"up\" ? (item.floor>=values.b_floor ? item.floor-values.b_floor : 18-values.b_floor+item.floor) : values.b_floor+item.floor-2)) + (values.b_door==\"open\" ? 1 : 0)) <= ((values.c_dir==\"idle\" ? abs(values.c_floor-item.floor) : (values.c_dir==\"up\" ? (item.floor>=values.c_floor ? item.floor-values.c_floor : 18-values.c_floor+item.floor) : values.c_floor+item.floor-2)) + (values.c_door==\"open\" ? 1 : 0)) ? \"B\" : \"C\")"
+              }
+            }
+          ],
+          "values": {},
+          "reply": "",
+          "source": "designer"
+        }
+      ]
+    },
+    "Press the down button": {
+      "rule": "Nothing if lit already; otherwise the car that gets there first (ties: A, B, C) goes into down.",
+      "ways": [
+        {
+          "name": "lit",
+          "when": "the down call is lit already",
+          "if": "=item.down != \"\"",
+          "changes": [],
+          "values": {},
+          "reply": "",
+          "source": "designer"
+        },
+        {
+          "name": "assign",
+          "when": "the down call is not lit",
+          "if": "=item.down == \"\"",
+          "changes": [
+            {
+              "op": "update",
+              "collection": "floors",
+              "id": "{item.id}",
+              "set": {
+                "down": "=((values.a_dir==\"idle\" ? abs(values.a_floor-item.floor) : (values.a_dir==\"down\" ? (item.floor<=values.a_floor ? values.a_floor-item.floor : values.a_floor+18-item.floor) : 20-values.a_floor-item.floor)) + (values.a_door==\"open\" ? 1 : 0)) <= ((values.b_dir==\"idle\" ? abs(values.b_floor-item.floor) : (values.b_dir==\"down\" ? (item.floor<=values.b_floor ? values.b_floor-item.floor : values.b_floor+18-item.floor) : 20-values.b_floor-item.floor)) + (values.b_door==\"open\" ? 1 : 0)) && ((values.a_dir==\"idle\" ? abs(values.a_floor-item.floor) : (values.a_dir==\"down\" ? (item.floor<=values.a_floor ? values.a_floor-item.floor : values.a_floor+18-item.floor) : 20-values.a_floor-item.floor)) + (values.a_door==\"open\" ? 1 : 0)) <= ((values.c_dir==\"idle\" ? abs(values.c_floor-item.floor) : (values.c_dir==\"down\" ? (item.floor<=values.c_floor ? values.c_floor-item.floor : values.c_floor+18-item.floor) : 20-values.c_floor-item.floor)) + (values.c_door==\"open\" ? 1 : 0)) ? \"A\" : (((values.b_dir==\"idle\" ? abs(values.b_floor-item.floor) : (values.b_dir==\"down\" ? (item.floor<=values.b_floor ? values.b_floor-item.floor : values.b_floor+18-item.floor) : 20-values.b_floor-item.floor)) + (values.b_door==\"open\" ? 1 : 0)) <= ((values.c_dir==\"idle\" ? abs(values.c_floor-item.floor) : (values.c_dir==\"down\" ? (item.floor<=values.c_floor ? values.c_floor-item.floor : values.c_floor+18-item.floor) : 20-values.c_floor-item.floor)) + (values.c_door==\"open\" ? 1 : 0)) ? \"B\" : \"C\")"
+              }
+            }
+          ],
+          "values": {},
+          "reply": "",
+          "source": "designer"
+        }
+      ]
+    },
+    "Press a floor button": {
+      "rule": "inputs.car : lights that car's stop (a/b/c) at the floor.",
+      "ways": [
+        {
+          "name": "carA",
+          "when": "car A's stop",
+          "if": "=inputs.car == \"A\"",
+          "changes": [
+            {
+              "op": "update",
+              "collection": "floors",
+              "id": "{item.id}",
+              "set": {
+                "a": true
+              }
+            }
+          ],
+          "values": {},
+          "reply": "",
+          "source": "designer"
+        },
+        {
+          "name": "carB",
+          "when": "car B's stop",
+          "if": "=inputs.car == \"B\"",
+          "changes": [
+            {
+              "op": "update",
+              "collection": "floors",
+              "id": "{item.id}",
+              "set": {
+                "b": true
+              }
+            }
+          ],
+          "values": {},
+          "reply": "",
+          "source": "designer"
+        },
+        {
+          "name": "carC",
+          "when": "car C's stop",
+          "if": "=inputs.car == \"C\"",
+          "changes": [
+            {
+              "op": "update",
+              "collection": "floors",
+              "id": "{item.id}",
+              "set": {
+                "c": true
+              }
+            }
+          ],
+          "values": {},
+          "reply": "",
+          "source": "designer"
+        }
+      ]
+    },
+    "Open the doors": {
+      "rule": "inputs.car : opens that car's doors.",
+      "ways": [
+        {
+          "name": "A",
+          "when": "car A",
+          "if": "=inputs.car == \"A\"",
+          "changes": [],
+          "values": {
+            "a_door": "open"
+          },
+          "reply": "",
+          "source": "designer"
+        },
+        {
+          "name": "B",
+          "when": "car B",
+          "if": "=inputs.car == \"B\"",
+          "changes": [],
+          "values": {
+            "b_door": "open"
+          },
+          "reply": "",
+          "source": "designer"
+        },
+        {
+          "name": "C",
+          "when": "car C",
+          "if": "=inputs.car == \"C\"",
+          "changes": [],
+          "values": {
+            "c_door": "open"
+          },
+          "reply": "",
+          "source": "designer"
+        }
+      ]
+    },
+    "Close the doors": {
+      "rule": "inputs.car : closes that car's doors.",
+      "ways": [
+        {
+          "name": "A",
+          "when": "car A",
+          "if": "=inputs.car == \"A\"",
+          "changes": [],
+          "values": {
+            "a_door": "closed"
+          },
+          "reply": "",
+          "source": "designer"
+        },
+        {
+          "name": "B",
+          "when": "car B",
+          "if": "=inputs.car == \"B\"",
+          "changes": [],
+          "values": {
+            "b_door": "closed"
+          },
+          "reply": "",
+          "source": "designer"
+        },
+        {
+          "name": "C",
+          "when": "car C",
+          "if": "=inputs.car == \"C\"",
+          "changes": [],
+          "values": {
+            "c_door": "closed"
+          },
+          "reply": "",
+          "source": "designer"
+        }
+      ]
+    },
+    "Pause or resume": {
+      "rule": "running  is switched.",
+      "ways": [
+        {
+          "name": "toggle",
+          "when": "always",
+          "changes": [],
+          "values": {
+            "running": "=!values.running"
+          },
+          "reply": "",
+          "source": "designer"
+        }
+      ]
+    },
+    "Time passes (the lifts take one step)": {
+      "rule": "Nothing while paused. With no calls, all doors close and the cars go idle. Otherwise each car takes one step, in the order A, B, C; an idle car called both ways takes the call up first.",
+      "ways": [
+        {
+          "name": "paused",
+          "when": "paused",
+          "if": "=!values.running",
+          "changes": [],
+          "values": {},
+          "reply": "",
+          "source": "designer"
+        },
+        {
+          "name": "idle",
+          "when": "running, with no calls and no stops",
+          "if": "=values.running && count(collections.floors, \"up\", \"\") == 10 && count(collections.floors, \"down\", \"\") == 10 && count(collections.floors, \"a\", false) == 10 && count(collections.floors, \"b\", false) == 10 && count(collections.floors, \"c\", false) == 10",
+          "changes": [],
+          "values": {
+            "a_door": "closed",
+            "b_door": "closed",
+            "c_door": "closed",
+            "a_dir": "idle",
+            "b_dir": "idle",
+            "c_dir": "idle"
+          },
+          "reply": "",
+          "source": "designer"
+        },
+        {
+          "name": "run",
+          "when": "running, with a call or a stop",
+          "if": "=values.running && !(values.running && count(collections.floors, \"up\", \"\") == 10 && count(collections.floors, \"down\", \"\") == 10 && count(collections.floors, \"a\", false) == 10 && count(collections.floors, \"b\", false) == 10 && count(collections.floors, \"c\", false) == 10)",
+          "changes": [
+            {
+              "op": "let",
+              "set": {
+                "here": "=find(collections.floors,\"floor\",values.a_floor)",
+                "above": "=len(where(collections.floors, row.floor > values.a_floor && (row.a || row.up == \"A\" || row.down == \"A\"))) > 0",
+                "below": "=len(where(collections.floors, row.floor < values.a_floor && (row.a || row.up == \"A\" || row.down == \"A\"))) > 0",
+                "closed": "=values.a_door == \"closed\"",
+                "dir": "=values.a_dir"
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "up": "=local.here.up != \"\" && (local.dir != \"down\" || (local.here.up == \"A\" && !local.below))",
+                "down": "=local.here.down != \"\" && (local.dir != \"up\" || (local.here.down == \"A\" && !local.above))",
+                "next": "=local.dir == \"down\" && local.below ? \"down\" : local.above ? \"up\" : local.below ? \"down\" : \"idle\""
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "stop": "=local.closed && (local.here.a || local.up || local.down)",
+                "pickUp": "=local.up && (!local.down || local.dir != \"down\")"
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "a_door": "=local.stop ? \"open\" : \"closed\"",
+                "a_dir": "=!local.closed ? local.dir : local.stop ? (local.pickUp ? \"up\" : local.down ? \"down\" : local.dir) : local.next",
+                "a_floor": "=values.a_floor + (!local.closed || local.stop ? 0 : local.next == \"up\" ? 1 : local.next == \"down\" ? -1 : 0)"
+              }
+            },
+            {
+              "op": "update",
+              "if": "=local.stop",
+              "collection": "floors",
+              "id": "{local.here.id}",
+              "set": {
+                "a": false,
+                "up": "=local.pickUp ? \"\" : local.here.up",
+                "down": "=local.down && !local.pickUp ? \"\" : local.here.down"
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "here": "=find(collections.floors,\"floor\",values.b_floor)",
+                "above": "=len(where(collections.floors, row.floor > values.b_floor && (row.b || row.up == \"B\" || row.down == \"B\"))) > 0",
+                "below": "=len(where(collections.floors, row.floor < values.b_floor && (row.b || row.up == \"B\" || row.down == \"B\"))) > 0",
+                "closed": "=values.b_door == \"closed\"",
+                "dir": "=values.b_dir"
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "up": "=local.here.up != \"\" && (local.dir != \"down\" || (local.here.up == \"B\" && !local.below))",
+                "down": "=local.here.down != \"\" && (local.dir != \"up\" || (local.here.down == \"B\" && !local.above))",
+                "next": "=local.dir == \"down\" && local.below ? \"down\" : local.above ? \"up\" : local.below ? \"down\" : \"idle\""
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "stop": "=local.closed && (local.here.b || local.up || local.down)",
+                "pickUp": "=local.up && (!local.down || local.dir != \"down\")"
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "b_door": "=local.stop ? \"open\" : \"closed\"",
+                "b_dir": "=!local.closed ? local.dir : local.stop ? (local.pickUp ? \"up\" : local.down ? \"down\" : local.dir) : local.next",
+                "b_floor": "=values.b_floor + (!local.closed || local.stop ? 0 : local.next == \"up\" ? 1 : local.next == \"down\" ? -1 : 0)"
+              }
+            },
+            {
+              "op": "update",
+              "if": "=local.stop",
+              "collection": "floors",
+              "id": "{local.here.id}",
+              "set": {
+                "b": false,
+                "up": "=local.pickUp ? \"\" : local.here.up",
+                "down": "=local.down && !local.pickUp ? \"\" : local.here.down"
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "here": "=find(collections.floors,\"floor\",values.c_floor)",
+                "above": "=len(where(collections.floors, row.floor > values.c_floor && (row.c || row.up == \"C\" || row.down == \"C\"))) > 0",
+                "below": "=len(where(collections.floors, row.floor < values.c_floor && (row.c || row.up == \"C\" || row.down == \"C\"))) > 0",
+                "closed": "=values.c_door == \"closed\"",
+                "dir": "=values.c_dir"
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "up": "=local.here.up != \"\" && (local.dir != \"down\" || (local.here.up == \"C\" && !local.below))",
+                "down": "=local.here.down != \"\" && (local.dir != \"up\" || (local.here.down == \"C\" && !local.above))",
+                "next": "=local.dir == \"down\" && local.below ? \"down\" : local.above ? \"up\" : local.below ? \"down\" : \"idle\""
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "stop": "=local.closed && (local.here.c || local.up || local.down)",
+                "pickUp": "=local.up && (!local.down || local.dir != \"down\")"
+              }
+            },
+            {
+              "op": "let",
+              "set": {
+                "c_door": "=local.stop ? \"open\" : \"closed\"",
+                "c_dir": "=!local.closed ? local.dir : local.stop ? (local.pickUp ? \"up\" : local.down ? \"down\" : local.dir) : local.next",
+                "c_floor": "=values.c_floor + (!local.closed || local.stop ? 0 : local.next == \"up\" ? 1 : local.next == \"down\" ? -1 : 0)"
+              }
+            },
+            {
+              "op": "update",
+              "if": "=local.stop",
+              "collection": "floors",
+              "id": "{local.here.id}",
+              "set": {
+                "c": false,
+                "up": "=local.pickUp ? \"\" : local.here.up",
+                "down": "=local.down && !local.pickUp ? \"\" : local.here.down"
+              }
+            }
+          ],
+          "values": {
+            "a_door": "=local.a_door",
+            "a_dir": "=local.a_dir",
+            "a_floor": "=local.a_floor",
+            "b_door": "=local.b_door",
+            "b_dir": "=local.b_dir",
+            "b_floor": "=local.b_floor",
+            "c_door": "=local.c_door",
+            "c_dir": "=local.c_dir",
+            "c_floor": "=local.c_floor"
+          },
+          "reply": "",
+          "source": "designer"
+        }
+      ]
+    }
+  },
+  "nextId": 1,
+  "by": "kuron (checked version)",
+  "note": "The same stage as the Japanese one, with its words translated; the rules are unchanged. Press floor buttons and watch: time passes every 5 seconds."
+}

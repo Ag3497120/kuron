@@ -45,6 +45,7 @@ test("a press in a shared page uses the selected row and local rule, and agrees 
   const requests = [];
   window.fetch = async (url) => {
     if (url === "https://model.test/api/try/me") return Response.json({ allowed: true, open: true, budget: true });
+    if (url === "samples/index.json") return Response.json({ samples: [] });
     requests.push(url);
     return Response.json({ content: [{ type: "text", text: "model response" }] });
   };

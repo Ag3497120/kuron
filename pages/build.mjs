@@ -13,6 +13,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readStage, summary, ownerOf } from "../web/stage-format.js";
+import { intentsOf } from "../lib/hands.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = resolve(ROOT, process.argv[2] || "_site");
@@ -28,18 +29,29 @@ copy("app", "app");
 
 // the try site: the app's page as it is, with its host played in the browser (host.js runs before app.js)
 for (const f of ["app", "web", "ui"]) copy(f, "try/" + f);
-for (const f of ["lib/world-core.js", "lib/hands.js", "lib/realworld.js", "lib/prompts.js", "lib/provenance.js", "lib/skeleton.js", "lib/expr.js", "lib/moves.js"]) copy(f, "try/" + f);
+for (const f of ["lib/web-turns.js", "lib/world-core.js", "lib/hands.js", "lib/realworld.js", "lib/prompts.js", "lib/provenance.js", "lib/skeleton.js", "lib/expr.js", "lib/moves.js"]) copy(f, "try/" + f);
 rmSync(join(OUT, "try", "api.txt"), { force: true });
 const api = (process.env.KURON_TRY_API || (existsSync(join(ROOT, "pages/try/api.txt")) ? readFileSync(join(ROOT, "pages/try/api.txt"), "utf8") : "")).trim().replace(/\/$/, "");
 if (api && !/^https:\/\/[\w.-]+(:\d+)?$|^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(api)) throw Error("KURON_TRY_API must be an https origin: " + api);
 const csp = `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'${api ? " " + api : ""}; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'`;
 let page = readFileSync(join(ROOT, "app", "index.html"), "utf8");
 page = page.replace('<html lang="ja">', '<html lang="ja" data-site="try">')
-  .replace("<title>kuron</title>", `<title>Try kuron in your browser</title>\n<meta name="description" content="kuron for Mac's stage in your browser: describe an idea, the AI builds it and declared rules run locally. Claude Haiku 5.5, free within daily limits.">\n<meta http-equiv="Content-Security-Policy" content="${csp}">\n<meta name="kuron-try-api" content="${api}">\n<link rel="icon" href="../img/kuron-icon.png">`)
+  .replace("<title>kuron</title>", `<title>Try kuron in your browser</title>\n<meta name="description" content="kuron for Mac's stage in your browser: describe an idea, the AI builds it and declared rules run locally. Free, no sign-in, while the trial's credits last.">\n<meta http-equiv="Content-Security-Policy" content="${csp}">\n<meta name="kuron-try-api" content="${api}">\n<link rel="icon" href="../img/kuron-icon.png">`)
   .replace('<script src="app/i18n-table.js"></script>', '<script src="../kit/lang.js"></script>\n<script src="app/i18n-table.js"></script>')
   .replace('<script type="module" src="app/app.js"></script>', '<script type="module" src="host.js"></script>\n<script type="module" src="app/app.js"></script>');
 if (!page.includes('src="host.js"') || !page.includes('data-site="try"')) throw Error("app/index.html changed: the try site could not be made from it");
 writeFileSync(join(OUT, "try", "index.html"), page);
+
+// the try site's finished stages: they open without a model, so every press of one has a declared rule (one that has not
+// is left out and named)
+const samplesDir = join(OUT, "try", "samples"), samples = [], notWhole = [];
+for (const f of existsSync(samplesDir) ? readdirSync(samplesDir).filter((x) => x.endsWith(".kuron.json")).sort() : []) {
+  const { stage, problems } = readStage(readFileSync(join(samplesDir, f), "utf8"));
+  const open = stage ? intentsOf(stage).filter((i) => !stage.moves?.[i]?.ways?.length) : [];
+  if (!stage || open.length) { notWhole.push(f + ": " + (stage ? "no declared rule for " + open.join(", ") : problems.join("; "))); continue; }
+  samples.push({ file: f, name: stage.name, lang: stage.lang });
+}
+if (existsSync(samplesDir)) writeFileSync(join(samplesDir, "index.json"), JSON.stringify({ samples, notWhole }, null, 1));
 
 // the list of shared stages, made from the files themselves (a contributor adds only the .kuron.json)
 const dir = join(OUT, "share", "stages"), list = [], skipped = [];
@@ -53,4 +65,4 @@ list.sort((a, b) => String(b.made).localeCompare(String(a.made)));
 writeFileSync(join(dir, "index.json"), JSON.stringify({ stages: list, skipped }, null, 1));
 // GitHub Pages serves the folder as it is
 writeFileSync(join(OUT, ".nojekyll"), "");
-console.log(`site in ${OUT}: ${list.length} shared stage(s)${skipped.length ? ", left out: " + skipped.join(" / ") : ""}`);
+console.log(`site in ${OUT}: ${list.length} shared stage(s)${skipped.length ? ", left out: " + skipped.join(" / ") : ""}; ${samples.length} finished stage(s) on the try site${notWhole.length ? ", left out: " + notWhole.join(" / ") : ""}`);

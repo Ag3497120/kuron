@@ -46,7 +46,7 @@ if grep -q '^GITHUB_CLIENT_ID = ""' wrangler.toml; then
   $W secret put GITHUB_CLIENT_SECRET
 fi
 
-step "5/8 The Anthropic key (the organization with the Team plan's \$200; set a spend limit on its workspace)"
+step "5/8 The Anthropic key (from the Console organization whose Billing page shows the credits to use; auto-reload off)"
 echo "Paste the key at the next prompt (it is not shown). It goes only to Cloudflare."
 $W secret put ANTHROPIC_API_KEY
 

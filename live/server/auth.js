@@ -22,13 +22,18 @@ export function dayOf(now) {
   return now.toISOString().slice(0, 10);
 }
 
+// the first day whose spending counts against the budget: the day the window opens
+export const sinceOf = (env) => (Number.isFinite(Date.parse(env.LIVE_START)) ? dayOf(new Date(Date.parse(env.LIVE_START))) : "");
+
 // The site's caps in micro-dollars: the whole budget (LIVE_BUDGET_USD) and one day's share (days are UTC). LIVE_DAILY_USD
-// is a fixed amount a day, or "auto": what is left of the budget before today, shared evenly over the days left until
-// LIVE_END (today included), so what a quiet day leaves moves to the days after it and the budget can be used up by the
-// end. "auto" needs that day's budgetStatus; without it the day's cap is 0 (closed, never open-ended).
+// is a fixed amount a day, "all" (no share a day: first come, first served, until the budget is used up), or "auto":
+// what is left of the budget before today, shared evenly over the days left until LIVE_END (today included), so what a
+// quiet day leaves moves to the days after it and the budget can be used up by the end. "auto" needs that day's budgetStatus; without it the day's cap is 0 (closed, never open-ended).
 export function caps(env, status, day) {
   const totalCapMicros = Math.round(usd(env.LIVE_BUDGET_USD, 20) * 1e6);
-  if (String(env.LIVE_DAILY_USD ?? "").trim().toLowerCase() !== "auto") return { dayCapMicros: Math.round(usd(env.LIVE_DAILY_USD, 5) * 1e6), totalCapMicros };
+  const daily = String(env.LIVE_DAILY_USD ?? "").trim().toLowerCase();
+  if (daily === "all") return { dayCapMicros: totalCapMicros, totalCapMicros };
+  if (daily !== "auto") return { dayCapMicros: Math.round(usd(env.LIVE_DAILY_USD, 5) * 1e6), totalCapMicros };
   const end = Date.parse(env.LIVE_END), today = Date.parse(day);
   if (!status || !Number.isFinite(end) || !Number.isFinite(today)) return { dayCapMicros: 0, totalCapMicros };
   const daysLeft = Math.round((Date.parse(new Date(end - 1).toISOString().slice(0, 10)) - today) / 86400000) + 1;
