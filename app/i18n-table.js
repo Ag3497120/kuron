@@ -839,7 +839,7 @@ Object.assign(window.KuronI18nTable.exact, {
   "この会話で使った量の目安です。上の帯の数字は、設計役の返答の分です。": "Roughly what this conversation has used. The figure in the top bar is the designer's replies.",
   "金額は、Claude Code が定価で計算した額で、請求額ではありません。サブスク（Pro・Max・Team）で使っているときは、プランの利用枠から使われます。実際の請求と残りの枠は、Claude の設定の「使用量」で確かめられます。": "The amount is what Claude Code works out at list price; it is not a bill. On a subscription (Pro, Max, Team) it comes out of your plan's limits. See Usage in Claude's settings for what is billed and what is left.",
   "入っていないもの: 舞台のボタンを演じた分、最初の骨組み、画面を説明した分。途中で止めた返答の分は、次の返答のあとに足します。": "Not included: playing the stage's buttons, the first skeleton, describing the screen. A reply you stopped is added after the next one.",
-  "この会話で使った量": "What this conversation has used", "ここまで": "So far", "確かめ方を提案する": "Propose a check",
+  "置く部品を探す": "Search parts to place", "この会話で使った量": "What this conversation has used", "ここまで": "So far", "確かめ方を提案する": "Propose a check",
   "舞台の全部が見えるように、縮めて収める（もう一度押すと元の大きさ）": "Shrink the stage until all of it is in sight (press again for its own size)", "全体": "Whole",
   "照合と録画の列を出す": "Show the column of checks and recording", "この列をたたんで、舞台を広く使う（舞台の上の「照合」で戻せます）": "Fold this column for a wider stage (Checks above the stage brings it back)", "たたむ": "Fold",
   "名前（例: 単体テスト）": "Name (e.g. unit tests)",
@@ -851,7 +851,6 @@ Object.assign(window.KuronI18nTable.exact, {
 });
 window.KuronI18nTable.patterns.push(
   ["^先に終わった単位 ", "Ended before it: "], ["^(.+) が確かめ方を提案しています$", "$1 proposes a way to check"],
-  ["(\\(job [0-9a-f]{12}\\): )確かめに通過。", "$1passed. "],
   ["^この会話 (\\$[\\d.]+)$", "This conversation $1"], ["^この会話 (\\S+) トークン$", "This conversation $1 tokens"],
   [" · 押すと内訳$", " · press for the details"], [" · 定価で \\$([\\d.]+)（請求額ではありません）", " · $$$1 at list price (not a bill)"],
   ["（送った時の写し・([^）]*) バイト）$", " (a copy from when it was sent, $1 bytes)"],
@@ -865,8 +864,6 @@ window.KuronI18nTable.patterns.push(
   ["^まだ実装の単位はありません。「実装に進む」を押すと、ここに実装役（([^）]*)）の作業と、あなたが許可したコマンドで確かめた結果が並びます。$", "No jobs yet. Press Implement and the implementer's ($1) work appears here, with the results of the commands you allowed."],
   ["^前の基準の分 (\\d+) 件$", "From before this stage: $1"], [" · 版 (\\d+) · (\\S+) 回目 · ", " · rev $1 · try $2 · "],
   ["^(.+) をブラウザで開く$", "Open $1 in the browser"],
-  ["（版 (\\d+)・(.+) 回目・終了コード なし", "(rev $1, try $2, no exit code"], ["（版 (\\d+)・(.+) 回目・終了コード (-?\\d+)", "(rev $1, try $2, exit $3"],
-  ["・はじめの (\\d+) 字は省いています", ", first $1 characters left out"],
   ["^（何も出力しませんでした）$", "(it printed nothing)"], ["^（まだ書き込んでいません。実装役の返事が来て、確かめが始まると出ます）$", "(nothing written yet: it shows once the implementer has answered and the check begins)"],
   ["^このフォルダの \\.kuron/checks\\.json を読めません: ", "This folder's .kuron/checks.json cannot be read: "], ["^このフォルダの \\.kuron/checks\\.json を読めないので、足していません: ", "Not added, because this folder's .kuron/checks.json cannot be read: "],
   ["^(\\d+) 秒まで$", "up to $1 s"],
@@ -883,4 +880,11 @@ window.KuronI18nTable.patterns.push(
   ["安全の判定で止まり、(\\S+) から (\\S+) に切り替わって続けました", "The safety check stopped $1; it went on with $2"], ["安全の判定で、(\\S+) は答えませんでした", "The safety check kept $1 from answering"],
   ["（分類: ([^）]*)）", " (category: $1)"], ["（理由は伝えられていません）", " (no reason was given)"],
   ["会話が長くなり、Claude Code が前の部分を要約しました（(\\S+) トークンの所で）。細かい決まりは、舞台とブリーフに残っている物が頼りです", "The conversation grew long and Claude Code summarised its earlier part (at $1 tokens). For the fine rules, rely on what stands on the stage and in the brief"],
+);
+// (first of all: the older patterns below would take pieces of these)
+window.KuronI18nTable.patterns.unshift(
+  ["(\\(job [0-9a-f]{12}\\): )確かめに通過。", "$1passed. "],
+  ["確かめに通過", "Passed its check"], ["確かめで失敗", "Failed its check"],
+  ["（版 (\\d+)・(.+) 回目・終了コード なし", "(rev $1, try $2, no exit code"], ["（版 (\\d+)・(.+) 回目・終了コード (-?\\d+)", "(rev $1, try $2, exit $3"],
+  ["・はじめの (\\d+) 字は省いています", ", first $1 characters left out"], ["^(\\(rev .*)）$", "$1)"],
 );

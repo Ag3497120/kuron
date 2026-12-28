@@ -1270,16 +1270,16 @@ async function renderConnect() {
     c.claude.found && c.claude.signedIn ? "Claude のモデルを選んだ役（ふだんは設計役の Opus と演じる Haiku）は、この Mac の Claude Code のログイン（Pro・Max・Team のサブスク）で動きます。" : !c.claude.found ? "Claude Code を入れてください（claude.com/claude-code）。入れたら、ターミナルで claude を開き /login で、お使いのサブスク（Pro・Max・Team）にログインします。この Mac のモデルを設計役にするときも、Claude Code の仕組みを使います。" : "ターミナルで claude を開き、/login でお使いのサブスク（Pro・Max・Team）にログインしてください。");
   if (c.copilot) row(c.copilot.found, "Microsoft Copilot", c.copilot.found ? "Mac アプリを検出" : "ブラウザで開きます",
     "設計役かボタンを演じるモデルに Microsoft Copilot を選び、依頼と回答をコピーして受け渡します。");
-  row(c.ollama.running, "Ollama（この Mac のモデル）", c.ollama.running ? `動いています（モデル ${c.ollama.models.length} 個）` : "動いていません",
-    c.ollama.running ? "設計役・実装役・演じる役・画面を説明する役のどれにも、この Mac のモデルを下の欄で選べます。" : "ollama.com から Ollama を入れて開いてください。モデルは、例えばターミナルで ollama pull qwen4:35b-a3b で入ります。");
+  // what the modules of this kuron reach, in their own words (the models of this Mac, the fast mode's model)
+  for (const m of c.modules || []) row(m.ok, m.name, m.state, m.how);
   // how a model with no search of its own searches (the note under ウェブ検索)
   if (c.web) $("web-note").textContent = `Claude のモデルは Claude Code の検索を使います。この Mac のモデルは kuron の検索の手を使い、${c.web.way === "ollama" ? "検索は Ollama のウェブ検索（OLLAMA_API_KEY）で" : "検索は Claude（Haiku）の検索を借ります（少し費用がかかります。OLLAMA_API_KEY を設定すると Ollama のウェブ検索に変わります）"}。この Mac やネットワーク内のページは読みません。`;
-  row(c.d1.ready, "高速モード（d1-3B）", c.d1.ready ? "準備できています" : "まだ入っていません", c.d1.ready ? "" : "d1-3B を ~/.kuron/d1 に入れると、高速モードが使えます（入れなくても kuron は使えます）。");
 }
 const MODEL_FIELDS = { cloudModel: "designer-models", localModel: "implementer-models", eventModel: "event-models", visionModel: "vision-models" };
 const TEXT_FIELDS = [...Object.keys(MODEL_FIELDS), "cloudEffort", "implementerEffort", "eventEffort", "skeletonModel"];
 const CHECK_FIELDS = ["ultracode", "autoEscalate", "finalReview", "fastMode", "webDesigner", "webImplementer", "outsidePort"];
 function fillSettings() {
+  $("settings-form").elements.fastMode.closest("label").hidden = S.decider === false; // nothing here to judge a press with
   const form = $("settings-form"), f = form.elements, st = S.settings;
   f.m365Client.value = st.m365Client || "";
   f.m365Tenant.value = st.m365Tenant || "";
@@ -1967,7 +1967,7 @@ $("check-form").onsubmit = async (e) => {
   e.preventDefault();
   const f = e.target;
   try {
-    const r = await api("/api/app/checks", { name: f.cname.value, run: f.crun.value, timeout: +f.ctimeout.value });
+    const r = await api("/api/app/checks", { name: f.elements.cname.value, run: f.elements.crun.value, timeout: +f.elements.ctimeout.value });
     S.checks = r.checks;
     f.reset();
     renderChecks();

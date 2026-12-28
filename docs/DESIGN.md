@@ -109,7 +109,7 @@ The [offline preview and worked examples](breadth/2026-12-16/README.md) report s
 ## What a model is doing, and what it sees (kuron for Mac)
 
 What is at work is told only by signs that really came (`lib/app/doing.js`): the lines a claude prints, the pieces of a
-reply, the hands that are called, what a check prints (`heard` in `lib/llm.js` carries them to whoever started the work).
+reply, the hands that are called, what a check prints (`heard` in `lib/wire.js` carries them to whoever started the work).
 Code never says that a model is stuck: it says when the last sign came and whether the process is there, and the person
 judges. The stage is seen as the window draws it (`app/look.js`): a picture and where things stand, by the designer
 (`look_at_stage`) and, while the person has it on, by an AI outside through the folder's inbox (`kuron stage`).
@@ -164,7 +164,8 @@ is not there.
 - **APIs**: the Anthropic API (`anthropic:<model>`) and any OpenAI-compatible API (`openai:`, `gemini:`, `openrouter:`,
   `groq:`, `lmstudio:<model>`) through their own tool calling, the same hand definitions. `lib/llm.js` picks the provider
   from the model name.
-- **Local**: Ollama tool calling, the same hand definitions.
+- **Local**: Ollama tool calling, the same hand definitions. In the desktop app the models of this Mac are a module
+  (`lib/addons/ollama.js`), not a part of the core: `lib/addons.js` says what a module answers, and kuron runs without any.
 - **kuron for Mac**: the designer and the implementer can each be a Claude model or a model on the Mac. A local designer
   runs in the same Claude Code harness pointed at Ollama's Anthropic-compatible API, with a short preface instead of
   Claude Code's system prompt; moving between Claude and a local designer starts a new session given the talk so far.

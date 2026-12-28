@@ -13,7 +13,7 @@ const idle = (H, n) => until(async () => { const { conversation: c } = await H.s
 const people = (c) => c.messages.filter((m) => m.role === "user").map((m) => m.text);
 
 test("words written during a reply go together when it ends, in their order", async (t) => {
-  const calls = fake(t, { FAKE_HANDS: JSON.stringify({ SLOW: [["sleep", 500]] }) }), H = await host(t, { world: world() });
+  const calls = fake(t, { FAKE_HANDS: JSON.stringify({ SLOW: [["sleep", 1500]] }) }), H = await host(t, { world: world() });
   await H.api("send", { text: "SLOW" });
   assert.match((await H.api("send", { text: "plain" })).error, /前の返答を待っています/, "a sender that does not ask for a place is refused, as before");
   assert.deepEqual([await H.api("send", { text: "one", queue: true }), await H.api("send", { text: "two", queue: true }), await H.api("send", { text: "three", queue: true })], [{ queued: 1 }, { queued: 2 }, { queued: 3 }]);
