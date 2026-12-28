@@ -755,3 +755,27 @@ Object.assign(window.KuronI18nTable.exact, {
   "「チェック」はこの画面（ふつうの部品の画面）には置けません。AI に頼んでください": "A checkbox cannot go on this screen (a screen of ordinary parts). Ask the AI",
   "「カード」はこの画面（ふつうの部品の画面）には置けません。AI に頼んでください": "A card cannot go on this screen (a screen of ordinary parts). Ask the AI",
 });
+// what the models are doing now (app/doing.js)
+Object.assign(window.KuronI18nTable.exact, {
+  "いま動いているもの": "What is at work now", "設計役": "Designer", "操作": "Press", "筋書き": "Scenarios", "実装": "Job",
+  "順番を待っています": "waiting for its place", "起動しています": "starting", "モデルの返事を待っています": "waiting for the model's answer", "考えています": "thinking", "返答を書いています": "writing the reply", "道具に渡す中身を書いています": "writing what a tool gets", "道具を使っています": "using a tool", "担当が終わるのを待っています": "waiting for its agents", "モデルにつながらず、つなぎ直しています": "cannot reach the model, trying again", "長くなった会話を縮めています": "shortening a long conversation", "返答を受け取っています": "receiving the answer", "確かめのコマンドを走らせています": "running the check",
+  "いま動いています": "moving now", "プロセスは残っています": "its process is still there", "プロセスは終わっています": "its process has ended", "いま動いているものはありません": "Nothing is at work now", "最後:": "Last:", "終わりました": "done", "止めました": "stopped", "失敗しました": "failed", "設計役の判断を待っています": "waiting for the designer", "1 分以内": "within a minute",
+  "kuron とつながっていません。つなぎ直しています（下は最後に聞いた様子です）": "Not connected to kuron. Connecting again (below is what it last said)",
+  "ファイルを読む": "read a file", "ファイルを探す": "find files", "ファイルの中を探す": "search in files", "ウェブで調べる": "search the web", "ウェブのページを読む": "read a web page", "担当に分ける": "split among agents", "担当に頼む": "ask an agent", "道具を探す": "find a tool",
+  "舞台を読む": "read the stage", "一覧を読む": "read a list", "データを変える": "change data", "画面を作る": "make a screen", "知らせを出す": "show a notice", "写真を見る": "look at a photo", "音を聞く": "listen", "音を並べる": "set sounds", "音を整える": "shape sound", "声に出す": "speak",
+  "絵を描く": "draw", "ページを書く": "write a page", "ページを直す": "edit a page", "ブリーフを直す": "edit the brief", "動く舞台を作る": "make a moving stage", "3D の場面を作る": "make a 3D scene", "タイマーを置く": "set a timer", "ブリーフを書く": "write the brief", "確かめの筋書きを足す": "add a check scenario", "確かめの筋書きを外す": "remove a check scenario", "実物の見積もりを書く": "write the estimate of the real thing",
+  "決まりを書く": "write rules", "決まりを試す": "try the rules", "試作を出す": "show a prototype", "場面を出す": "show a scene", "手順を示す": "tell its steps", "舞台の絵を見る": "look at the stage", "出どころを確かめる": "check sources", "足りない力を記録する": "note what is missing", "質問する": "ask you",
+  "部品を探す": "find parts", "部品の説明を読む": "read about a part", "部品を試す": "try a part", "部品に選択肢を足す": "add an option to a part", "確かめ方を読む": "read the checks", "実装を頼む": "hand over a job", "実装の仕様を直す": "revise a job", "実装の様子を見る": "look at a job", "差分を読む": "read a diff", "実装を止める": "stop a job", "録画を見る": "look at the recording",
+});
+window.KuronI18nTable.patterns.push(
+  ["^始めてから ([\\d:]+)$", "$1 since it began"],
+  ["^([\\d:]+) のあいだ、動きの合図がありません$", "no sign of life for $1"],
+  ["^最後の動き (\\d+) 秒前$", "last sign $1 s ago"],
+  ["^(\\d+) トークン$", "$1 tokens"],
+  ["^(\\d+) 字$", "$1 characters"],
+  ["^担当 (\\d+) 件$", "$1 agents"],
+  ["^ほかに (\\d+) 件が順番待ち$", "$1 more waiting"],
+  ["^(\\S+ / \\S+) 回目(?:・(.+))?$", "try $1 $2"],
+  ["^(\\d+) 分前$", "$1 min ago"],
+  ["^(\\d+) 時間前$", "$1 h ago"],
+);

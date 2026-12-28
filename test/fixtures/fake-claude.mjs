@@ -52,7 +52,9 @@ const env = Object.fromEntries(["CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_CODE_PRINT_B
 note({ role, args, env, input });
 if (/^claude-(opus|sonnet)-5-6$/.test(model)) console.error("[claude-code:unrecognized_model] " + JSON.stringify({ model, query_source: "sdk" }));
 if (process.env.FAKE_STDERR) console.error(process.env.FAKE_STDERR);
-const stream = at("--output-format") === "stream-json";
+// the designer; a press or a one-result call that is listened to (stream-json too) tells what it does on the way and gives the same result
+const stream = at("--output-format") === "stream-json" && (role === "chat" || role === "shared"),
+  heard = !stream && at("--output-format") === "stream-json";
 const out = (o) => process.stdout.write(JSON.stringify(o.type === "assistant" ? { ...o, message: { model: by, ...o.message } } : o) + "\n");
 const forever = () => new Promise(() => setTimeout(() => process.exit(1), 120000));
 // what the session has used: the totals of its earlier turns, and this turn's own on top
@@ -75,6 +77,11 @@ function answer(said, [input, output, read, write], more = {}) {
 const hand = async (name, a) => (await (await fetch(url + "/api/hand", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ turn, name, args: a }) })).json());
 
 if (!stream) {
+  if (heard) {
+    out({ type: "system", subtype: "init", tools: [], model });
+    out({ type: "system", subtype: "status", status: "requesting" });
+    out({ type: "stream_event", event: { type: "content_block_start", index: 0, content_block: { type: "thinking" } }, parent_tool_use_id: null });
+  }
   if (role === "event" && process.env.FAKE_APPLY) await hand("apply", JSON.parse(process.env.FAKE_APPLY));
   if (process.env.FAKE_HANG === "1") await forever();
   const fail = !!process.env.FAKE_FAIL,

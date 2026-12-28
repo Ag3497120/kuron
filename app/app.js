@@ -1,5 +1,6 @@
 // kuron desktop's face: the conversation, the stage the AI plays, and the live check of the local model's work.
 import { renderView, VIEW_LABELS, stateClass } from "./views.js";
+import { createDoingPanel, stateWord, stepList, toolWord } from "./doing.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, txt) => {
@@ -66,11 +67,13 @@ let S = null,
 
 // Only the newest answer is drawn: an older request that comes back late must not bring back an ended turn.
 let refreshSeq = 0;
+const panel = createDoingPanel($("doing")); // what the models are doing now
 async function refresh() {
   const n = ++refreshSeq;
   const s = await api("/api/app/state");
   if (n !== refreshSeq) return;
   S = s;
+  panel.set(s.doing);
   render();
   syncCopilot(s.copilotTransfer);
 }
@@ -320,6 +323,7 @@ function messageNode(m) {
   const body = el("div", "msg-body");
   body.append(md(m.text || ""));
   b.append(body);
+  if (m.steps?.length) b.append(stepList(m.steps));
   if (m.tools?.length) b.append(toolChips(m.tools));
   if (m.tasks?.length) b.append(taskRows(m.tasks));
   if (m.other?.length) b.append(el("div", "msg-warn", otherModel(m.other)));
@@ -329,11 +333,12 @@ function messageNode(m) {
   if (m.usage) { const u = m.usage; b.append(el("div", "msg-usage", `入力 ${fmt((u.in || 0) + (u.cacheWrite || 0))} · 出力 ${fmt(u.out || 0)} · キャッシュ ${fmt(u.cacheRead || 0)}${u.cost ? " · $" + u.cost.toFixed(3) : ""}`)); }
   return b;
 }
+const inLang = (s) => (window.KuronI18n ? window.KuronI18n.text(s) : s); // a word that is put together with others here
 function toolChips(tools) {
   const box = el("details", "tools");
   const counts = {};
   for (const t of tools) counts[t.name] = (counts[t.name] || 0) + 1;
-  box.append(el("summary", "", "使った道具: " + Object.entries(counts).map(([n, k]) => n + (k > 1 ? " ×" + k : "")).join(", ")));
+  box.append(el("summary", "", "使った道具: " + Object.entries(counts).map(([n, k]) => inLang(toolWord(n)) + (k > 1 ? " ×" + k : "")).join(", ")));
   for (const t of tools) box.append(el("div", "tool-line", t.name + " " + t.input));
   return box;
 }
@@ -416,7 +421,9 @@ function streamNode() {
   const live = streaming || { text: "", tools: [] };
   const b = el("div", "msg assistant live");
   b.id = "live";
-  b.append(el("div", "msg-who", designerName() + " · 考えています"));
+  const who = el("div", "msg-who", designerName()), run = panel.run("reply", S.conversation?.id);
+  who.append(" · ", el("span", "live-state", inLang(stateWord(run) || "考えています")));
+  b.append(who);
   const body = el("div", "msg-body");
   body.append(md(live.text || "…"));
   b.append(body);
@@ -1462,7 +1469,13 @@ function listen() {
   };
   es.onmessage = async (m) => {
     const e = JSON.parse(m.data);
+    panel.offline(false); // whatever the host says, it is there
     if (e.type === "copilot") await refresh();
+    if (e.type === "doing") {
+      panel.set(e.doing);
+      const word = document.querySelector("#live .live-state"), run = panel.run("reply", S?.conversation?.id);
+      if (word && run) word.textContent = inLang(stateWord(run));
+    }
     if (e.type === "chat-start" && e.conv === S?.conversation?.id) {
       streaming = { text: "", tools: [] };
       S.conversation.busy = true;
@@ -1528,6 +1541,7 @@ function listen() {
   };
   es.onerror = () => {
     es.close();
+    panel.offline(true);
     setTimeout(listen, 2000);
   };
 }
