@@ -733,6 +733,37 @@ function renderScreens(area) {
   });
   face.set({ ir: faceIR(S.world.data), state: S.world.view, ...(editor?.tool ? { editing: editor.tool } : {}) });
 }
+// A model asked to see the stage (app/look.js draws it). As the person has it in front of them; one screen by itself, or a
+// stage that is out of sight now, is drawn aside from the same data, and nothing the person sees moves.
+async function lookNow({ conv, screen = null, picture = true }) {
+  const { lookAt } = await import("./look.js");
+  await refresh();
+  if (S.conversation?.id !== conv) throw Error("another conversation is open now");
+  const settle = () => Promise.race([new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))), new Promise((ok) => setTimeout(ok, 200))]);
+  const most = picture ? 1280 : 0;
+  if (!screen && !homeOpen) {
+    await settle();
+    const area = $("view-area"), root = area.querySelector(":scope > .screens") || area, v = stageViews()[view];
+    return { view: root === area ? `the view "${v?.title || v?.type || ""}"` : "the stage as the person has it open", ...(await lookAt(root, { most })) };
+  }
+  const { createFace, faceIR } = window.KuronFace, aside = el("div", "look-aside"), box = el("div", "screens kface");
+  aside.append(box);
+  document.body.append(aside);
+  const drawn = createFace({ root: box, T: (k) => (window.KuronI18n ? window.KuronI18n.t(k) : k) });
+  try {
+    drawn.set({ ir: faceIR(S.world.data), state: S.world.view });
+    if (screen) {
+      const d = drawn.devices().find((x) => x.screens.includes(screen));
+      if (!d) throw Error("that screen is on no device");
+      drawn.set({ only: [d.key], screens: { [d.key]: screen } });
+    }
+    await settle();
+    return { view: screen ? `the screen "${screen}", drawn by itself` : "every device's first screen, drawn by itself", ...(await lookAt((screen && box.querySelector("[data-dev]")) || box, { most })) };
+  } finally {
+    drawn.reset();
+    aside.remove();
+  }
+}
 async function openAxes(ref) {
   const d = $("axes");
   const body = $("axes-body");
@@ -1471,6 +1502,7 @@ function listen() {
     const e = JSON.parse(m.data);
     panel.offline(false); // whatever the host says, it is there
     if (e.type === "copilot") await refresh();
+    if (e.type === "look") lookNow(e).then((v) => v, (err) => ({ error: err.message })).then((v) => api("/api/app/look", { id: e.id, ...v })).catch(() => {});
     if (e.type === "doing") {
       panel.set(e.doing);
       const word = document.querySelector("#live .live-state"), run = panel.run("reply", S?.conversation?.id);

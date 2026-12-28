@@ -23,6 +23,8 @@ if (cmd === "hands") {
 
 async function main() {
   if(cmd==="modules")return (await import("../lib/modules/cli.js")).moduleCLI(args);
+  // `kuron stage`: the stage open in kuron for Mac, as an MCP server for an AI outside it (lib/stage-mcp.js)
+  if (cmd === "stage") return (await import("../lib/stage-mcp.js")).serveStage({ from: flag("from", "Claude") });
   if (cmd === "delegate") return (await import("../lib/delegate.js")).delegateCLI(args);
   // `kuron models`: what each model is good for, measured on a local suite (lib/models.js)
   if (cmd === "models") return (await import("../lib/models.js")).modelsCLI(args);
@@ -65,6 +67,7 @@ async function main() {
   kuron build --help                              rehearse, implement locally, replay and export
   kuron delegate --help                           hand an implementation in a real repository to the local model
   kuron hands --url <host> [--role event]         the hands as an MCP server (for Codex or any MCP client)
+  kuron stage [--from <name>]                     the stage open in kuron for Mac, for an AI outside it (MCP server)
 
   --preset claude|anthropic|local
                           claude: Claude Code (logged in) · anthropic: Anthropic API (ANTHROPIC_API_KEY) · local: Ollama

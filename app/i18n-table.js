@@ -358,7 +358,7 @@ Object.assign(window.KuronI18nTable.exact, {
   "置く場所がもうありません（舞台が先に変わりました）": "That place is gone (the stage changed first)",
   "舞台が先に変わりました。もう一度してください": "The stage changed first. Try again",
   "高速モード: 単純な動きは手元の d1-3B が判断する（既定は切。演じ方の候補は、演じるモデルが仕様書から 1 回書く。照合が要る動きは今までどおり演じるモデル）": "Fast mode: the local d1-3B judges plain moves (off by default; the playing model writes the playbook from the brief once; anything that needs exactness is played as before)",
-  "外からの依頼を受ける: この Mac のほかのプログラム（手伝いの AI など）が、開いている会話へ「発言・ボタンの操作・値の読み取り」を頼める（既定は切。依頼はこのフォルダの記録の inbox/ に置かれたファイルで届き、誰からかを会話に残します。実装に進む・設定の変更・止めるは、ここからはできません）": "Take requests from outside: another program on this Mac (an AI that helps you, a script) can ask the open conversation to say something, press a button or read values (off by default; a request arrives as a file in this folder's record, inbox/, and the conversation keeps who sent it. To implement, to change settings and to stop cannot be asked from there)",
+  "外からの依頼を受ける: この Mac のほかのプログラム（手伝いの AI など）が、開いている会話へ「発言・ボタンの操作・値の読み取り・舞台の絵」を頼める（既定は切。舞台の絵と文字は、頼んだプログラムに渡ります。依頼はこのフォルダの記録の inbox/ に置かれたファイルで届き、誰からかを会話に残します。実装に進む・設定の変更・止めるは、ここからはできません）": "Take requests from outside: another program on this Mac (an AI that helps you, a script) can ask the open conversation to say something, press a button, read values or see the stage (off by default; the picture and the words of the stage go to the program that asked; a request arrives as a file in this folder's record, inbox/, and the conversation keeps who sent it. To implement, to change settings and to stop cannot be asked from there)",
 });
 window.KuronI18nTable.patterns.push(
   ["手で直したこと (\\d+) 件が、まだ AI に届いていません", "$1 hand edit(s) not sent to the AI yet"],

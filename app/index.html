@@ -210,7 +210,7 @@
     <label data-needs="skeletonModel">最初の骨組み <select name="skeletonModel"><option value="auto">小さなモデルが先に描く</option><option value="designer">設計役と同じモデルで描く</option><option value="">描かない</option></select></label>
     <label class="check"><input type="checkbox" name="autoEscalate"> 実装役が直せないとき、自動で設計役に差し戻す</label>
     <label class="check" data-needs="finalReview"><input type="checkbox" name="finalReview"> 実装の単位が全部終わったら、設計役に知らせて全体を見直させる（失敗と停止も知らせます。1 回に、設計役の 1 ターン分を使います。見直しで足した分が終わると、また見直します。あなたの発言をはさまずに続くのは 5 回までです）</label>
-    <label class="check" data-needs="outsidePort"><input type="checkbox" name="outsidePort"> 外からの依頼を受ける: この Mac のほかのプログラム（手伝いの AI など）が、開いている会話へ「発言・ボタンの操作・値の読み取り」を頼める（既定は切。依頼はこのフォルダの記録の inbox/ に置かれたファイルで届き、誰からかを会話に残します。実装に進む・設定の変更・止めるは、ここからはできません）</label>
+    <label class="check" data-needs="outsidePort"><input type="checkbox" name="outsidePort"> 外からの依頼を受ける: この Mac のほかのプログラム（手伝いの AI など）が、開いている会話へ「発言・ボタンの操作・値の読み取り・舞台の絵」を頼める（既定は切。舞台の絵と文字は、頼んだプログラムに渡ります。依頼はこのフォルダの記録の inbox/ に置かれたファイルで届き、誰からかを会話に残します。実装に進む・設定の変更・止めるは、ここからはできません）</label>
     <label class="check"><input type="checkbox" name="fastMode"> 高速モード: 単純な動きは手元の d1-3B が判断する（既定は切。演じ方の候補は、演じるモデルが仕様書から 1 回書く。照合が要る動きは今までどおり演じるモデル）</label>
     <h3>ウェブ検索</h3>
     <label class="check"><input type="checkbox" name="webDesigner"> 設計役が調べられる</label>

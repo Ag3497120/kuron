@@ -650,3 +650,5 @@ html[data-site="try"] #settings h3:has(+ #checks) { display: none; }
 .steps { list-style: none; margin: 4px 0 2px; padding: 0 0 0 15px; display: flex; flex-direction: column; gap: 1px; font-size: 12px; }
 .step { display: flex; gap: 7px; } .step i { font-style: normal; flex: none; width: 1em; text-align: center; color: var(--muted); }
 .step.done { color: var(--muted); } .step.done i { color: var(--ok); } .step.doing { font-weight: 600; } .step.doing i { color: var(--writing); }
+/* a stage drawn aside for a model to look at (app/app.js, lookNow): out of the person's sight, never in the way */
+.look-aside { position: fixed; left: -20000px; top: 0; width: 1200px; pointer-events: none; }
