@@ -194,6 +194,6 @@ wrongly, you tell it how it should behave. See [docs/DESIGN.md](DESIGN.md).
 - **A stage:** in kuron, hover its card on Home and press **Share**: the `.kuron.json` is written with your name as its
   maker, and [how to share](https://ag3497120.github.io/kuron/share/submit.html) opens (you add the file through GitHub,
   under your own account). Stages made by an older or a newer kuron still open.
-- **An idea to test kuron on**, especially one that breaks it: add it as `examples/<name>.kuron` in a pull request, or open
-  an issue with what worked and what broke. See [CONTRIBUTING.md](../CONTRIBUTING.md).
+- **An idea to test kuron on**, especially one that breaks it: open an issue with the idea, what worked and what broke.
+  As a rule, pull requests are not accepted. See [CONTRIBUTING.md](../CONTRIBUTING.md).
 

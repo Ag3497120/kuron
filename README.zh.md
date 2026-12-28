@@ -73,6 +73,10 @@
 
 作者是一名学生、独立开发者。名字来自日语“空论”（纸上谈兵）：在动手之前真实地试一试，正是它的反面。能把 kuron 弄坏的想法，就是最有用的 issue。
 
+## 欢迎提 issue，原则上不接受 pull request
+
+kuron 由我一个人开发，处理 pull request 负担较重，因此原则上不接受。想法、试用结果和问题，请通过 [issue](https://github.com/Ag3497120/kuron/issues) 告诉我。许可证是 MIT，欢迎 fork 后自由修改。[详细说明（英文）](CONTRIBUTING.md)
+
 ## 许可证
 
 MIT

@@ -100,6 +100,12 @@ aged 18 or over, and is limited to certain periods, to certain countries and reg
 I'm a student and a solo developer. The name comes from 空論 (kūron), Japanese for "armchair theory": trying an idea for
 real before building it is the opposite of that. Ideas that break kuron are the most useful issues.
 
+## Issues are welcome, pull requests are not
+
+I work on kuron alone, and pull requests take a lot of time to handle, so as a rule I don't accept them. Please send ideas,
+results and bug reports as [issues](https://github.com/Ag3497120/kuron/issues) instead. The license is MIT, so you are free
+to fork kuron and change it. [Details](CONTRIBUTING.md)
+
 ## License
 
 MIT

@@ -182,8 +182,8 @@ API 密钥，或 Ollama。
 
 ## 分享想法
 
-kuron 还需要更多想法来测试，尤其是能让它出错的想法。欢迎把你的想法作为 `examples/<名字>.kuron` 提交 Pull Request，或在 Issue 中写下哪些好用、
-哪些出了问题。详见 [CONTRIBUTING.md](../CONTRIBUTING.md)（英文）。
+kuron 还需要更多想法来测试，尤其是能让它出错的想法。欢迎在 Issue 中写下你的想法，以及哪些好用、
+哪些出了问题。原则上不接受 Pull Request。详见 [CONTRIBUTING.md](../CONTRIBUTING.md)（英文）。
 
 ## 许可证
 
