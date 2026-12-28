@@ -165,13 +165,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         completionHandler(a.runModal() == .alertFirstButtonReturn ? field.stringValue : nil)
     }
 
+    // A file field of the page (＋ beside the message box, a file field on the stage): without this, WebKit opens nothing.
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = parameters.allowsDirectories
+        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+        panel.beginSheetModal(for: window) { resp in completionHandler(resp == .OK ? panel.urls : nil) }
+    }
+
     // MARK: - what the page asks of the Mac
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
         let id = body["id"] as? Int ?? 0
         switch type {
         case "pickFolder":
-            pickFolder { path in self.reply(id, path) }
+            pickFolder(toRead: body["read"] as? Bool ?? false) { path in self.reply(id, path) }
         case "setTitle":
             window.title = body["title"] as? String ?? "kuron"; reply(id, true)
         case "setBadge":
@@ -204,17 +213,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let d = (try? JSONSerialization.data(withJSONObject: payload)) ?? Data("{}".utf8)
         web.evaluateJavaScript("window.kuronNative && window.kuronNative.emit(\"\(type)\", \(String(data: d, encoding: .utf8) ?? "{}"))")
     }
-    func pickFolder(_ done: @escaping (String?) -> Void) {
+    // toRead: a folder the designer may read beside the open one; it is not opened, so it is not remembered as one
+    func pickFolder(toRead: Bool = false, _ done: @escaping (String?) -> Void) {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.canCreateDirectories = true
-        panel.prompt = L("開く", "Open")
-        panel.message = L("kuron で開くフォルダを選んでください", "Choose a folder to open in kuron")
+        panel.canCreateDirectories = !toRead
+        panel.prompt = toRead ? L("読ませる", "Let it read") : L("開く", "Open")
+        panel.message = toRead ? L("設計役に読ませるフォルダを選んでください（書き換えはできません）", "Choose a folder the designer may read (it cannot change it)") : L("kuron で開くフォルダを選んでください", "Choose a folder to open in kuron")
         panel.beginSheetModal(for: window) { resp in
             guard resp == .OK, let url = panel.url else { return done(nil) }
-            self.remember(url.path)
+            if !toRead { self.remember(url.path) }
             done(url.path)
         }
     }

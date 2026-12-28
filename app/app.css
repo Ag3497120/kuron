@@ -659,3 +659,54 @@ html[data-site="try"] #settings h3:has(+ #checks) { display: none; }
 .queue li > * { vertical-align: middle; } .queue-text { display: inline-block; max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .after-error { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .stage-back { display: block; padding: 0; margin-top: 4px; font-size: 11.5px; font-weight: 500; opacity: .75; } .stage-back:hover { opacity: 1; } .stage-back:disabled { opacity: .35; cursor: default; }
+
+/* Markdown in the conversation (app/md.js): what is wider than the conversation scrolls by itself, and can be seen larger */
+.msg { overflow-wrap: anywhere; }
+.md-h { font-weight: 700; margin: 10px 0 4px; } .md-h:first-child { margin-top: 0; } .md-h1 { font-size: 16px; } .md-h2 { font-size: 15px; }
+.msg ul, .msg ol { margin: 2px 0 8px; padding-left: 20px; } .msg li { margin: 2px 0; } .msg li > ul, .msg li > ol { margin: 2px 0; }
+.msg ol.plan, .msg .ask-options { padding-left: 0; }
+.msg blockquote { margin: 4px 0 8px; padding: 2px 0 2px 10px; border-left: 3px solid var(--line); color: var(--muted); }
+.msg hr { border: 0; border-top: 1px solid var(--line); margin: 10px 0; }
+.msg a { color: var(--accent-ink); text-decoration: underline; }
+.md-table, .md-figure { position: relative; margin: 6px 0 8px; overflow-x: auto; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); padding-bottom: 24px; }
+.md-table table, .larger table { border-collapse: collapse; font-size: 12.5px; line-height: 1.5; }
+.md-table th, .md-table td, .larger th, .larger td { border-bottom: 1px solid var(--line2); border-right: 1px solid var(--line2); padding: 5px 9px; text-align: left; vertical-align: top; min-width: 3.5em; max-width: 26em; overflow-wrap: break-word; word-break: normal; }
+.md-table th, .larger th { background: var(--line2); font-weight: 600; }
+.to-center { text-align: center !important; } .to-right { text-align: right !important; font-variant-numeric: tabular-nums; }
+.md-svg { display: block; max-width: 100%; height: auto; background: #fff; }
+.larger-btn { position: absolute; left: 6px; bottom: 3px; padding: 1px 8px; }
+.md-code { white-space: pre; overflow-wrap: normal; line-height: 1.45; }
+.md-code .wide { display: inline-block; width: 2ch; text-align: center; }
+dialog.larger { width: calc(100vw - 48px); max-width: 1400px; } .larger .msg { max-width: none; overflow: auto; font-size: 15px; } .larger .md-svg { width: 100%; max-height: 76vh; object-fit: contain; }
+
+/* files and folders given to the designer to read */
+.reads, .msg-files { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; font-size: 12px; } .msg-files { margin-top: 6px; }
+.file-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 220px; padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
+.file-chip .task-name, span.file-chip.task-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } span.file-chip.task-name { display: inline-block; }
+.outside-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 3px; } .outside code { color: var(--text); }
+.check-ask .check-line { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; } .check-run { font-family: var(--mono); font-size: 12px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); width: 100%; }
+
+/* said before it is done (app/before.js) */
+#before { width: min(520px, calc(100vw - 32px)); } #before p, #use p, .implement-look p { margin: 6px 0; line-height: 1.6; overflow-wrap: anywhere; }
+.before-list { margin: 6px 0; padding-left: 18px; line-height: 1.7; font-size: 13px; max-height: 40vh; overflow-y: auto; } .how-gone { color: var(--diff); }
+.before-fold { margin: 4px 0; font-size: 13px; } .before-fold summary { cursor: pointer; } .before-fold ul { margin: 4px 0; padding-left: 20px; max-height: 180px; overflow-y: auto; font-size: 12.5px; line-height: 1.6; }
+.before-warn { color: var(--blocked); } .implement-look { padding: 8px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line2); margin: 8px 0; font-size: 13px; }
+.implement-look code, .check-row code { overflow-wrap: anywhere; }
+.use-table { border-collapse: collapse; width: 100%; font-size: 13px; margin: 8px 0; } .use-table th, .use-table td { text-align: left; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line2); vertical-align: top; } .use-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#cloud-usage { padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px; background: transparent; font-size: 12px; white-space: nowrap; cursor: pointer; } #cloud-usage:hover { border-color: var(--muted); }
+
+/* what the jobs were written from, and the stage's own tables */
+.basis, .tables { margin: 10px 10px 0; padding: 9px 11px; border: 1px solid var(--line2); border-radius: 12px; font-size: 12px; line-height: 1.6; } .tables { margin: 10px; }
+.basis-head, .tables-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; } .tables-head .btn { margin-left: auto; padding: 3px 10px; }
+.tables ul { margin: 6px 0 0; padding-left: 18px; } .table-holds b { color: var(--ok); } .table-broken b { color: var(--diff); }
+.jobs-old { font-size: 12px; } .jobs-old summary { cursor: pointer; color: var(--muted); padding: 4px 2px; } .jobs-old .job { width: 100%; margin-top: 6px; }
+.log-head { color: var(--muted); white-space: pre-wrap; margin-bottom: 6px; }
+.doing-did { padding-left: 15px; color: var(--muted); font-size: 11.5px; display: flex; flex-wrap: wrap; gap: 0 9px; }
+.d-apply { align-self: flex-start; font-size: 11.5px; padding: 0; }
+.settings-said.bad { color: var(--diff); }
+#home-find { flex: 0 1 260px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); font: inherit; }
+
+/* a wider stage, and all of it at once */
+.fold-btn { margin-left: auto; font-size: 12px; } .fold-badge { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--writing-soft); color: var(--writing); font-size: 11px; } .fold-badge.waits { background: var(--blocked-soft); color: var(--blocked); }
+.view-area.fitted { overflow: hidden; }
+@media (max-width: 1100px) { #stage { height: clamp(360px, calc(100vh - 78px), 640px); } }

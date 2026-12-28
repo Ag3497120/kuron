@@ -31,7 +31,7 @@
   <button type="button" id="implement" class="btn implement-btn" title="今の舞台で実装を始める（確かめてから始まります）"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>実装に進む</button>
   <div class="spacer"></div>
   <span id="stale" class="stale" hidden title="kuron の中身が新しくなりました。⌘Q で終了してから、もう一度起動すると入ります">再起動で更新</span>
-  <div class="usage"><span id="cloud-usage"></span><span id="local-usage"></span></div>
+  <div class="usage"><button type="button" id="cloud-usage"></button><span id="local-usage"></span></div>
   <button type="button" id="settings-btn" class="icon" aria-label="設定" title="設定 (⌘,)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 
@@ -50,6 +50,7 @@
   <div class="home-head">
     <div class="home-title"><h1>机上の空論</h1><p>頭の中の考えを、まず舞台に。形にしたものと、実装まで進めたもの。</p></div>
     <div id="home-filter" class="home-filter" role="tablist" aria-label="絞り込み"><button type="button" class="tab on" data-f="all">すべて</button><button type="button" class="tab" data-f="stage">形にした</button><button type="button" class="tab" data-f="built">実装まで</button></div>
+    <input id="home-find" type="search" placeholder="名前・説明・頼んだ言葉で探す" aria-label="形にしたものを探す">
   </div>
   <div id="home-grid" class="home-grid"></div>
 </main>
@@ -75,12 +76,14 @@
       <div id="pending" class="pending" hidden></div>
       <label for="ask" class="sr">要望</label>
       <div id="pics" class="pics" hidden></div>
+      <div id="reads" class="reads" hidden></div>
       <textarea id="ask" rows="3" placeholder="要望・直してほしいところ（Enter で送る、Shift+Enter で改行）"></textarea>
       <div class="composer-row">
         <span id="busy" class="busy" hidden><span class="spin" aria-hidden="true"></span>返答中<button type="button" id="stop" class="link">止める</button></span>
         <span id="playing" class="busy" hidden><span class="spin" aria-hidden="true"></span><span id="playing-what"></span><button type="button" id="stop-play" class="link">止める</button></span>
-        <button type="button" id="attach" class="btn attach-btn" title="画像を添える（貼り付け・ドラッグでも添えられます）" aria-label="画像を添える">＋ 画像</button>
-        <input type="file" id="attach-file" accept="image/*" multiple hidden>
+        <button type="button" id="attach" class="btn attach-btn" title="画像やファイルを添える（貼り付け・ドラッグでも添えられます）" aria-label="画像やファイルを添える">＋ 添える</button>
+        <button type="button" id="attach-folder" class="btn attach-btn" title="開いているフォルダのほかに、設計役が読んでよいフォルダを足す（書き換えはできません）">＋ 読むフォルダ</button>
+        <input type="file" id="attach-file" multiple hidden>
         <div class="spacer"></div>
         <button type="button" id="send" class="btn primary send-btn">送る</button>
       </div>
@@ -91,10 +94,12 @@
     <div class="stage-head">
       <div class="stage-titles"><div id="scene-title">舞台</div><div id="scene-sub" class="muted"></div></div>
       <div id="view-tabs" role="tablist" aria-label="表現の型"></div>
+      <button type="button" id="fit-btn" class="btn edit-btn" aria-pressed="false" title="舞台の全部が見えるように、縮めて収める（もう一度押すと元の大きさ）">全体</button>
       <button type="button" id="spec-btn" class="btn share-btn" title="この舞台を、実装する人や AI（Claude Code、Codex、Lovable など）に渡せる仕様書（SPEC.md・ページの HTML・データ）に書き出す">仕様書</button>
       <button type="button" id="share-btn" class="btn share-btn" title="この舞台を kuron 形式のファイルに書き出して、ほかの人と共有する">共有</button>
       <button type="button" id="from-btn" class="btn edit-btn" aria-pressed="false" title="舞台の物がどこから来たか（あなたの言葉・AI が足したもの・部品）を、色の枠と札で表示する">出どころ</button>
       <button type="button" id="edit-btn" class="btn edit-btn" title="舞台を触って直す（要素を動かす・広げる・文字を直す・印を付けて頼む）"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>編集</button>
+      <button type="button" id="monitor-open" class="btn" title="照合と録画の列を出す" hidden>照合<span id="monitor-badge" class="fold-badge" hidden></span></button>
     </div>
     <div id="flow-strip" class="flow-strip" hidden></div>
     <div id="view-area" class="view-area"></div>
@@ -120,11 +125,14 @@
       <button type="button" class="tab on" data-tab="jobs" role="tab">照合</button>
       <button type="button" class="tab" data-tab="vision" role="tab">録画</button>
       <button type="button" class="tab" data-tab="design" role="tab" hidden>デザイン</button>
+      <button type="button" id="monitor-fold" class="link fold-btn" title="この列をたたんで、舞台を広く使う（舞台の上の「照合」で戻せます）">たたむ</button>
     </div>
     <div id="jobs-pane">
+      <div id="basis" class="basis" hidden></div>
       <div id="jobs-summary" class="muted pad"></div>
       <div id="jobs" class="jobs"></div>
       <div id="job-detail" class="job-detail"></div>
+      <div id="tables" class="tables" hidden></div>
     </div>
     <div id="design-pane" hidden>
       <div class="pad design">
@@ -224,16 +232,26 @@
   <h3>確かめ方（このフォルダ）</h3>
   <div id="checks"></div>
   <form id="check-form" class="check-form">
-    <input name="cname" placeholder="名前（例: unit）" required pattern="[a-z][a-z0-9-]{0,40}" aria-label="確かめ方の名前" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">
+    <input name="cname" placeholder="名前（例: 単体テスト）" required maxlength="41" aria-label="確かめ方の名前" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">
     <input name="crun" placeholder="コマンド（例: npm test）" required aria-label="コマンド" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">
     <input name="ctimeout" type="number" value="300" min="5" max="3600" aria-label="制限時間（秒）">
     <button type="submit" class="btn">許可する</button>
   </form>
+  <p id="check-said" class="settings-said small" role="status" hidden></p>
+  <p class="muted small field-note">ここのコマンドは、あなたと同じ権限で走ります。ファイルを変えたり通信したりすることもあるので、中身が分かるものだけを許可してください。</p>
 </dialog>
+<dialog id="before" class="before">
+  <h2 id="before-title"></h2>
+  <div id="before-body"></div>
+  <div class="row-end"><button type="button" class="btn" id="before-cancel">やめる</button><button type="button" class="btn primary" id="before-go"></button></div>
+</dialog>
+<dialog id="use"><div class="dlg-head"><h2>この会話で使った量</h2><button type="button" class="btn" data-close>閉じる</button></div><div id="use-body"></div></dialog>
+<dialog id="larger" class="larger"><div class="dlg-head"><h2>大きく見る</h2><button type="button" class="btn" data-close>閉じる</button></div><div id="larger-body" class="msg"></div></dialog>
 <dialog id="implement-dlg" class="implement-dlg">
   <form method="dialog">
     <h2>今の舞台で実装を始めますか？</h2>
     <p class="muted">設計役が舞台をもとに作業票を書き、設定で選んだ実装役が実装して、kuron が確かめます。設計役と、Claude のモデルを選んだ実装役の分の費用がかかります。</p>
+    <div id="implement-look" class="implement-look" role="status"></div>
     <label class="impl-note">実装に添えること（任意）<textarea id="implement-note" rows="3" placeholder="例: まず案内所の端末の画面から"></textarea></label>
     <div class="row-end"><button type="button" class="btn" id="implement-cancel">やめる</button><button type="button" class="btn primary" id="implement-go">実装を始める</button></div>
   </form>
@@ -270,7 +288,7 @@
     <div class="row-end"><button type="button" class="btn" id="adopt-cancel">やめる</button><button type="button" class="btn primary" id="adopt-go">取り込む</button></div>
   </form>
 </dialog>
-<dialog id="diff"><div class="dlg-head"><h2>差分</h2><button type="button" class="btn" data-close>閉じる</button></div><pre id="diff-body" class="diff-body"></pre></dialog>
+<dialog id="diff"><div class="dlg-head"><h2 id="diff-title">差分</h2><button type="button" class="btn" data-close>閉じる</button></div><pre id="diff-body" class="diff-body"></pre></dialog>
 <dialog id="axes"><div class="dlg-head"><h2>部品の判断</h2><button type="button" class="btn" data-close>閉じる</button></div><div id="axes-body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 </body>

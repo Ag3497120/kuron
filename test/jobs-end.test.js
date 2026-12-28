@@ -56,13 +56,13 @@ test("when every job has ended, however it ended, the designer hears so once, in
   assert.equal(n, "3");
   const id = (goal) => s.jobs.find((j) => j.goal === goal).id;
   assert.deepEqual(lines.split("\n"), [
-    `- 「the first」(job ${id("the first")}): 一致。a.mjs +1 −1`,
+    `- 「the first」(job ${id("the first")}): 確かめに通過。a.mjs +1 −1`,
     `- 「the second」(job ${id("the second")}): 失敗しました。読ませる材料が、実装役に渡せる量を超えました`,
     `- 「the third」(job ${id("the third")}): 止まりました。書き換えるはずのファイルが、ほかで先に変わっていました（上書きしていません）`,
   ], "in the person's words");
   assert.ok(turns[1].input.endsWith(`\n\n理由の原文:\n- job ${id("the second")}: context: 400001 characters in all, more than the 400000 that ${OPUS} is given to read; give ranges ("path:10-80") or fewer files, or split the job\n- job ${id("the third")}: a file this job owns was changed outside the job; nothing was written over it`), "and kuron's own, for the designer");
   assert.match(turns[1].input, /delegate_diff の差分と今のファイルを、舞台（\.kuron\/stage\/）と本人の言葉にある決まりに 1 つずつ照らして/);
-  assert.deepEqual([arg(turns[0], "--settings"), arg(turns[1], "--settings"), arg(turns[1], "--tools")], ['{"ultracode":true}', '{"ultracode":false}', "Read,Glob,Grep"]);
+  assert.deepEqual([arg(turns[0], "--settings"), arg(turns[1], "--settings"), arg(turns[1], "--tools")], ['{"ultracode":true,"permissions":{"blockReadsOutsideWorkingDirectories":true}}', '{"ultracode":false,"permissions":{"blockReadsOutsideWorkingDirectories":true}}', "Read,Glob,Grep"]);
   // it stays in the conversation, with the jobs it was about, and nothing is left to tell
   const said = s.conversation.messages.filter((m) => m.role === "kuron");
   assert.deepEqual([said.length, said[0].ends.toSorted()], [1, s.jobs.map((j) => j.id).toSorted()]);
@@ -118,7 +118,7 @@ test("jobs that end while another conversation is open are told with the person'
   assert.doesNotMatch(A.turns()[1].input, /KURON/);
   await A.H.say("go on");
   assert.match(A.turns()[2].input, new RegExp(ALL.source + "[^\\n]*\\n\\ngo on$"));
-  assert.equal(arg(A.turns()[2], "--settings"), '{"ultracode":true}', "that turn is the person's");
+  assert.equal(arg(A.turns()[2], "--settings"), '{"ultracode":true,"permissions":{"blockReadsOutsideWorkingDirectories":true}}', "that turn is the person's");
   const { messages } = (await A.H.state()).conversation;
   assert.deepEqual(messages.slice(-3).map((m) => [m.role, m.ends?.length, m.role === "user" ? m.text : ""]), [["kuron", 1, ""], ["user", undefined, "go on"], ["assistant", undefined, ""]], "kuron's words are not put in the person's mouth");
   await A.H.say("and");

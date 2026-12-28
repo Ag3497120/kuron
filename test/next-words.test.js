@@ -120,7 +120,7 @@ test("the stage goes back to before a message and forward again; the designer he
 });
 
 /* ---------- the page ---------- */
-const hostOf = (S) => async (path) => Response.json(path === "/api/app/state" ? { settings: { cloudModel: "opus", localModel: "opus", recent: [] }, folder: { path: "/f", name: "f" }, conversations: [{ id: "c1", title: "t" }], conversation: { id: "c1", title: "t", usage: {}, busy: false, queue: [], stages: [], ...S.c }, playing: S.playing || [], world: null, scene: null, jobs: [], checks: {}, vision: null } : {});
+const hostOf = (S) => async (path) => Response.json(path === "/api/app/state" ? { settings: { cloudModel: "opus", localModel: "opus", recent: [] }, folder: { path: "/f", name: "f" }, conversations: [{ id: "c1", title: "t" }], conversation: { id: "c1", title: "t", usage: {}, busy: false, queue: [], stages: [], ...S.c }, playing: S.playing || [], world: null, scene: null, jobs: [], checks: {}, vision: null } : /rewind\/look/.test(path) ? { changes: [{ what: "screen", name: "S", how: "gone" }] } : {});
 const key = (P, k, on = P.$("#ask"), more = {}) => on.dispatchEvent(new P.window.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...more }));
 const posts = (P, path) => P.calls.filter((c) => c.path === "/api/app/" + path).map((c) => c.body);
 
@@ -134,6 +134,9 @@ test("the page: the line of waiting words, continue and try again under the last
   assert.deepEqual(posts(P, "retry"), [{ mode: "continue", text: "続けて" }]);
   assert.deepEqual(all(".stage-back").map((b) => b.hidden), [false, true], "only where the stage is still kept");
   all(".stage-back")[0].click();
+  await until(() => P.$("#before").open, "what it would change, said first");
+  assert.equal(posts(P, "rewind").length, 0);
+  P.$("#before-go").click();
   await until(() => posts(P, "rewind").length, "the press");
   assert.deepEqual(posts(P, "rewind"), [{ id: "s1" }]);
   assert.equal(P.$("#queue b").textContent, "返答を止めたので、送らずに待っています");

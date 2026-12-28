@@ -133,7 +133,8 @@ async function draw(root, W, H, most) {
 // Every text and every thing that can be pressed or filled in, in the order it is drawn: where it stands (in the picture's
 // own units before scaling), and whether its box is cut by one that hides what does not fit, or scrolled out of one.
 function read(root, most) {
-  const o = root.getBoundingClientRect(), items = [];
+  // (a stage drawn smaller to fit its window: what is measured is taken back to its own units)
+  const o = root.getBoundingClientRect(), k = (root.offsetWidth && o.width / root.offsetWidth) || 1, items = [];
   let left = 0;
   const rectOf = (n) => { if (n.nodeType === 1) return n.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect() };
   const clipped = (n, r) => {
@@ -151,7 +152,7 @@ function read(root, most) {
     if (r.width < 0.5 || r.height < 0.5) return;
     if (items.length >= most) return left++;
     const cut = clipped(n, r);
-    items.push({ x: Math.round(r.left - o.left + root.scrollLeft), y: Math.round(r.top - o.top + root.scrollTop), w: Math.round(r.width), h: Math.round(r.height), ...more, ...(cut ? { [cut]: true } : {}) });
+    items.push({ x: Math.round((r.left - o.left) / k + root.scrollLeft), y: Math.round((r.top - o.top) / k + root.scrollTop), w: Math.round(r.width / k), h: Math.round(r.height / k), ...more, ...(cut ? { [cut]: true } : {}) });
   };
   const words = (s) => { const t = String(s || "").replace(/\s+/g, " ").trim(); return t.length > 90 ? t.slice(0, 89) + "…" : t };
   const walk = (n) => {

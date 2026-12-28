@@ -1,4 +1,6 @@
 // kuron desktop's face: the conversation, the stage the AI plays, and the live check of the local model's work.
+import { md as markdown } from "./md.js";
+import { askFirst, basisLook, changeList, useOf } from "./before.js";
 import { renderView, VIEW_LABELS, stateClass } from "./views.js";
 import { createDoingPanel, stateWord, stepList, toolWord } from "./doing.js";
 
@@ -141,7 +143,7 @@ function renderHome() {
   reverse.onclick = startReverse;
   add.append(start, ...(SITE ? [] : [other, reverse]), shared);
   grid.append(add);
-  const shown = ideas.filter((x) => homeFilter === "all" || (homeFilter === "built" ? x.state !== "stage" : x.state === "stage"));
+  const shown = ideas.filter((x) => homeFilter === "all" || (homeFilter === "built" ? x.state !== "stage" : x.state === "stage")).filter((x) => { const q = $("home-find").value.trim().toLowerCase().split(/\s+/).filter(Boolean), all = [x.stage.name, x.title, x.stage.brief, x.folderName].join("\n").toLowerCase(); return q.every((w) => all.includes(w)) });
   for (const x of shown) {
     const card = el("button", "idea" + (x.current ? " current" : ""));
     card.type = "button";
@@ -168,7 +170,7 @@ function renderHome() {
     }
     grid.append(card);
   }
-  if (!shown.length) grid.append(el("p", "muted home-none", homeFilter === "all" ? "まだ何もありません。思いついたことを、まず舞台にしてみましょう。" : "ここに当てはまるものはまだありません。"));
+  if (!shown.length) grid.append(el("p", "muted home-none", $("home-find").value.trim() ? "見つかりませんでした。" : homeFilter === "all" ? "まだ何もありません。思いついたことを、まず舞台にしてみましょう。" : "ここに当てはまるものはまだありません。"));
 }
 async function openIdea(x) {
   try {
@@ -205,8 +207,9 @@ function renderTop() {
   // The model that actually answered (an alias such as "opus" moves with the CLI's version) and Claude Code's own
   // list-price figure, when it gave one.
   const model = u.models?.length ? u.models.join("・") : S.settings.cloudModel;
-  $("cloud-usage").textContent = u.cost ? `$${u.cost.toFixed(2)}` : `${fmt((u.in || 0) + (u.out || 0))} トークン`;
-  $("cloud-usage").title = `クラウド ${model} · ${fmt((u.in || 0) + (u.cacheWrite || 0))} 入力 · ${fmt(u.out || 0)} 出力 · キャッシュ ${fmt(u.cacheRead || 0)}${u.cost ? " · 定価で $" + u.cost.toFixed(2) : ""}`;
+  $("cloud-usage").textContent = u.cost ? `この会話 $${u.cost.toFixed(2)}` : `この会話 ${fmt((u.in || 0) + (u.out || 0))} トークン`;
+  $("cloud-usage").onclick = () => { $("use-body").replaceChildren(...useOf({ conversation: S.conversation, jobs: S.jobs || [], settings: S.settings, model }, fmt)); $("use").showModal() };
+  $("cloud-usage").title = `クラウド ${model} · ${fmt((u.in || 0) + (u.cacheWrite || 0))} 入力 · ${fmt(u.out || 0)} 出力 · キャッシュ ${fmt(u.cacheRead || 0)}${u.cost ? " · 定価で $" + u.cost.toFixed(2) + "（請求額ではありません）" : ""} · 押すと内訳`;
   const local = jobs.reduce((a, j) => ({ in: a.in + (j.local?.tokens?.in || 0), out: a.out + (j.local?.tokens?.out || 0) }), { in: 0, out: 0 });
   $("local-usage").textContent = local.in + local.out ? `ローカル ${fmt(local.in + local.out)}` : "";
   $("local-usage").title = `ローカル ${S.settings.localModel} · ${fmt(local.in + local.out)} トークン`;
@@ -235,49 +238,32 @@ function copyButton(get, label = "コピー") {
   };
   return b;
 }
-const md = (s) => {
-  // A small, safe subset: paragraphs, `code`, ```blocks```, **bold**. Everything is text nodes.
-  const frag = document.createDocumentFragment();
-  const parts = String(s).split(/```(?:\w+)?\n?/);
-  parts.forEach((chunk, i) => {
-    if (i % 2) {
-      // a block to copy (a command, code, a file): with its own copy button
-      const code = chunk.replace(/\n$/, "");
-      const wrap = el("div", "md-code-wrap");
-      wrap.append(el("pre", "md-code", code), copyButton(() => code, "コピー"));
-      frag.append(wrap);
-      return;
-    }
-    for (const para of chunk.split(/\n{2,}/)) {
-      if (!para.trim()) continue;
-      const p = el("p");
-      for (const tokn of para.split(/(`[^`]+`|\*\*[^*]+\*\*)/)) {
-        if (/^`[^`]+`$/.test(tokn)) p.append(el("code", "", tokn.slice(1, -1)));
-        else if (/^\*\*[^*]+\*\*$/.test(tokn)) p.append(el("b", "", tokn.slice(2, -2)));
-        else
-          tokn.split("\n").forEach((line, k, all) => {
-            p.append(line);
-            if (k < all.length - 1) p.append(el("br"));
-          });
-      }
-      frag.append(p);
-    }
-  });
-  return frag;
-};
+// a table or a figure is wider than the conversation: one press shows it in a window of its own
+function largerButton(node) {
+  const b = el("button", "copy-btn larger-btn", inLang("大きく見る"));
+  b.type = "button";
+  b.onclick = (e) => { e.stopPropagation(); $("larger-body").replaceChildren(node.cloneNode(true)); $("larger").showModal() };
+  return b;
+}
+const md = (s) => markdown(s, { copy: (text) => copyButton(() => text, "コピー"), larger: largerButton });
 // After a reply that was stopped, failed or was cut off: go on from where it stands, or ask again on the stage as it was.
 function afterError() {
   const row = el("div", "after-error"), asked = (S.conversation?.messages || []).findLast((m) => m.role === "user");
-  const go = (label, title, body) => {
+  const go = (label, title, body, first = async () => true) => {
     const b = el("button", "btn", label);
     b.type = "button";
     b.title = title;
-    b.onclick = async () => { b.disabled = true; try { await api("/api/app/retry", body); await refresh() } catch (e) { b.disabled = false; toast(e.message) } };
+    b.onclick = async () => { b.disabled = true; try { if (!(await first())) return void (b.disabled = false); await api("/api/app/retry", body); await refresh() } catch (e) { b.disabled = false; toast(e.message) } };
     row.append(b);
   };
   if (!asked) return row;
   go("続ける", "今の舞台と作業のまま、終わっていない所から続けさせます（設計役の 1 ターン分）", { mode: "continue", text: inLang("続けて") });
-  if (!/^IMPLEMENT\b/.test(asked.text)) go("やり直す", "舞台をこの発言の前に戻して、同じ発言をもう一度送ります（設計役の 1 ターン分）", { mode: "again" });
+  if (!/^IMPLEMENT\b/.test(asked.text)) go("やり直す", "舞台をこの発言の前に戻して、同じ発言をもう一度送ります（設計役の 1 ターン分）", { mode: "again" }, async () => {
+    // when asking again takes something off the stage, that is said first
+    if (!(S.conversation?.stages || []).includes(asked.stage)) return true;
+    const { changes } = await api("/api/app/rewind/look?id=" + encodeURIComponent(asked.stage));
+    return !changes.length || askFirst({ title: "舞台を戻して、やり直しますか？", body: changeList(changes), go: "戻してやり直す" });
+  });
   return row;
 }
 // the stage as it stood before a message: put back with one press, and that too can be taken back
@@ -287,7 +273,54 @@ function backButton(id, label) {
   b.hidden = SITE || !(S.conversation?.stages || []).includes(id);
   b.disabled = !!S.conversation?.busy;
   b.title = "会話はそのまま残り、舞台だけが変わります。戻したことも取り消せます（残っているのは最後の 10 回分ほど）";
-  b.onclick = async () => { if (editingOpen) await closeEdit(); try { await api("/api/app/rewind", { id }); await refresh() } catch (e) { toast(e.message) } };
+  b.onclick = async () => {
+    try {
+      // first what it changes: the person sees it before the stage moves
+      const { changes } = await api("/api/app/rewind/look?id=" + encodeURIComponent(id));
+      if (!(await askFirst({ title: "舞台を戻しますか？", body: [...changeList(changes), el("p", "muted small", "変わるのは舞台だけで、会話はそのまま残ります。戻したことも、あとで取り消せます。")], go: "舞台を戻す" }))) return;
+      if (editingOpen) await closeEdit();
+      await api("/api/app/rewind", { id });
+      await refresh();
+    } catch (e) { toast(e.message) }
+  };
+  return b;
+}
+const fileChips = (files) => {
+  const row = el("div", "msg-files");
+  for (const f of files) { const c = el("span", "file-chip task-name", f.name); c.title = `${f.path}（送った時の写し・${fmt(f.bytes)} バイト）`; row.append(c) }
+  return row;
+};
+// a check the designer proposes: the person sees the very command, may correct it, and allows it or not
+function checkNode(m) {
+  const b = el("div", "msg ask check-ask"), run = el("input", "check-run"), row = el("div", "ask-options");
+  b.append(el("div", "msg-tag", designerName() + " が確かめ方を提案しています"), md(m.text));
+  const line = el("label", "check-line");
+  line.append(el("b", "task-name", m.check.name), run);
+  Object.assign(run, { value: m.check.run, disabled: !!m.answered, spellcheck: false, autocapitalize: "off", autocomplete: "off" });
+  run.setAttribute("aria-label", "走らせるコマンド");
+  const answer = async (allow) => { try { await api("/api/app/checks/answer", { at: m.at, allow, run: run.value }); await refresh() } catch (e) { toast(e.message) } };
+  for (const [label, allow] of [["このコマンドを許可する", true], ["許可しない", false]]) {
+    const x = el("button", "btn" + (allow ? " primary" : ""), label);
+    x.type = "button";
+    x.disabled = !!m.answered || !!S.conversation?.busy;
+    x.onclick = () => answer(allow);
+    row.append(x);
+  }
+  b.append(line, row, el("div", "muted small", m.answered ? (m.answered === "allowed" ? "許可しました（設定の「確かめ方」で消せます）" : m.answered === "refused" ? "許可しませんでした" : "答えずに先へ進みました") : "あなたと同じ権限で、このフォルダの中で走ります。許可するまで走りません。"));
+  return b;
+}
+// places outside the open folder that the designer wanted to read and could not: the person may let it
+function outsideNode(paths) {
+  const b = el("div", "msg-warn outside");
+  b.append(el("div", "", "開いたフォルダの外を読もうとしたので、断りました"));
+  for (const p of paths) {
+    const row = el("div", "outside-row"), x = el("button", "link", "読めるようにする");
+    x.type = "button";
+    x.title = "このフォルダ（ファイルなら、それがあるフォルダ）を、この会話の設計役が読めるようにします。書き換えはできません";
+    x.onclick = () => changeReads({ add: p });
+    row.append(el("code", "", p), x);
+    b.append(row);
+  }
   return b;
 }
 function messageNode(m, last = false) {
@@ -304,6 +337,7 @@ function messageNode(m, last = false) {
       for (const f of m.images) { const img = el("img"); img.alt = ""; img.src = "/api/app/attachment?f=" + encodeURIComponent(f) + "&token=" + encodeURIComponent(token); row.append(img) }
       b.append(row);
     }
+    if (m.files?.length) b.append(fileChips(m.files));
     if (/\[画面の様子/.test(m.text)) b.append(el("div", "msg-note", /\[画面の様子（モデルの説明）\]/.test(m.text) ? "画面の様子（モデルの説明。絵はこの Mac の外へ送られました）を添えました" : "画面の様子（ローカルの説明）を添えました"));
     const marks = /\[舞台で印を付けたところ\]\n([\s\S]*?)(\n\n|$)/.exec(m.text);
     if (marks) b.append(el("div", "msg-note", "舞台で印を付けたところ " + marks[1].split("\n").filter((l) => l.startsWith("- ")).length + " 件を添えました"));
@@ -314,6 +348,7 @@ function messageNode(m, last = false) {
     if (/\[kuron\] The stage the person approved /.test(m.text)) b.append(el("div", "msg-note", "舞台を .kuron/stage/ に書き出して添えました"));
     return b;
   }
+  if (m.role === "ask" && m.check) return checkNode(m);
   if (m.role === "ask") {
     const b = el("div", "msg ask");
     b.append(el("div", "msg-tag", designerName() + " からの質問"), md(m.text));
@@ -357,6 +392,7 @@ function messageNode(m, last = false) {
   if (m.tasks?.length) b.append(taskRows(m.tasks));
   if (m.other?.length) b.append(el("div", "msg-warn", otherModel(m.other)));
   for (const n of m.notes || []) b.append(el("div", "msg-warn", n));
+  if (m.outside?.length && !SITE) b.append(outsideNode(m.outside));
   if (m.error) b.append(el("div", "msg-error", m.error));
   if (m.error && last && !SITE && !S.conversation?.busy) b.append(afterError());
   if (m.text) { const c = copyButton(() => m.text || "", "コピー"); c.classList.add("msg-copy"); c.title = "この発言をコピー"; b.append(c); }
@@ -415,7 +451,7 @@ function renderChat() {
     list.append(all);
   }
   msgs.forEach((m, k) => {
-    if (m.role === "ask") m.answered = msgs.slice(k + 1).some((x) => x.role === "user");
+    if (m.role === "ask") m.answered ||= msgs.slice(k + 1).some((x) => x.role === "user");
     list.append(messageNode(m, k === msgs.length - 1));
   });
   const busy = !!(S.conversation?.busy || streaming);
@@ -441,6 +477,7 @@ function renderChat() {
   if (stay === null) toEnd(list);
   else list.scrollTop = stay;
   renderAttachLine();
+  renderReads();
 }
 // What a model plays on a stage now: a press, a timer's or the person's, or the scenarios. It can take as long as its
 // thinking depth allows, and the next press waits for it, so it is in sight whatever is open, with a stop of its own.
@@ -484,17 +521,60 @@ function renderAttachLine() {
   line.textContent = `録画中 · ${label} · Opus が見るのは「vision_frames」を呼んだときだけ${v.mode === "local-text" ? "（発言には最新の説明を添えます）" : ""}`;
 }
 // pictures put in the conversation: chosen, pasted or dropped, made smaller here, sent with the next message
-let pics = [];
+let pics = [], files = []; // files: { name, bytes, data }
+const FILE_MOST = 12e6;
 function renderPics() {
   const box = $("pics");
   box.textContent = "";
-  box.hidden = !pics.length;
+  box.hidden = !pics.length && !files.length;
+  files.forEach((f, i) => {
+    const c = el("span", "file-chip"), x = el("button", "link", "✕");
+    x.type = "button"; x.title = "外す"; x.onclick = () => { files.splice(i, 1); renderPics() };
+    c.append(el("span", "task-name", f.name), x); box.append(c);
+  });
   pics.forEach((u, i) => {
     const f = el("figure", "pic");
     const img = el("img"); img.src = u; img.alt = "";
     const x = el("button", "pic-x", "✕"); x.type = "button"; x.title = "外す"; x.onclick = () => { pics.splice(i, 1); renderPics() };
     f.append(img, x); box.append(f);
   });
+}
+// pictures are made smaller and shown; any other file goes as it is
+async function addFiles(given) {
+  const all = [...given], other = all.filter((f) => !/^image\/(?!svg)/.test(f.type));
+  await addPictures(all.filter((f) => !other.includes(f)));
+  if (!other.length) return;
+  if (SITE) return toast("ここで添えられるのは画像だけです");
+  for (const f of other) {
+    if (files.length >= 6) { toast("一度に添えられるファイルは 6 件までです"); break }
+    if (!f.size) { toast(`「${f.name}」は空か、フォルダです。フォルダは「＋ 読むフォルダ」で足せます`); continue }
+    if (f.size > FILE_MOST) { toast(`「${f.name}」は大きすぎます（1 件 12 MB まで）。フォルダごと読ませることはできます`); continue }
+    const data = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(f) });
+    if (data) files.push({ name: f.name, bytes: f.size, data: String(data).replace(/^data:[^,]*,/, "data:application/octet-stream;base64,") }); else toast(`「${f.name}」を読めませんでした`);
+  }
+  renderPics();
+}
+// the folders the designer may read beside the open one: always in sight, taken away with one press
+function renderReads() {
+  const box = $("reads"), list = S.conversation?.reads || [];
+  box.replaceChildren();
+  box.hidden = !list.length;
+  $("attach-folder").hidden = SITE || !!S.conversation?.shared;
+  if (!list.length) return;
+  box.append(el("span", "muted", "ほかに読めるフォルダ"));
+  for (const p of list) {
+    const c = el("span", "file-chip"), x = el("button", "link", "✕"), n = el("span", "task-name", p.split("/").filter(Boolean).at(-1) || p);
+    x.type = "button"; x.title = "読めないように戻す"; x.onclick = () => changeReads({ remove: p });
+    n.title = p;
+    c.append(n, x); box.append(c);
+  }
+}
+async function changeReads(change) {
+  try {
+    await api("/api/app/reads", change);
+    await refresh();
+    if (change.add) toast(S.conversation?.busy ? "次の返答から読めます（書き換えはできません）" : "読めるようにしました（書き換えはできません）");
+  } catch (e) { toast(e.message) }
 }
 async function addPictures(files) {
   for (const file of [...files].filter((f) => /^image\//.test(f.type)).slice(0, 6 - pics.length)) {
@@ -577,28 +657,28 @@ copilotDialog.oncancel=e=>{e.preventDefault();copilotAction("cancel")};
 
 async function sendMessage(implement = false) {
   const t = $("ask").value;
-  if (!t.trim() && !implement && !pics.length) return;
+  if (!t.trim() && !implement && !pics.length && !files.length) return;
   const busy = S.conversation?.busy || streaming;
   if (busy && (SITE || implement)) return toast("前の返答を待っています"); // the words stay in the box
   recall = null;
   if (busy) {
-    const sending = pics;
-    $("ask").value = ""; pics = []; renderPics();
-    try { await api("/api/app/send", { text: t, images: sending, queue: true }); await refresh() } catch (e) { $("ask").value = t; pics = sending; renderPics(); toast(e.message) }
+    const sending = pics, given = files;
+    $("ask").value = ""; pics = []; files = []; renderPics();
+    try { await api("/api/app/send", { text: t, images: sending, ...(given.length ? { files: given } : {}), queue: true }); await refresh() } catch (e) { $("ask").value = t; pics = sending; files = given; renderPics(); toast(e.message) }
     return;
   }
   toEnd($("messages"));
-  const sending = pics; pics = []; renderPics();
+  const sending = pics, given = files; pics = []; files = []; renderPics();
   try {
     streaming = { text: "", tools: [] };
     $("ask").value = "";
     // An empty "Implement this" is said in the page's language, so the designer keeps answering in the person's language.
     const said = !t.trim() && implement && window.KuronI18n ? window.KuronI18n.text("今の舞台の内容で実装して") : t;
-    await api("/api/app/send", { text: said, implement, images: sending });
+    await api("/api/app/send", { text: said, implement, images: sending, ...(given.length ? { files: given } : {}) });
     await refresh();
   } catch (e) {
     $("ask").value = t;
-    pics = sending; renderPics();
+    pics = sending; files = given; renderPics();
     streaming = null;
     toast(e.message);
     renderChat();
@@ -620,11 +700,12 @@ function renderQueue(busy) {
   head.querySelector(".btn")?.toggleAttribute("disabled", busy);
   const ol = el("ol");
   for (const q of list) {
-    const li = el("li"), x = el("span", "queue-text task-name", q.text || "（画像）");
+    const li = el("li"), x = el("span", "queue-text task-name", q.text || (q.images?.length ? "（画像）" : "（ファイル）"));
     x.title = q.text;
     li.append(x);
     if (q.images?.length) li.append(el("span", "muted", `画像 ${q.images.length} 枚`));
-    else li.append(button("書き直す", async () => { const a = $("ask"); a.value = [q.text, a.value].filter((v) => v.trim()).join("\n\n"); await act({ action: "drop", id: q.id }); a.focus() }));
+    if (q.files?.length) li.append(el("span", "muted", `ファイル ${q.files.length} 件`));
+    if (!q.images?.length && !q.files?.length) li.append(button("書き直す", async () => { const a = $("ask"); a.value = [q.text, a.value].filter((v) => v.trim()).join("\n\n"); await act({ action: "drop", id: q.id }); a.focus() }));
     li.append(button("消す", () => act({ action: "drop", id: q.id })));
     ol.append(li);
   }
@@ -758,6 +839,7 @@ function renderStage() {
       if (shown.computed) area.append(el("div", "v-computed", "このデータは部品から kuron が計算しています（判断を替えてもクラウドは呼びません）"));
     }
   }
+  fitSoon();
   const chips = $("parts-strip");
   chips.textContent = "";
   const refs = S.scene?.parts || [];
@@ -845,6 +927,36 @@ async function lookNow({ conv, screen = null, picture = true }) {
     aside.remove();
   }
 }
+// The whole stage at once: drawn as wide as it needs and scaled down until all of it is in sight. By itself only in a
+// narrow window; the button says otherwise for as long as the window is open. Never while the stage is edited by hand.
+let fit = null; // true / false: the person's word
+const fits = () => (fit ?? window.matchMedia?.("(max-width: 1100px)").matches ?? false) && !editingOpen;
+function fitStage() {
+  const area = $("view-area"), box = area.querySelector(":scope > .screens"), on = fits() && !!box;
+  $("fit-btn").hidden = !S?.world?.data?.screens?.length || editingOpen;
+  $("fit-btn").classList.toggle("on", on);
+  $("fit-btn").setAttribute("aria-pressed", String(on));
+  if (!box) return;
+  const at = [area.scrollTop, area.scrollLeft];
+  box.style.transform = box.style.width = box.style.height = "";
+  area.classList.toggle("fitted", false);
+  if (on) {
+    const cs = getComputedStyle(area), W = area.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0), H = area.clientHeight - parseFloat(cs.paddingTop || 0) - parseFloat(cs.paddingBottom || 0);
+    const tall = (k) => { box.style.width = W / k + "px"; return box.scrollHeight * k };
+    if (W > 0 && H > 0 && tall(1) > H + 1) {
+      let lo = 0.3, hi = 1;
+      for (let i = 0; i < 7; i++) { const mid = (lo + hi) / 2; tall(mid) <= H ? (lo = mid) : (hi = mid) }
+      tall(lo);
+      box.style.transformOrigin = "0 0";
+      box.style.transform = `scale(${lo})`;
+      area.classList.toggle("fitted", tall(lo) <= H + 1);
+    } else box.style.width = "";
+  }
+  [area.scrollTop, area.scrollLeft] = at;
+}
+let fitting = 0;
+const fitSoon = () => { window.cancelAnimationFrame(fitting); fitting = window.requestAnimationFrame(fitStage) };
+if (window.ResizeObserver) new ResizeObserver(fitSoon).observe($("view-area"));
 async function openAxes(ref) {
   const d = $("axes");
   const body = $("axes-body");
@@ -885,10 +997,26 @@ async function openAxes(ref) {
 }
 
 /* ---------- monitor: the local model's work, checked as it happens ---------- */
-const STATE_LABEL = { queued: "待ち", running: "書いている/確かめ中", passed: "一致", "needs-cloud": "クラウドへ", failed: "失敗", stopped: "止めた", undone: "戻した" };
-const PHASE_LABEL = { created: "作成", writing: "書いている", checking: "確かめ中", "check-failed": "差分", unusable: "使えない返答", passed: "一致", "needs-cloud": "クラウドへ", revised: "版を更新", restarted: "作り直し", stopped: "止めた", failed: "失敗", undone: "戻した" };
+const STATE_LABEL = { queued: "待ち", running: "書いている/確かめ中", passed: "確かめに通過", "needs-cloud": "クラウドへ", failed: "失敗", stopped: "止めた", undone: "戻した" };
+const PHASE_LABEL = { created: "作成", writing: "書いている", checking: "確かめ中", "check-failed": "確かめで失敗", unusable: "使えない返答", passed: "確かめに通過", "needs-cloud": "クラウドへ", revised: "版を更新", restarted: "作り直し", stopped: "止めた", failed: "失敗", undone: "戻した" };
 const PHASE_CLASS = { writing: "writing", checking: "checking", "check-failed": "diff", passed: "ok", "needs-cloud": "blocked", restarted: "rev", revised: "rev" };
+let oldOpen = false;
+// The right column can be folded away for a wider stage. What waits for the person there is counted on the button that
+// brings it back; while the stage is edited its panel is needed, so it stands.
+let folded = localStorage.getItem("kuron.fold") === "1";
+function foldMonitor(on) {
+  folded = on;
+  try { localStorage.setItem("kuron.fold", on ? "1" : "0") } catch {}
+  renderMonitor();
+}
 function renderMonitor() {
+  const jobs = S.jobs || [], waits = jobs.filter((j) => ["needs-cloud", "failed"].includes(j.state)).length, runs = jobs.filter((j) => ["queued", "running"].includes(j.state)).length;
+  $("monitor").hidden = folded && !editingOpen;
+  $("monitor-open").hidden = !folded || editingOpen;
+  $("monitor-badge").hidden = !waits && !runs;
+  $("monitor-badge").textContent = String(waits || runs);
+  $("monitor-badge").classList.toggle("waits", waits > 0);
+  $("monitor-fold").hidden = editingOpen;
   for (const b of document.querySelectorAll("#mon-tabs .tab")) b.classList.toggle("on", b.dataset.tab === tab);
   $("jobs-pane").hidden = tab !== "jobs";
   $("vision-pane").hidden = tab !== "vision";
@@ -898,11 +1026,49 @@ function renderMonitor() {
   renderVision();
   if (tab === "design") renderDesign();
 }
+// The stage that "implement" was pressed on: what the jobs are written from and what "passed" does and does not say.
+const when = (at) => new Date(at).toLocaleString(undefined, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+function renderBasis() {
+  const b = S.conversation?.basis, box = $("basis");
+  box.hidden = !b;
+  box.replaceChildren();
+  if (!b) return;
+  const head = el("div", "basis-head");
+  head.append(el("b", "", "基準の舞台"), el("span", "", `${when(b.at)} に「実装に進む」を押した時の舞台`));
+  box.append(head, el("div", "muted", `画面 ${b.screens}・決まり ${b.rules}・確かめの表 ${b.tables}（.kuron/stage/ に書き出してあります）`));
+  if (b.changed) box.append(el("div", "msg-warn", "今の舞台は、この基準から変わっています。変えた分は、もう一度「実装に進む」を押すまで実装に入りません。"));
+  box.append(el("div", "muted small", "「確かめに通過」は、あなたが許可したコマンドが通ったという意味です。舞台との見た目の違いや、コマンドが見ていない動きまでは確かめていません。"));
+}
+// the tables of presses kept with the stage, played again on a copy: no model is called and the stage does not move
+let played = null; // { of: the stage they were played on, tables }
+function renderTables() {
+  const box = $("tables"), kept = S.world?.data?.probes || [], of = JSON.stringify([S.conversation?.id, kept.map((t) => t.name)]);
+  box.hidden = !kept.length || SITE;
+  box.replaceChildren();
+  if (box.hidden) return;
+  if (played?.of !== of) played = null;
+  const head = el("div", "tables-head"), go = el("button", "btn small-btn", "もう一度流す");
+  go.type = "button";
+  go.title = "残した押し方を、舞台の写しで最初から押し直して、期待した値になるか見ます。舞台は動かず、モデルも呼びません";
+  go.onclick = async () => { go.disabled = true; try { played = { of, tables: (await api("/api/app/tables/play", {})).tables } } catch (e) { toast(e.message) } renderTables() };
+  head.append(el("b", "", `舞台の確かめの表 ${kept.length} 件`), go);
+  const ul = el("ul");
+  kept.forEach((t, i) => {
+    const r = played?.tables[i], li = el("li", r ? "table-" + r.state : "");
+    li.append(el("span", "task-name", t.name), " ", el("span", "muted", `押す操作 ${(t.presses || []).length}`));
+    if (r) li.append(" ", el("b", "", r.state === "holds" ? "そのとおり動いた" : r.state === "left" ? "時間切れで流していない" : "食い違った"));
+    if (r?.problem) li.append(el("div", "jd-error task-name", r.problem));
+    ul.append(li);
+  });
+  box.append(head, ul);
+}
 function renderJobs() {
+  renderBasis();
+  renderTables();
   const jobs = S.jobs || [];
   const counts = {};
   for (const j of jobs) counts[j.state] = (counts[j.state] || 0) + 1;
-  $("jobs-summary").textContent = jobs.length ? Object.entries(counts).map(([k, v]) => (STATE_LABEL[k] || k) + " " + v).join(" · ") : `まだ実装の単位はありません。「実装に進む」を押すと、ここに実装役（${S.settings.localModel}）の作業と kuron の照合が並びます。`;
+  $("jobs-summary").textContent = jobs.length ? Object.entries(counts).map(([k, v]) => (STATE_LABEL[k] || k) + " " + v).join(" · ") : `まだ実装の単位はありません。「実装に進む」を押すと、ここに実装役（${S.settings.localModel}）の作業と、あなたが許可したコマンドで確かめた結果が並びます。`;
   // the jobs of this conversation; the folder's other conversations' jobs only when asked
   if (S.jobsOther || S.settings.jobsAll) {
     const t = el("button", "link-btn small", S.settings.jobsAll ? "この会話の分だけ表示" : `このフォルダのほかの会話の分（${S.jobsOther}）も表示`);
@@ -912,19 +1078,26 @@ function renderJobs() {
   }
   const list = $("jobs");
   list.textContent = "";
+  // the ones handed over before this basis stand apart: they were written from an earlier stage, or for something else
+  const since = S.conversation?.basis?.at, before = since ? jobs.filter((j) => j.created < since) : [];
+  const old = el("details", "jobs-old");
+  old.open = oldOpen;
+  old.ontoggle = () => (oldOpen = old.open);
+  old.append(el("summary", "", `前の基準の分 ${before.length} 件`));
   for (const j of jobs) {
     const b = el("button", "job" + (j.id === selectedJob ? " on" : ""));
     b.type = "button";
     const top = el("div", "job-top");
     top.append(el("span", "dot " + (j.state === "passed" ? "ok" : j.state === "needs-cloud" ? "blocked" : j.state === "running" ? "writing" : j.state === "failed" ? "diff" : "")), el("span", "job-goal", j.goal), el("span", "badge " + (j.state === "passed" ? "ok" : j.state === "needs-cloud" ? "blocked" : j.state === "running" ? "writing" : ""), STATE_LABEL[j.state] || j.state));
-    b.append(top, el("div", "job-sub", `版 ${j.revision} · ${j.attempt} 回目 · ${j.check}`));
+    b.append(top, el("div", "job-sub", `${when(j.created)} · 版 ${j.revision} · ${j.attempt} 回目 · ${j.check}`));
     b.onclick = () => {
       selectedJob = j.id;
       renderJobs();
       loadJob(j.id);
     };
-    list.append(b);
+    (before.includes(j) ? old : list).append(b);
   }
+  if (before.length) list.append(old);
   if (!selectedJob && jobs[0]) {
     selectedJob = jobs[0].id;
     loadJob(selectedJob);
@@ -973,7 +1146,10 @@ async function loadJob(id) {
       b.onclick = fn;
       row.append(b);
     };
-    btn("差分を見る", () => showDiff(id));
+    btn("差分を見る", () => showDiff(id, s.state));
+    btn("確かめの出力", () => showLog(id));
+    // what a passed job made, in the person's own browser: the real thing beside the stage
+    if (s.state === "passed" && !SITE) for (const f of d.files.filter((x) => /\.html?$/i.test(x)).slice(0, 3)) btn(`${f.split("/").at(-1)} をブラウザで開く`, () => api("/api/app/job/open", { id, path: f }).catch((e) => toast(e.message)));
     // (one that waits for the designer too: left waiting, it holds back the jobs after it and the look at the whole)
     if (!["passed", "failed", "stopped", "undone"].includes(s.state)) btn("止める", async () => (await api("/api/app/job/stop", { id }), refresh()));
     if (s.state === "passed") btn("元に戻す", async () => (await api("/api/app/job/undo", { id }), refresh()));
@@ -982,11 +1158,23 @@ async function loadJob(id) {
     box.textContent = e.message;
   }
 }
-async function showDiff(id) {
+// what the check's command printed the last time it ran, passed or not
+async function showLog(id) {
+  try {
+    const r = await api("/api/app/job/log?id=" + id), pre = $("diff-body");
+    $("diff-title").textContent = "確かめの出力";
+    pre.replaceChildren();
+    if (r.text == null) pre.append(el("div", "", inLang("まだ一度も確かめていません。")));
+    else pre.append(el("div", "log-head", `$ ${r.run ?? r.check}\n` + inLang(`（版 ${r.revision}・${r.attempt} 回目・終了コード ${r.exit ?? "なし"}${r.cut ? `・はじめの ${r.cut} 字は省いています` : ""}）`)), el("div", "", r.text || inLang("（何も出力しませんでした）")));
+    $("diff").showModal();
+  } catch (e) { toast(e.message) }
+}
+async function showDiff(id, state) {
   const d = await api("/api/app/job/diff?id=" + id);
+  $("diff-title").textContent = "差分";
   const pre = $("diff-body");
   pre.textContent = "";
-  for (const l of (d.diff || "（変更はありません）").split("\n")) pre.append(el("div", l.startsWith("+") && !l.startsWith("+++") ? "add" : l.startsWith("-") && !l.startsWith("---") ? "del" : "", l));
+  for (const l of (d.diff || inLang(["queued", "running"].includes(state) ? "（まだ書き込んでいません。実装役の返事が来て、確かめが始まると出ます）" : "（変更はありません）")).split("\n")) pre.append(el("div", l.startsWith("+") && !l.startsWith("+++") ? "add" : l.startsWith("-") && !l.startsWith("---") ? "del" : "", l));
   $("diff").showModal();
 }
 
@@ -1152,14 +1340,29 @@ async function saveSettings() {
   else $("settings").close();
 }
 
+function sayCheck(words = "", bad = false) {
+  const n = $("check-said");
+  n.textContent = words;
+  n.hidden = !words;
+  n.classList.toggle("bad", bad);
+}
 function renderChecks() {
   const box = $("checks");
   box.textContent = "";
   const c = S.checks || {};
   if (!Object.keys(c).length) box.append(el("div", "muted", "まだありません。実装の単位は、ここで許した確かめ方（テストやビルドのコマンド）が通ったときだけ取り込まれます。"));
+  if (S.checksTrouble) box.append(el("div", "msg-warn", "このフォルダの .kuron/checks.json を読めません: " + S.checksTrouble));
   for (const [name, v] of Object.entries(c)) {
-    const row = el("div", "check-row");
-    row.append(el("b", "", name), el("code", "", v.run), el("span", "muted", v.timeoutSec + " 秒まで"));
+    const row = el("div", "check-row"), x = el("button", "link", "消す");
+    x.type = "button";
+    x.title = "この確かめ方の許可を取り消す";
+    x.onclick = async () => {
+      const which = el("p");
+      which.append(el("b", "task-name", name), " ", el("code", "", v.run));
+      if (!(await askFirst({ title: "この確かめ方を消しますか？", go: "消す", body: [which, el("p", "", "この先の実装では使えなくなります。通った実装はそのまま残ります。")] }))) return;
+      try { await api("/api/app/checks", { remove: name }); await refresh(); renderChecks(); sayCheck("消しました") } catch (e) { sayCheck(e.message, true) }
+    };
+    row.append(el("b", "task-name", name), el("code", "", v.run), el("span", "muted", v.timeoutSec + " 秒まで"), x);
     box.append(row);
   }
 }
@@ -1251,6 +1454,7 @@ function field(label, value, save, ph) {
   const go = () => {
     if (i.value === last) return;
     last = i.value;
+    w.querySelector(".d-apply")?.setAttribute("hidden", "");
     save(i.value);
   };
   i.addEventListener("keydown", (e) => {
@@ -1260,7 +1464,13 @@ function field(label, value, save, ph) {
     }
   });
   i.addEventListener("change", go);
-  w.append(i);
+  // what is typed reaches the stage by Enter, by leaving the field or by this button, which stands there until it has
+  const b = el("button", "link d-apply", "舞台に反映する（Enter）");
+  b.type = "button";
+  b.hidden = true;
+  i.addEventListener("input", () => (b.hidden = i.value === last));
+  b.onclick = go;
+  w.append(i, b);
   return w;
 }
 function partsFinder(i) {
@@ -1673,16 +1883,36 @@ $("open-folder").onclick = pickFolder;
 $("new-conv").onclick = newConversation;
 $("spec-btn").onclick = async () => {
   try {
+    if (!SITE) {
+      // written only when the person has seen where it goes and what is in it
+      const p = await api("/api/app/spec/look"), at = el("p");
+      at.append("書き出す先: ", el("code", "", p.path));
+      const yes = await askFirst({ title: "仕様書を書き出しますか？", go: "書き出す", body: [
+        el("p", "", "この舞台を、実装する人やほかの AI に渡せるファイル（SPEC.md・ページの HTML・データ）にして、新しいフォルダに書きます。"), at,
+        el("p", "", `入るもの: 画面 ${p.screens}・決まり ${p.rules}・一覧の行 ${p.rows}・あなたの発言 ${p.said} 件`),
+        el("p", "muted small", "あなたの発言と試しのデータも入ります。人に渡す前に、中身を確かめてください。どこかへ送られることはありません。"),
+      ] });
+      if (!yes) return;
+    }
     const r = await api("/api/app/spec/export", {});
     toast("仕様書を書き出しました: " + r.path);
     if (native) ask("reveal", { path: r.file });
   } catch (e) { toast(e.message); }
 };
+$("fit-btn").onclick = () => { fit = !fits(); fitStage() };
+$("monitor-fold").onclick = () => foldMonitor(true);
+$("monitor-open").onclick = () => foldMonitor(false);
+$("home-find").oninput = () => renderHome();
 $("attach").onclick = () => $("attach-file").click();
-$("attach-file").onchange = (e) => { addPictures(e.target.files); e.target.value = "" };
-$("ask").addEventListener("paste", (e) => { const fs = [...(e.clipboardData?.files || [])]; if (fs.some((f) => /^image\//.test(f.type))) { e.preventDefault(); addPictures(fs) } });
+$("attach-file").onchange = (e) => { const given = [...e.target.files]; e.target.value = ""; addFiles(given) };
+if (SITE) { $("attach").textContent = "＋ 画像"; $("attach-file").accept = "image/*" }
+$("attach-folder").onclick = async () => {
+  const path = native ? await ask("pickFolder", { read: true }) : prompt("設計役に読ませるフォルダの絶対パス");
+  if (path) changeReads({ add: path });
+};
+$("ask").addEventListener("paste", (e) => { const fs = [...(e.clipboardData?.files || [])]; if (fs.length) { e.preventDefault(); addFiles(fs) } });
 $("composer").addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.items || [])].some((i) => i.kind === "file")) e.preventDefault() });
-$("composer").addEventListener("drop", (e) => { const fs = [...(e.dataTransfer?.files || [])]; if (fs.length) { e.preventDefault(); addPictures(fs) } });
+$("composer").addEventListener("drop", (e) => { const fs = [...(e.dataTransfer?.files || [])]; if (fs.length) { e.preventDefault(); addFiles(fs) } });
 $("convs").onchange = async (e) => {
   if (editingOpen) await closeEdit();
   await api("/api/app/conversations/open", { id: e.target.value });
@@ -1695,6 +1925,10 @@ $("implement").onclick = () => {
   if ($("implement").disabled) return;
   $("implement-note").value = $("ask").value;
   $("implement-dlg").showModal();
+  if (SITE) return;
+  const box = $("implement-look");
+  box.replaceChildren(el("p", "muted", "舞台を読んでいます…"));
+  api("/api/app/implement/look").then((look) => box.replaceChildren(...basisLook(look)), (e) => box.replaceChildren(el("p", "muted", e.message)));
 };
 $("implement-cancel").onclick = () => $("implement-dlg").close();
 $("implement-go").onclick = async () => {
@@ -1737,13 +1971,14 @@ $("check-form").onsubmit = async (e) => {
     S.checks = r.checks;
     f.reset();
     renderChecks();
+    sayCheck("許可しました");
   } catch (err) {
-    toast(err.message);
+    sayCheck(err.message, true); // beside the fields: what was wrong with them
   }
 };
-for (const id of ["settings", "diff", "axes"]) $(id).querySelector("[data-close]").onclick = () => $(id).close();
+for (const id of ["settings", "diff", "axes", "use", "larger"]) $(id).querySelector("[data-close]").onclick = () => $(id).close();
 // a press outside a dialog (on the dimmed page around it) closes it, as its close button does (nothing is saved)
-for (const id of ["settings", "diff", "axes", "implement-dlg", "share-dlg", "open-shared-dlg", "adopt-dlg"])
+for (const id of ["settings", "diff", "axes", "use", "larger", "before", "implement-dlg", "share-dlg", "open-shared-dlg", "adopt-dlg"])
   $(id).addEventListener("click", (e) => {
     if (e.target !== $(id)) return; // Enter in a field presses the save button at no place on the screen
     const r = $(id).getBoundingClientRect();

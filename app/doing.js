@@ -14,7 +14,7 @@ export const TOOL_WORDS = {
   draw: "絵を描く", write_page: "ページを書く", edit_page: "ページを直す", edit_brief: "ブリーフを直す", set_stage: "動く舞台を作る", set_scene: "3D の場面を作る", set_timer: "タイマーを置く", write_brief: "ブリーフを書く", add_check: "確かめの筋書きを足す", remove_check: "確かめの筋書きを外す", set_reality: "実物の見積もりを書く",
   write_moves: "決まりを書く", probe_moves: "決まりを試す", show_preview: "試作を出す", show_scene: "場面を出す", show_steps: "手順を示す", look_at_stage: "舞台の絵を見る", check_sources: "出どころを確かめる", report_missing: "足りない力を記録する", ask_person: "質問する",
   parts_search: "部品を探す", parts_describe: "部品の説明を読む", parts_try: "部品を試す", parts_extend: "部品に選択肢を足す", delegate_checks: "確かめ方を読む", delegate_start: "実装を頼む", delegate_update: "実装の仕様を直す", delegate_status: "実装の様子を見る", delegate_diff: "差分を読む", delegate_stop: "実装を止める",
-  vision_frames: "録画を見る", web_search: "ウェブで調べる", web_fetch: "ウェブのページを読む",
+  ask_check: "確かめ方を提案する", vision_frames: "録画を見る", web_search: "ウェブで調べる", web_fetch: "ウェブのページを読む",
 };
 export const toolWord = (name) => TOOL_WORDS[name] || name;
 const WHO = { reply: "設計役", press: "操作", check: "筋書き", job: "実装" };
@@ -54,6 +54,14 @@ export function createDoingPanel(box, { interval = 1000 } = {}) {
     if (r.state !== "queued") foot.append(el("span", "doing-sign", quiet ? `${span(silent)} のあいだ、動きの合図がありません` : silent < 3000 ? "いま動いています" : `最後の動き ${Math.floor(silent / 1000)} 秒前`));
     if (quiet && r.alive !== null) foot.append(el("span", "doing-alive", r.alive ? "プロセスは残っています" : "プロセスは終わっています"));
     row.append(head, foot);
+    // what it did so far, by the tools it called: how far it is, without asking it or stopping it
+    const did = Object.entries(r.did || {});
+    if (did.length) {
+      const d = el("div", "doing-did");
+      d.append(el("span", "", "ここまで"));
+      for (const [name, n] of did.slice(-8)) { const x = el("span", "doing-one"); x.append(el("span", "", toolWord(name)), ...(n > 1 ? [` ×${n}`] : [])); d.append(x) }
+      row.append(d);
+    }
     if (r.steps?.length) row.append(stepList(r.steps));
     return row;
   }

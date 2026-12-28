@@ -77,7 +77,7 @@ test("in English, nothing of a turn with agents is left in Japanese but the desi
 });
 
 const ID = "0123456789ab", REVIEW = "全体を一度見直してください。単位ごとの確かめは、その部分が動くことしか見ていません。delegate_diff の差分と今のファイルを、舞台（.kuron/stage/）と本人の言葉にある決まりに 1 つずつ照らして、抜けている物と違っている物を挙げ、足りなければ delegate_start で次の単位を出してください。失敗した物と止まった物は、理由を見て出し直すか、本人に伝えてください。本人が止めた物、本人に頼まれて止めた物、本人が元に戻した物は、頼まれるまで出し直さないでください。足りていれば、短くそう伝えてください（本人の使っている言語で）。";
-const ends = "実装の単位がすべて終わりました（6 件）。\n" + [["add", "一致。src/a.mjs +3 −1"], ["sum", "失敗しました。no space"], ["mean", "止まりました。the process ended"], ["mode", "本人が止めました"], ["max", "あなたが止めました"], ["min", "本人が元に戻しました"]].map(([goal, how]) => `- 「${goal}」(job ${ID}): ${how}`).join("\n") + `\n- 全体の確かめ「whole」: まだ通りません。Error: x。仕様の読み直しが挙げた点 2 件（delegate_status ${ID}）\n\n${REVIEW}`;
+const ends = "実装の単位がすべて終わりました（6 件）。\n" + [["add", "確かめに通過。src/a.mjs +3 −1"], ["sum", "失敗しました。no space"], ["mean", "止まりました。the process ended"], ["mode", "本人が止めました"], ["max", "あなたが止めました"], ["min", "本人が元に戻しました"]].map(([goal, how]) => `- 「${goal}」(job ${ID}): ${how}`).join("\n") + `\n- 全体の確かめ「whole」: まだ通りません。Error: x。仕様の読み直しが挙げた点 2 件（delegate_status ${ID}）\n\n${REVIEW}`;
 
 test("how the jobs ended is in sight, what kuron asks of the designer folds away; a job keeps its goal beside the whole-work check", async (t) => {
   const job = (more) => ({ id: "j1", state: "passed", goal: "数え方を直す", revision: 1, attempt: "1/3", check: "unit", ...more });
@@ -86,8 +86,8 @@ test("how the jobs ended is in sight, what kuron asks of the designer folds away
   const P = await page(t, hostOf(S)), text = (s) => P.$(s).textContent;
   assert.equal(text("#messages .msg.user .msg-body"), "今の舞台の内容で実装して", "kuron's words are not in the person's");
   assert.equal(text("#messages .msg.user .msg-note"), "舞台を .kuron/stage/ に書き出して添えました");
-  const shown = P.$("#messages .msg.kuron > p").textContent;
-  assert.ok(shown.startsWith("実装の単位がすべて終わりました（6 件）。- 「add」") && shown.includes("本人が元に戻しました") && !shown.includes("見直してください"));
+  const shown = [...P.window.document.querySelectorAll("#messages .msg.kuron > p, #messages .msg.kuron > ul > li")].map((n) => n.textContent).join("\n");
+  assert.ok(shown.startsWith("実装の単位がすべて終わりました（6 件）。\n「add」") && shown.includes("本人が元に戻しました") && !shown.includes("見直してください"));
   assert.equal(text("#messages .msg.kuron details summary"), "設計役への指示");
   assert.equal(text("#messages .msg.kuron details p"), REVIEW);
   assert.equal(text("#jobs .job-goal"), "数え方を直す");
@@ -115,8 +115,8 @@ test("in English, nothing of the jobs' ends is left in Japanese", async (t) => {
   const left = [], walk = P.window.document.createTreeWalker(P.window.document.body, P.window.NodeFilter.SHOW_TEXT);
   for (let n; (n = walk.nextNode()); ) if (/[\u3040-\u30ff\u3400-\u9fff「」。、（）]/.test(n.nodeValue) && n.parentElement.closest("#messages, #job-detail .jd-error, #job-detail .jd-title, [data-needs=finalReview]")) left.push(n.nodeValue.trim());
   assert.deepEqual(left, []);
-  const lines = [...P.$("#messages .msg.kuron > p").childNodes].filter((n) => n.nodeType === 3).map((n) => n.nodeValue);
-  assert.deepEqual(lines, ["All jobs have ended (6).", `- “add” (job ${ID}): passed. src/a.mjs +3 −1`, `- “sum” (job ${ID}): failed. no space`, `- “mean” (job ${ID}): stopped. the process ended`, `- “mode” (job ${ID}): stopped by the person`, `- “max” (job ${ID}): stopped by the designer`, `- “min” (job ${ID}): undone by the person`, `- Whole-work check “whole”: does not pass yet. Error: x. Points a fresh reading of the document raised: 2 (delegate_status ${ID})`]);
+  const lines = [P.$("#messages .msg.kuron > p"), ...P.window.document.querySelectorAll("#messages .msg.kuron")[0].querySelectorAll(":scope > ul > li")].map((n) => n.textContent);
+  assert.deepEqual(lines, ["All jobs have ended (6).", `“add” (job ${ID}): passed. src/a.mjs +3 −1`, `“sum” (job ${ID}): failed. no space`, `“mean” (job ${ID}): stopped. the process ended`, `“mode” (job ${ID}): stopped by the person`, `“max” (job ${ID}): stopped by the designer`, `“min” (job ${ID}): undone by the person`, `Whole-work check “whole”: does not pass yet. Error: x. Points a fresh reading of the document raised: 2 (delegate_status ${ID})`]);
 });
 
 // a message has been sent, and the page has read what came of it
@@ -206,11 +206,11 @@ test("a job that waits for the designer can be stopped by the person, and says w
   await until(() => P.$("#job-detail .jd-sub"), "the job");
   const needs = () => P.$("#job-detail .jd-needs")?.textContent;
   assert.equal(needs(), "クラウドの判断が要ります: what is one?");
-  assert.deepEqual([buttons(), sub()], [["差分を見る", "止める"], `クラウドへ · 版 1 · 1/3 回目 · 確かめ方「unit」 · 実装役 ${OPUS}（深さ max） · a.mjs`]);
+  assert.deepEqual([buttons(), sub()], [["差分を見る", "確かめの出力", "止める"], `クラウドへ · 版 1 · 1/3 回目 · 確かめ方「unit」 · 実装役 ${OPUS}（深さ max） · a.mjs`]);
   [...P.window.document.querySelectorAll("#job-detail button")].at(-1).click();
   await until(() => P.calls.some((c) => c.path === "/api/app/job/stop"), "the stop");
   assert.deepEqual(P.calls.find((c) => c.path === "/api/app/job/stop").body, { id: "j1" });
-  for (const [state, local, want] of [["stopped", { model: "qwen3.5:4b" }, "止めた · 版 1 · 1/3 回目 · 確かめ方「unit」 · 実装役 qwen3.5:4b · a.mjs"], ["passed", undefined, "一致 · 版 1 · 1/3 回目 · 確かめ方「unit」 · a.mjs"]]) {
+  for (const [state, local, want] of [["stopped", { model: "qwen3.5:4b" }, "止めた · 版 1 · 1/3 回目 · 確かめ方「unit」 · 実装役 qwen3.5:4b · a.mjs"], ["passed", undefined, "確かめに通過 · 版 1 · 1/3 回目 · 確かめ方「unit」 · a.mjs"]]) {
     S.job = job(state, local);
     P.tell({ type: "job", event: { phase: state } });
     await until(() => sub() === want, want);
@@ -226,7 +226,7 @@ test("where the screen was described is told as it was, and no model is named th
   let P = await page(t, hostOf(S));
   assert.deepEqual(at(P, "#messages .msg-note"), ["画面の様子（ローカルの説明）を添えました", "画面の様子（モデルの説明。絵はこの Mac の外へ送られました）を添えました"]);
   assert.deepEqual(at(P, "#messages .msg-tag"), ["Fable からの質問"]);
-  assert.match(P.$("#jobs-summary").textContent, new RegExp(`ここに実装役（${OPUS}）の作業と kuron の照合が並びます`));
+  assert.match(P.$("#jobs-summary").textContent, new RegExp(`ここに実装役（${OPUS}）の作業と、あなたが許可したコマンドで確かめた結果が並びます`));
   for (const s of ["#implement-dlg p", "#welcome p"]) assert.ok(/実装役/.test(P.$(s).textContent) && !/ローカルモデル/.test(P.$(s).textContent), s);
   P = await page(t, hostOf(S), { lang: "en" });
   P.tell({ type: "chat-start", conv: "c1" });
@@ -247,8 +247,8 @@ test("in English, nothing of a stop, of what a cut-off turn had used, or of why 
   assert.deepEqual(at(".msg-error"), ["Stopped: API Error", "No reply: no login"]);
   const japanese = /[\u3040-\u30ff\u3400-\u9fff「」。、（）]/;
   assert.deepEqual(at(".msg.kuron").filter((x) => japanese.test(x)), []);
-  assert.match(at(".msg.kuron > p")[0], /“j0” \(job 0123456789ab\): failed\. it had more to read than the implementer is given- “j1” .*stopped\. a file it was to change had been changed elsewhere first/);
-  assert.match(at(".msg.kuron details")[0], /The reasons as kuron gives them:- job 0123456789ab: context: 400001 characters in all$/, "kuron's own words fold away");
+  assert.match(at(".msg.kuron > ul > li").join("\n"), /“j0” \(job 0123456789ab\): failed\. it had more to read than the implementer is given\n“j1” .*stopped\. a file it was to change had been changed elsewhere first/);
+  assert.match(at(".msg.kuron details")[0], /The reasons as kuron gives them:job 0123456789ab: context: 400001 characters in all$/, "kuron's own words fold away");
   assert.match(at(".msg.kuron > p")[1], /^The job “two” \(job 0123456789ab\) needs you\. the implementer did not finish within the time its thinking depth allows .*delegate_stop\.$/);
   assert.match(at(".msg.kuron details")[1], /the implementer ran past its time limit$/);
   const say = P.window.KuronI18n.text;

@@ -23,7 +23,7 @@ test("ultracode goes with a turn the person sent to a Claude designer, and with 
   // what one designer's turn was started with: its tools, those of them it may use without asking, its settings and the rest
   const turns = () => calls().filter((c) => c.args && (c.role === "chat" || c.role === "shared"));
   const given = (c) => [arg(c, "--tools"), arg(c, "--allowedTools").split(",").filter((x) => !x.startsWith("mcp__kuron__")).join(","), arg(c, "--settings"), c.env[CEILING], /ultracode/.test(c.input)];
-  const OFF = ["Read,Glob,Grep", "Read,Glob,Grep", '{"ultracode":false}', null, false], ON = ["Read,Glob,Grep,Workflow,Agent", "Read,Glob,Grep,Workflow,Agent", '{"ultracode":true}', "0", true];
+  const OFF = ["Read,Glob,Grep", "", '{"ultracode":false,"permissions":{"blockReadsOutsideWorkingDirectories":true}}', null, false], ON = ["Read,Glob,Grep,Workflow,Agent", "Workflow,Agent", '{"ultracode":true,"permissions":{"blockReadsOutsideWorkingDirectories":true}}', "0", true];
 
   assert.equal((await H.state()).settings.ultracode, false, "off until the person turns it on");
   await H.say("one");
@@ -67,13 +67,13 @@ test("ultracode goes with a turn the person sent to a Claude designer, and with 
   // a model on this Mac has none of it; a stage someone else shared has no tools for it
   await H.api("settings", { cloudModel: "qwen3.5:4b" });
   const said = await H.say("five");
-  assert.deepEqual([arg(turns()[7], "--tools"), arg(turns()[7], "--settings"), turns()[7].env[CEILING], /ultracode/.test(turns()[7].input)], ["Read,Glob,Grep", null, null, false]);
+  assert.deepEqual([arg(turns()[7], "--tools"), arg(turns()[7], "--settings"), turns()[7].env[CEILING], /ultracode/.test(turns()[7].input)], ["Read,Glob,Grep", '{"permissions":{"blockReadsOutsideWorkingDirectories":true}}', null, false]);
   assert.deepEqual(said.asked, { model: "qwen3.5:4b", effort: null, ultracode: false });
   await H.api("settings", { cloudModel: OPUS });
   assert.equal((await H.api("share/open", { text: JSON.stringify(stageOf(world(), { by: "someone" })), name: "x.kuron.json" })).ok, true);
   await H.say("six");
   assert.equal(turns()[8].role, "shared");
-  assert.deepEqual(given(turns()[8]), ["", "", '{"ultracode":false}', null, false]);
+  assert.deepEqual(given(turns()[8]), ["", "", '{"ultracode":false,"permissions":{"blockReadsOutsideWorkingDirectories":true}}', null, false]);
   assert.equal((await H.api("settings", { ultracode: "yes" })).settings.ultracode, true, "only yes or no is taken");
 });
 
