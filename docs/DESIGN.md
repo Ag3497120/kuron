@@ -106,6 +106,14 @@ With fast mode enabled on Mac, d1 can select from the remaining candidates. For 
 event model can prepare a playbook. Unresolved presses go to the event model on Mac and on the try site.
 The [offline preview and worked examples](breadth/2026-12-16/README.md) report such presses and never send them.
 
+## What a model is doing, and what it sees (kuron for Mac)
+
+What is at work is told only by signs that really came (`lib/app/doing.js`): the lines a claude prints, the pieces of a
+reply, the hands that are called, what a check prints (`heard` in `lib/llm.js` carries them to whoever started the work).
+Code never says that a model is stuck: it says when the last sign came and whether the process is there, and the person
+judges. The stage is seen as the window draws it (`app/look.js`): a picture and where things stand, by the designer
+(`look_at_stage`) and, while the person has it on, by an AI outside through the folder's inbox (`kuron stage`).
+
 ## Sharing stages (kuron 形式)
 
 A stage is written as one file others can open (`<name>.kuron.json`, `web/stage-format.js`): its name, brief, pages and
