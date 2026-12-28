@@ -779,3 +779,25 @@ window.KuronI18nTable.patterns.push(
   ["^(\\d+) 分前$", "$1 min ago"],
   ["^(\\d+) 時間前$", "$1 h ago"],
 );
+// words written while a reply comes, what follows a reply that did not end well, the stage put back
+Object.assign(window.KuronI18nTable.exact, {
+  "次に送る": "Send next", "今の返答が終わったら送ります": "Goes when this reply has ended", "まとめて送る": "Send them", "書き直す": "Edit", "消す": "Remove", "（画像）": "(picture)",
+  "返答を待たずに書けます（Enter で順番に並べる、Esc で返答を止める）": "Write on without waiting (Enter puts it in line, Esc stops the reply)",
+  "返答を止めたので、送らずに待っています": "Not sent: you stopped the reply", "返答が終わらなかったので、送らずに待っています": "Not sent: the reply did not end well", "質問が来たので、送らずに待っています": "Not sent: there is a question for you", "ほかの会話を開いていたので、送らずに待っています": "Not sent: another conversation was open", "手で直したことがあるので、送らずに待っています": "Not sent: there are hand edits to send first",
+  "続ける": "Continue", "やり直す": "Try again", "続けて": "Go on",
+  "今の舞台と作業のまま、終わっていない所から続けさせます（設計役の 1 ターン分）": "The designer goes on from where it stopped, with the stage and the work as they are (one turn)",
+  "舞台をこの発言の前に戻して、同じ発言をもう一度送ります（設計役の 1 ターン分）": "Puts the stage back to before this message and sends it again (one turn)",
+  "この発言の前の舞台に戻す": "Put the stage back to before this", "戻す前の舞台にする": "Undo",
+  "会話はそのまま残り、舞台だけが変わります。戻したことも取り消せます（残っているのは最後の 10 回分ほど）": "The conversation stays; only the stage changes, and this can be undone (about the last ten are kept)",
+  "舞台を戻したことを添えました": "Told that the stage was put back", "舞台をこの発言の前に戻して、もう一度頼みました": "Asked again, on the stage as it was before",
+  "舞台を、戻す前の状態にしました。": "The stage is as it was before it was put back.",
+  "返答の途中で kuron が閉じました": "kuron was closed in the middle of the reply",
+  "返答が終わりました": "The reply is done", "返答が途中で終わりました": "The reply ended early", "設計役から質問があります": "The designer has a question",
+  "その時の舞台は、もう残っていません": "The stage of that time is no longer kept", "操作を演じている途中です": "A press is being played", "やり直す返答がありません": "There is no reply to try again",
+});
+window.KuronI18nTable.patterns.push(
+  ["^(\\d+) 件$", "$1"],
+  ["^画像 (\\d+) 枚$", "$1 picture(s)"],
+  ["^舞台を、発言「(.*)」の前の状態に戻しました。$", "The stage is back to before “$1”."],
+  ["^順番を待てる発言は (\\d+) 件までです$", "At most $1 messages can wait"],
+);

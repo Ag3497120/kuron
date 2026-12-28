@@ -61,7 +61,9 @@ export async function host(t, { settings = null, world = null } = {}) {
   t.after(async () => (up?.close(), await sleep(300), rmSync(root, { recursive: true, force: true })));
   await start();
   const api = async (path, body) => {
-    const r = await fetch("http://127.0.0.1:" + up.port + "/api/app/" + path, { method: body ? "POST" : "GET", headers: { "x-kuron-token": up.token, "content-type": "application/json" }, body: body && JSON.stringify(body) });
+    // (a reading whose kept connection the host closed at that very moment is asked once more; nothing that acts is)
+    const ask = (url, how) => fetch(url, how).catch((e) => (!body && e.cause?.code === "ECONNRESET" ? fetch(url, how) : Promise.reject(e)));
+    const r = await ask("http://127.0.0.1:" + up.port + "/api/app/" + path, { method: body ? "POST" : "GET", headers: { "x-kuron-token": up.token, "content-type": "application/json" }, body: body && JSON.stringify(body) });
     return r.json();
   };
   const state = () => api("state");

@@ -265,14 +265,39 @@ const md = (s) => {
   });
   return frag;
 };
-function messageNode(m) {
+// After a reply that was stopped, failed or was cut off: go on from where it stands, or ask again on the stage as it was.
+function afterError() {
+  const row = el("div", "after-error"), asked = (S.conversation?.messages || []).findLast((m) => m.role === "user");
+  const go = (label, title, body) => {
+    const b = el("button", "btn", label);
+    b.type = "button";
+    b.title = title;
+    b.onclick = async () => { b.disabled = true; try { await api("/api/app/retry", body); await refresh() } catch (e) { b.disabled = false; toast(e.message) } };
+    row.append(b);
+  };
+  if (!asked) return row;
+  go("続ける", "今の舞台と作業のまま、終わっていない所から続けさせます（設計役の 1 ターン分）", { mode: "continue", text: inLang("続けて") });
+  if (!/^IMPLEMENT\b/.test(asked.text)) go("やり直す", "舞台をこの発言の前に戻して、同じ発言をもう一度送ります（設計役の 1 ターン分）", { mode: "again" });
+  return row;
+}
+// the stage as it stood before a message: put back with one press, and that too can be taken back
+function backButton(id, label) {
+  const b = el("button", "link stage-back", label);
+  b.type = "button";
+  b.hidden = SITE || !(S.conversation?.stages || []).includes(id);
+  b.disabled = !!S.conversation?.busy;
+  b.title = "会話はそのまま残り、舞台だけが変わります。戻したことも取り消せます（残っているのは最後の 10 回分ほど）";
+  b.onclick = async () => { if (editingOpen) await closeEdit(); try { await api("/api/app/rewind", { id }); await refresh() } catch (e) { toast(e.message) } };
+  return b;
+}
+function messageNode(m, last = false) {
   if (m.role === "user") {
     const implement = /^IMPLEMENT\b/.test(m.text);
     const b = el("div", "msg user");
     if (implement) b.append(el("div", "msg-tag", "実装に進む"));
     // the person's words in .msg-body, which the English frame never translates (app/i18n.js)
     const body = el("div", "msg-body");
-    body.append(md(m.text.replace(/^IMPLEMENT\s*/, "").replace(/\n\n\[kuron\] The person pressed "implement" and added no words[\s\S]*$/, "").replace(/\n\n\[kuron\] The person changed the stage by hand[\s\S]*$/, "").replace(/\n\n\[画面の様子[\s\S]*$/, "").replace(/\n\n\[舞台で印を付けたところ\][\s\S]*$/, "").replace(/\n\n\[kuron\] The person attached [\s\S]*$/, "").replace(/\n\n\[kuron\] The stage the person approved [\s\S]*$/, "").replace(/^（画像）$/, "")));
+    body.append(md(m.text.replace(/^IMPLEMENT\s*/, "").replace(/\n\n\[kuron\] The person (?:pressed "(?:implement"|continue")|put the stage back|asks this again)[\s\S]*$/, "").replace(/\n\n\[kuron\] The person changed the stage by hand[\s\S]*$/, "").replace(/\n\n\[画面の様子[\s\S]*$/, "").replace(/\n\n\[舞台で印を付けたところ\][\s\S]*$/, "").replace(/\n\n\[kuron\] The person attached [\s\S]*$/, "").replace(/\n\n\[kuron\] The stage the person approved [\s\S]*$/, "").replace(/^（画像）$/, "")));
     b.append(body);
     if (Array.isArray(m.images) && m.images.length) {
       const row = el("div", "msg-pics");
@@ -283,6 +308,9 @@ function messageNode(m) {
     const marks = /\[舞台で印を付けたところ\]\n([\s\S]*?)(\n\n|$)/.exec(m.text);
     if (marks) b.append(el("div", "msg-note", "舞台で印を付けたところ " + marks[1].split("\n").filter((l) => l.startsWith("- ")).length + " 件を添えました"));
     if (/\[kuron\] The person changed the stage by hand/.test(m.text)) b.append(el("div", "msg-note", "手で直したことを添えました"));
+    if (/\[kuron\] The person put the stage back/.test(m.text)) b.append(el("div", "msg-note", "舞台を戻したことを添えました"));
+    if (/\[kuron\] The person asks this again/.test(m.text)) b.append(el("div", "msg-note", "舞台をこの発言の前に戻して、もう一度頼みました"));
+    if (m.stage) b.append(backButton(m.stage, "この発言の前の舞台に戻す"));
     if (/\[kuron\] The stage the person approved /.test(m.text)) b.append(el("div", "msg-note", "舞台を .kuron/stage/ に書き出して添えました"));
     return b;
   }
@@ -316,6 +344,7 @@ function messageNode(m) {
       more.append(el("summary", "", "全文"), md(m.text));
       b.append(more);
     } else b.append(md(m.text));
+    if (m.back) b.append(backButton(m.back, "戻す前の舞台にする"));
     return b;
   }
   const b = el("div", "msg assistant" + (m.error ? " error" : ""));
@@ -329,6 +358,7 @@ function messageNode(m) {
   if (m.other?.length) b.append(el("div", "msg-warn", otherModel(m.other)));
   for (const n of m.notes || []) b.append(el("div", "msg-warn", n));
   if (m.error) b.append(el("div", "msg-error", m.error));
+  if (m.error && last && !SITE && !S.conversation?.busy) b.append(afterError());
   if (m.text) { const c = copyButton(() => m.text || "", "コピー"); c.classList.add("msg-copy"); c.title = "この発言をコピー"; b.append(c); }
   if (m.usage) { const u = m.usage; b.append(el("div", "msg-usage", `入力 ${fmt((u.in || 0) + (u.cacheWrite || 0))} · 出力 ${fmt(u.out || 0)} · キャッシュ ${fmt(u.cacheRead || 0)}${u.cost ? " · $" + u.cost.toFixed(3) : ""}`)); }
   return b;
@@ -386,7 +416,7 @@ function renderChat() {
   }
   msgs.forEach((m, k) => {
     if (m.role === "ask") m.answered = msgs.slice(k + 1).some((x) => x.role === "user");
-    list.append(messageNode(m));
+    list.append(messageNode(m, k === msgs.length - 1));
   });
   const busy = !!(S.conversation?.busy || streaming);
   if (busy) list.append(streamNode());
@@ -395,9 +425,12 @@ function renderChat() {
   const pending = S.conversation?.handEdits || [];
   renderPending(pending, busy);
   $("ask").disabled = pending.length > 0;
-  $("ask").placeholder = pending.length ? "先に、手で直したことを送ってください" : "要望・直してほしいところ（Enter で送る、Shift+Enter で改行）";
+  $("ask").placeholder = pending.length ? "先に、手で直したことを送ってください" : busy && !SITE ? "返答を待たずに書けます（Enter で順番に並べる、Esc で返答を止める）" : "要望・直してほしいところ（Enter で送る、Shift+Enter で改行）";
   $("composer").classList.toggle("locked", pending.length > 0);
-  $("send").disabled = busy || pending.length > 0;
+  $("send").disabled = (busy && SITE) || pending.length > 0;
+  $("send").textContent = busy && !SITE ? "次に送る" : "送る";
+  $("send").title = busy && !SITE ? "今の返答が終わったら送ります" : "";
+  renderQueue(busy);
   // a stage someone else shared is not implemented as it is: the person takes it in first
   const shared = !!S.conversation?.shared;
   $("implement").disabled = busy || pending.length > 0 || shared;
@@ -545,7 +578,15 @@ copilotDialog.oncancel=e=>{e.preventDefault();copilotAction("cancel")};
 async function sendMessage(implement = false) {
   const t = $("ask").value;
   if (!t.trim() && !implement && !pics.length) return;
-  if (S.conversation?.busy || streaming) return toast("前の返答を待っています"); // the words stay in the box
+  const busy = S.conversation?.busy || streaming;
+  if (busy && (SITE || implement)) return toast("前の返答を待っています"); // the words stay in the box
+  recall = null;
+  if (busy) {
+    const sending = pics;
+    $("ask").value = ""; pics = []; renderPics();
+    try { await api("/api/app/send", { text: t, images: sending, queue: true }); await refresh() } catch (e) { $("ask").value = t; pics = sending; renderPics(); toast(e.message) }
+    return;
+  }
   toEnd($("messages"));
   const sending = pics; pics = []; renderPics();
   try {
@@ -562,6 +603,46 @@ async function sendMessage(implement = false) {
     toast(e.message);
     renderChat();
   }
+}
+// what the person wrote while a reply was coming: it goes when the reply ends, together and in this order. After a stop, a
+// failure or a question it waits for the person: sent, put back in the box to change, or dropped.
+const HELD = { stopped: "返答を止めたので、送らずに待っています", failed: "返答が終わらなかったので、送らずに待っています", asked: "質問が来たので、送らずに待っています", elsewhere: "ほかの会話を開いていたので、送らずに待っています", edits: "手で直したことがあるので、送らずに待っています" };
+function renderQueue(busy) {
+  const list = S.conversation?.queue || [], held = S.conversation?.queueHeld, box = $("queue");
+  box.hidden = !list.length;
+  box.replaceChildren();
+  if (!list.length) return;
+  const act = (body) => api("/api/app/queue", body).then(refresh, (e) => toast(e.message));
+  const button = (label, fn, cls = "link") => { const b = el("button", cls, label); b.type = "button"; b.onclick = fn; return b };
+  const head = el("div", "queue-head");
+  head.append(el("b", "", held ? HELD[held] || HELD.failed : "今の返答が終わったら送ります"), el("span", "muted", `${list.length} 件`));
+  if (held) head.append(button("まとめて送る", () => act({ action: "send" }), "btn"));
+  head.querySelector(".btn")?.toggleAttribute("disabled", busy);
+  const ol = el("ol");
+  for (const q of list) {
+    const li = el("li"), x = el("span", "queue-text task-name", q.text || "（画像）");
+    x.title = q.text;
+    li.append(x);
+    if (q.images?.length) li.append(el("span", "muted", `画像 ${q.images.length} 枚`));
+    else li.append(button("書き直す", async () => { const a = $("ask"); a.value = [q.text, a.value].filter((v) => v.trim()).join("\n\n"); await act({ action: "drop", id: q.id }); a.focus() }));
+    li.append(button("消す", () => act({ action: "drop", id: q.id })));
+    ol.append(li);
+  }
+  box.append(head, ol);
+}
+// ↑ in an empty box brings back what the person said before, ↓ goes forward again
+let recall = null;
+const plain = (text) => String(text || "").replace(/^IMPLEMENT\s*/, "").replace(/\n\n\[(kuron|画面の様子|舞台で印を付けたところ)[\s\S]*$/, "").trim();
+function recallWords(step) {
+  const a = $("ask");
+  if (recall ? a.value !== recall.shown : a.value) return false; // changed since: the arrows move in the text as usual
+  const all = [...new Set((S.conversation?.messages || []).filter((m) => m.role === "user" && !m.from).map((m) => plain(m.text)).filter(Boolean).reverse())];
+  const at = (recall ? recall.at : -1) + step;
+  if (at < -1 || at >= all.length) return !!recall;
+  a.value = at < 0 ? "" : all[at];
+  recall = at < 0 ? null : { at, shown: a.value };
+  a.setSelectionRange?.(a.value.length, a.value.length);
+  return true;
 }
 // the bar over the request box while hand edits wait: what they are, a word to add, and the one press that sends them
 function renderPending(pending, busy) {
@@ -1532,6 +1613,8 @@ function listen() {
     if (e.type === "chat-done" && e.conv === S?.conversation?.id) {
       streaming = null;
       await refresh();
+      // said only when the person is in another app (the Mac app looks), and not when more goes on at once
+      if (native && !S.conversation?.busy) ask("notify", { title: "kuron", body: inLang(e.message?.error ? "返答が途中で終わりました" : S.conversation?.messages.at(-1)?.role === "ask" ? "設計役から質問があります" : "返答が終わりました") });
     }
     if (["world", "scene", "jobs", "folder", "conversation"].includes(e.type)) later(refresh, e.type === "world" ? 250 : 80);
     if (e.type === "job") {
@@ -1627,6 +1710,15 @@ $("ask").addEventListener("keydown", (e) => {
     e.preventDefault();
     sendMessage(false);
   }
+  if ((e.key === "ArrowUp" || e.key === "ArrowDown") && !e.isComposing && !e.shiftKey && !e.altKey && !e.metaKey && recallWords(e.key === "ArrowUp" ? 1 : -1)) e.preventDefault();
+});
+// Esc stops what is going on, as the button beside it does: the designer's reply first, else what a model plays. Not while
+// Japanese input is being composed, in a dialog, in edit mode or on the stage, where the key means something else.
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || e.isComposing || e.keyCode === 229 || e.defaultPrevented || SITE || homeOpen || editingOpen || document.querySelector("dialog[open]")) return;
+  if (e.target?.closest?.("#stage, select")) return;
+  if (S?.conversation?.busy) $("stop").click();
+  else if (S?.playing?.length) $("stop-play").click();
 });
 $("settings-btn").onclick = openSettings;
 $("settings-form").onsubmit = async (e) => {

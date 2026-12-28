@@ -638,7 +638,7 @@ html[data-site="try"] #settings h3:has(+ #checks) { display: none; }
 .chat-copy { display: block; margin: 0 0 8px auto; }
 
 /* what the models are doing now (app/doing.js) */
-.doing { display: flex; flex-direction: column; gap: 6px; padding: 8px 14px; border-top: 1px solid var(--line2); font-size: 12px; max-height: 38vh; overflow-y: auto; }
+.doing { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 14px; border-top: 1px solid var(--line2); font-size: 12px; max-height: 38vh; overflow-y: auto; }
 .doing.idle { color: var(--muted); }
 .doing-head, .doing-foot, .doing-idle { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; min-width: 0; }
 .doing-head .dot { flex: none; }
@@ -647,8 +647,15 @@ html[data-site="try"] #settings h3:has(+ #checks) { display: none; }
 .doing-tool { padding: 0 7px; border-radius: 999px; background: var(--writing-soft); color: var(--writing); }
 .doing-n { color: var(--muted); font-variant-numeric: tabular-nums; }
 .doing-run.quiet .doing-sign, .doing-run.quiet .doing-alive, .doing-off { color: var(--blocked); font-weight: 600; }
-.steps { list-style: none; margin: 4px 0 2px; padding: 0 0 0 15px; display: flex; flex-direction: column; gap: 1px; font-size: 12px; }
-.step { display: flex; gap: 7px; } .step i { font-style: normal; flex: none; width: 1em; text-align: center; color: var(--muted); }
-.step.done { color: var(--muted); } .step.done i { color: var(--ok); } .step.doing { font-weight: 600; } .step.doing i { color: var(--writing); }
+.plan { list-style: none; margin: 4px 0 2px; padding: 0 0 0 15px; display: flex; flex-direction: column; gap: 1px; font-size: 12px; }
+.plan-step { display: flex; gap: 7px; } .plan-step i { font-style: normal; flex: none; width: 1em; text-align: center; color: var(--muted); }
+.plan-step.done { color: var(--muted); } .plan-step.done i { color: var(--ok); } .plan-step.doing { font-weight: 600; } .plan-step.doing i { color: var(--writing); }
 /* a stage drawn aside for a model to look at (app/app.js, lookNow): out of the person's sight, never in the way */
 .look-aside { position: fixed; left: -20000px; top: 0; width: 1200px; pointer-events: none; }
+/* words that wait for the reply to end; what can be done after one that did not end well */
+.queue { display: flex; flex-direction: column; gap: 6px; padding: 9px 13px; border: 1px dashed var(--line); border-radius: 14px; font-size: 12px; }
+.queue-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .queue-head .btn { padding: 3px 10px; margin-left: auto; }
+.queue ol { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; max-height: 120px; overflow-y: auto; }
+.queue li > * { vertical-align: middle; } .queue-text { display: inline-block; max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.after-error { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.stage-back { display: block; padding: 0; margin-top: 4px; font-size: 11.5px; font-weight: 500; opacity: .75; } .stage-back:hover { opacity: 1; } .stage-back:disabled { opacity: .35; cursor: default; }

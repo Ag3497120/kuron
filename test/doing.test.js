@@ -22,6 +22,10 @@ test("each line of a claude says what it is doing; a silence says only since whe
   assert.deepEqual(at({ type: "assistant", message: { content: [{ type: "tool_use", id: "a", name: "mcp__kuron__write_page", input: { value: "main", html: "<b>x</b>" } }, { type: "tool_use", id: "b", name: "Read", input: { file_path: "/f/a.md" } }] } }), ["using", "Read", "/f/a.md"]);
   assert.deepEqual(at({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "b" }] } }), ["using", "write_page", "main"], "the other tool is still at work");
   assert.deepEqual(at({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "a" }] } }), ["asked"]);
+  // a hand that the host itself ran is known to be over before the claude says so
+  assert.deepEqual(at({ type: "assistant", message: { content: [{ type: "tool_use", id: "c", name: "mcp__kuron__apply", input: {} }] } }), ["using", "apply"]);
+  r.hand("apply", {})();
+  assert.deepEqual(now().state, "asked");
   r.line(JSON.stringify({ type: "system", subtype: "api_retry", attempt: 3, max_retries: 10, retry_delay_ms: 4000, error_status: 529, error: "overloaded" }));
   assert.deepEqual([now().state, now().n, now().most, now().why], ["retry", 3, 10, "529"]);
   assert.deepEqual(at(start({ type: "text" }), delta({ type: "text_delta", text: "こんにちは" })), ["writing", 5]);
@@ -92,7 +96,7 @@ test("the page says it in words: what, since when, the last sign; quiet is said 
   const P = await page(t, S({ now: Date.now(), runs: [], ended: [] })), box = () => P.$("#doing"), text = (s) => [...box().querySelectorAll(s)].map((x) => x.textContent);
   assert.equal(box().hidden, true, "nothing has run yet");
   P.tell({ type: "doing", doing: { now: Date.now(), runs: [run({ last: Date.now(), steps: [{ text: "a", state: "done" }, { text: "b", state: "doing" }, { text: "c", state: "todo" }] })], ended: [] } });
-  assert.deepEqual([text(".doing-state"), text(".doing-tool"), text(".doing-n"), text(".doing-sign"), text(".step")], [["道具に渡す中身を書いています"], ["ページを書く"], ["4200 字"], ["いま動いています"], ["✓a", "✱b", "○c"]]);
+  assert.deepEqual([text(".doing-state"), text(".doing-tool"), text(".doing-n"), text(".doing-sign"), text(".plan-step")], [["道具に渡す中身を書いています"], ["ページを書く"], ["4200 字"], ["いま動いています"], ["✓a", "✱b", "○c"]]);
   assert.match(text(".doing-foot")[0], /^始めてから 2:0\d/);
   P.tell({ type: "doing", doing: { now: Date.now(), runs: [run({})], ended: [] } });
   assert.match(text(".doing-sign")[0], /^1:2\d のあいだ、動きの合図がありません$/);

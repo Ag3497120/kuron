@@ -26,8 +26,8 @@ export const span = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)), two 
 const QUIET = 60000;
 const MARK = { doing: "✱", done: "✓", todo: "○" };
 export function stepList(steps) {
-  const box = el("ol", "steps");
-  for (const s of steps) { const li = el("li", "step " + s.state); li.append(el("i", "", MARK[s.state] || "○"), el("span", "task-name", s.text)); box.append(li) }
+  const box = el("ol", "plan");
+  for (const s of steps) { const li = el("li", "plan-step " + s.state); li.append(el("i", "", MARK[s.state] || "○"), el("span", "task-name", s.text)); box.append(li) }
   return box;
 }
 

@@ -156,22 +156,24 @@ test("who has gone up to read stays there while the agents go on, and who is at 
   assert.equal(list.scrollTop, list.scrollHeight);
 });
 
-test("a message is not sent while the designer still speaks, and nothing of it or of the reply is lost", async (t) => {
+test("a message written while the designer still speaks waits its turn, and nothing of it or of the reply is lost", async (t) => {
   const S = { messages: [{ role: "user", text: "比べて" }], busy: true }, P = await page(t, hostOf(S));
   P.tell({ type: "chat-start", conv: "c1" });
   P.tell({ type: "chat-delta", conv: "c1", text: "2 体で読んでいます。" });
   const enter = () => P.$("#ask").dispatchEvent(new P.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
   P.$("#ask").value = "もう 1 つ";
   enter();
-  assert.deepEqual([P.$("#ask").value, P.$("#toast").textContent, P.$("#toast").hidden], ["もう 1 つ", "前の返答を待っています", false]);
+  await sent(P);
+  assert.deepEqual(P.calls.filter((c) => c.path === "/api/app/send").map((c) => c.body), [{ text: "もう 1 つ", images: [], queue: true }]);
   assert.equal(P.$("#live .msg-body").textContent, "2 体で読んでいます。", "what has come so far stays in sight");
-  assert.ok(!P.calls.some((c) => c.path === "/api/app/send"));
+  P.$("#ask").value = "これは後で";
   S.busy = false;
   P.tell({ type: "chat-done", conv: "c1" });
   await until(() => !P.$("#live"), "the reply");
   enter();
   await sent(P);
-  assert.deepEqual(P.calls.filter((c) => c.path === "/api/app/send").map((c) => c.body.text), ["もう 1 つ"]);
+  await until(() => P.calls.filter((c) => c.path === "/api/app/send").length === 2, "the second");
+  assert.deepEqual(P.calls.filter((c) => c.path === "/api/app/send").map((c) => [c.body.text, !!c.body.queue]), [["もう 1 つ", true], ["これは後で", false]]);
 });
 
 test("a press or the scenarios that a model plays are in sight with a stop of their own; an older host shows none", async (t) => {
