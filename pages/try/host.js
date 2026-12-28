@@ -101,7 +101,7 @@ const WEB_PROMPT = `You are the designer inside kuron's web version, where peopl
 - This web version has no implementing, no catalog of parts and no web search. When the person wants to build it for real, tell them to write the stage as a kuron file (the 共有 button) and open it in kuron for Mac.
 - Reply in a sentence or two: what you made or changed and, in a word, what is still undecided. Reply in the person's language.`;
 // the hands on the web: the stage's own, the scene, asking the person (no jobs, no catalog, no recorder)
-const WEB_HANDS = [...handsFor("shared"), ...HANDS.filter((h) => ["report_missing", "check_sources"].includes(h.name))].filter((h) => !/^(parts_|look_at_stage$|show_steps$)/.test(h.name));
+const WEB_HANDS = [...handsFor("shared"), ...HANDS.filter((h) => ["report_missing", "check_sources"].includes(h.name))].filter((h) => !h.name.startsWith("parts_"));
 const EVENT_HANDS = handsFor("event");
 const toolsOf = (hands) => hands.map((h) => ({ name: h.name, description: h.description, input_schema: h.input }));
 const brief = (input) => { const s = JSON.stringify(input ?? {}); return s.length > 160 ? s.slice(0, 157) + "…" : s; };

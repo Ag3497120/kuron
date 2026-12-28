@@ -77,6 +77,9 @@ test("a stopped reply goes on from where it stands, or is asked again on the sta
   const c = await idle(H, 6);
   assert.match(people(c)[2], /^続けて\n\n\[kuron\] The person pressed "continue": your last turn did not end/);
   assert.equal((await H.state()).world.data.values.n, 6);
+  await H.say("", { implement: true });
+  const spec = readFileSync(join(H.repo, ".kuron", "stage", "SPEC.md"), "utf8");
+  assert.deepEqual(spec.split("\n").filter((l) => l.startsWith("> ")), ["> MAKE"], "in the written stage a press of continue or try again is no new word of theirs");
   assert.match((await H.api("retry", { mode: "continue" })).error, /やり直す返答がありません/, "one that ended well has nothing to go on with");
 });
 

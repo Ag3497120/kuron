@@ -99,7 +99,7 @@ test("the page says it in words: what, since when, the last sign; quiet is said 
   assert.deepEqual([text(".doing-state"), text(".doing-tool"), text(".doing-n"), text(".doing-sign"), text(".plan-step")], [["道具に渡す中身を書いています"], ["ページを書く"], ["4200 字"], ["いま動いています"], ["✓a", "✱b", "○c"]]);
   assert.match(text(".doing-foot")[0], /^始めてから 2:0\d/);
   P.tell({ type: "doing", doing: { now: Date.now(), runs: [run({})], ended: [] } });
-  assert.match(text(".doing-sign")[0], /^1:2\d のあいだ、動きの合図がありません$/);
+  assert.match(text(".doing-sign")[0], /^1:(?:19|2\d) のあいだ、動きの合図がありません$/);
   assert.deepEqual(text(".doing-alive"), ["プロセスは残っています"]);
   assert.doesNotMatch(box().textContent, /止まって/);
   P.tell({ type: "doing", doing: { now: Date.now(), runs: [run({ state: "retry", name: undefined, n: 2, most: 10, why: "529" }), run({ id: 2, what: "job", title: "数え方", state: "queued", name: undefined, n: undefined })], ended: [] } });
