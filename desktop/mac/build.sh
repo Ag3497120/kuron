@@ -10,6 +10,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 OUT="${1:-$ROOT/dist}"
 APP="$OUT/kuron.app"
+VERSION="$(node -p "require('$ROOT/package.json').version")"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -27,7 +28,7 @@ done
 iconutil -c icns "$WORK/AppIcon.iconset" -o "$APP/Contents/Resources/AppIcon.icns"
 
 if [ "${KURON_RELEASE:-}" != 1 ]; then
-  sed "s#__KURON_ROOT__#$ROOT#" "$HERE/Info.plist.in" > "$APP/Contents/Info.plist"
+  sed -e "s#__KURON_ROOT__#$ROOT#" -e "s#<key>CFBundleShortVersionString</key><string>[^<]*</string>#<key>CFBundleShortVersionString</key><string>$VERSION</string>#" "$HERE/Info.plist.in" > "$APP/Contents/Info.plist"
   codesign --force --deep -s - "$APP"
   echo "$APP"
   exit 0
@@ -35,7 +36,6 @@ fi
 
 : "${KURON_SIGN_IDENTITY:?set KURON_SIGN_IDENTITY to a Developer ID Application identity}"
 COMMIT="${KURON_COMMIT:-HEAD}"
-VERSION="$(node -p "require('$ROOT/package.json').version")"
 CODE="$APP/Contents/Resources/kuron"
 mkdir -p "$CODE"
 # only what the app runs: the committed files of these folders, never this checkout's own data or uncommitted work
